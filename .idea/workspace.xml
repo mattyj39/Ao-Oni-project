@@ -4,7 +4,7 @@
     <option name="autoReloadType" value="SELECTIVE" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="9e9d3372-1bf3-4b9a-8bfc-0f2f23686c76" name="Changes" comment="" />
+    <list default="true" id="9e9d3372-1bf3-4b9a-8bfc-0f2f23686c76" name="Changes" comment="more" />
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
     <option name="HIGHLIGHT_NON_ACTIVE_CHANGELIST" value="false" />
@@ -35,6 +35,7 @@
     "Python.tas_gui.executor": "Run",
     "Python.update_pip.executor": "Run",
     "RunOnceActivity.ShowReadmeOnStart": "true",
+    "SHARE_PROJECT_CONFIGURATION_FILES": "true",
     "git-widget-placeholder": "main",
     "last_opened_file_path": "C:/Users/demon/PycharmProjects/Ao Oni project/game",
     "settings.editor.selected.configurable": "com.jetbrains.python.configuration.PyActiveSdkModuleConfigurable"
@@ -60,6 +61,27 @@
       <option name="presentableId" value="Default" />
       <updated>1795736867541</updated>
     </task>
+    <task id="LOCAL-00001" summary="more">
+      <option name="closed" value="true" />
+      <created>1795911689990</created>
+      <option name="number" value="00001" />
+      <option name="presentableId" value="LOCAL-00001" />
+      <option name="project" value="LOCAL" />
+      <updated>1795911689990</updated>
+    </task>
+    <task id="LOCAL-00002" summary="more">
+      <option name="closed" value="true" />
+      <created>1795912023211</created>
+      <option name="number" value="00002" />
+      <option name="presentableId" value="LOCAL-00002" />
+      <option name="project" value="LOCAL" />
+      <updated>1795912023211</updated>
+    </task>
+    <option name="localTasksCounter" value="3" />
     <servers />
+  </component>
+  <component name="VcsManagerConfiguration">
+    <MESSAGE value="more" />
+    <option name="LAST_COMMIT_MESSAGE" value="more" />
   </component>
 </project>
