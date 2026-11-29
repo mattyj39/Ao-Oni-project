@@ -1,0 +1,1305 @@
+[
+  None
+    RPG::Item {
+    @consumable = False
+    @animation1_id = 0
+    @minus_state_set = []
+    @icon_name = '031-Key03'
+    @name = 'Chiave della Biblioteca'
+    @mdef_f = 0
+    @recover_hp_rate = 0
+    @common_event_id = 0
+    @price = 0
+    @occasion = 0
+    @plus_state_set = []
+    @recover_sp = 0
+    @pdef_f = 0
+    @parameter_points = 0
+    @menu_se = RPG::AudioFile {
+        @volume = 80
+        @name = ''
+        @pitch = 100
+      }
+    @scope = 0
+    @element_set = []
+    @recover_sp_rate = 0
+    @hit = 100
+    @parameter_type = 0
+    @animation2_id = 0
+    @description = 'La chiave della biblioteca del piano terra'
+    @id = 1
+    @variance = 0
+    @recover_hp = 0
+  }
+    RPG::Item {
+    @animation1_id = 0
+    @consumable = False
+    @name = 'Chiave della Camera da Letto'
+    @icon_name = '031-Key03'
+    @minus_state_set = []
+    @common_event_id = 0
+    @recover_hp_rate = 0
+    @mdef_f = 0
+    @occasion = 0
+    @price = 0
+    @recover_sp = 0
+    @plus_state_set = []
+    @menu_se = RPG::AudioFile {
+        @volume = 80
+        @name = ''
+        @pitch = 100
+      }
+    @parameter_points = 0
+    @pdef_f = 0
+    @scope = 0
+    @recover_sp_rate = 0
+    @element_set = []
+    @animation2_id = 0
+    @parameter_type = 0
+    @hit = 100
+    @id = 2
+    @description = 'La chiave della camera da Letto del secondo piano'
+    @recover_hp = 0
+    @variance = 0
+  }
+    RPG::Item {
+    @animation1_id = 0
+    @consumable = False
+    @name = 'Chiave della camera da letto del bambino'
+    @icon_name = '031-Key03'
+    @minus_state_set = []
+    @common_event_id = 0
+    @recover_hp_rate = 0
+    @mdef_f = 0
+    @occasion = 0
+    @price = 0
+    @recover_sp = 0
+    @plus_state_set = []
+    @menu_se = RPG::AudioFile {
+        @volume = 80
+        @name = ''
+        @pitch = 100
+      }
+    @parameter_points = 0
+    @pdef_f = 0
+    @scope = 0
+    @recover_sp_rate = 0
+    @element_set = []
+    @animation2_id = 0
+    @parameter_type = 0
+    @hit = 100
+    @id = 3
+    @description = 'La chiave della camera da Letto del bambino del primo piano'
+    @recover_hp = 0
+    @variance = 0
+  }
+    RPG::Item {
+    @animation1_id = 0
+    @consumable = False
+    @name = 'Cacciavite a stella'
+    @icon_name = 'driver_icon'
+    @minus_state_set = []
+    @common_event_id = 15
+    @recover_hp_rate = 0
+    @mdef_f = 0
+    @occasion = 0
+    @price = 0
+    @recover_sp = 0
+    @plus_state_set = []
+    @menu_se = RPG::AudioFile {
+        @volume = 80
+        @name = ''
+        @pitch = 100
+      }
+    @parameter_points = 0
+    @pdef_f = 0
+    @scope = 0
+    @recover_sp_rate = 0
+    @element_set = []
+    @animation2_id = 0
+    @parameter_type = 0
+    @hit = 100
+    @id = 4
+    @description = 'Trovato nella vasca'
+    @recover_hp = 0
+    @variance = 0
+  }
+    RPG::Item {
+    @animation1_id = 0
+    @consumable = False
+    @name = 'Chiave della Cantina'
+    @icon_name = '031-Key03'
+    @minus_state_set = []
+    @common_event_id = 0
+    @recover_hp_rate = 0
+    @mdef_f = 0
+    @occasion = 0
+    @price = 0
+    @recover_sp = 0
+    @plus_state_set = []
+    @menu_se = RPG::AudioFile {
+        @volume = 80
+        @name = ''
+        @pitch = 100
+      }
+    @parameter_points = 0
+    @pdef_f = 0
+    @scope = 0
+    @recover_sp_rate = 0
+    @element_set = []
+    @animation2_id = 0
+    @parameter_type = 0
+    @hit = 100
+    @id = 5
+    @description = 'La chiave della cantina della casa'
+    @recover_hp = 0
+    @variance = 0
+  }
+    RPG::Item {
+    @consumable = False
+    @animation1_id = 0
+    @minus_state_set = []
+    @icon_name = 'saraware_icon'
+    @name = 'Scheggia di Piatto'
+    @mdef_f = 0
+    @recover_hp_rate = 0
+    @common_event_id = 9
+    @price = 0
+    @occasion = 0
+    @plus_state_set = []
+    @recover_sp = 0
+    @pdef_f = 0
+    @parameter_points = 0
+    @menu_se = RPG::AudioFile {
+        @volume = 80
+        @name = ''
+        @pitch = 100
+      }
+    @scope = 0
+    @element_set = []
+    @recover_sp_rate = 0
+    @hit = 100
+    @parameter_type = 0
+    @animation2_id = 0
+    @description = 'Una scheggia di un piatto rotto'
+    @id = 6
+    @variance = 0
+    @recover_hp = 0
+  }
+    RPG::Item {
+    @consumable = False
+    @animation1_id = 0
+    @minus_state_set = []
+    @icon_name = 'doornob'
+    @name = 'Maniglia della Porta'
+    @mdef_f = 0
+    @recover_hp_rate = 0
+    @common_event_id = 16
+    @price = 0
+    @occasion = 0
+    @plus_state_set = []
+    @recover_sp = 0
+    @pdef_f = 0
+    @parameter_points = 0
+    @menu_se = RPG::AudioFile {
+        @volume = 80
+        @name = ''
+        @pitch = 100
+      }
+    @scope = 0
+    @element_set = []
+    @recover_sp_rate = 0
+    @hit = 100
+    @parameter_type = 0
+    @animation2_id = 0
+    @description = "Trovata nell'attico"
+    @id = 7
+    @variance = 0
+    @recover_hp = 0
+  }
+    RPG::Item {
+    @animation1_id = 0
+    @consumable = False
+    @name = "Combustibile dell'Accendino"
+    @icon_name = 'oil_icon'
+    @minus_state_set = []
+    @common_event_id = 5
+    @recover_hp_rate = 0
+    @mdef_f = 0
+    @occasion = 0
+    @price = 0
+    @recover_sp = 0
+    @plus_state_set = []
+    @menu_se = RPG::AudioFile {
+        @volume = 80
+        @name = ''
+        @pitch = 100
+      }
+    @parameter_points = 0
+    @pdef_f = 0
+    @scope = 0
+    @recover_sp_rate = 0
+    @element_set = []
+    @animation2_id = 0
+    @parameter_type = 0
+    @hit = 100
+    @id = 8
+    @description = "Una fiala di combustibile per l'accendino"
+    @recover_hp = 0
+    @variance = 0
+  }
+    RPG::Item {
+    @consumable = False
+    @animation1_id = 0
+    @minus_state_set = []
+    @icon_name = 'jokoueki_icon'
+    @name = 'Sapone'
+    @mdef_f = 0
+    @recover_hp_rate = 0
+    @common_event_id = 6
+    @price = 0
+    @occasion = 0
+    @plus_state_set = []
+    @recover_sp = 0
+    @pdef_f = 0
+    @parameter_points = 0
+    @menu_se = RPG::AudioFile {
+        @volume = 80
+        @name = ''
+        @pitch = 100
+      }
+    @scope = 0
+    @element_set = []
+    @recover_sp_rate = 0
+    @hit = 100
+    @parameter_type = 0
+    @animation2_id = 0
+    @description = 'Sapone liquido'
+    @id = 9
+    @variance = 0
+    @recover_hp = 0
+  }
+    RPG::Item {
+    @consumable = False
+    @animation1_id = 0
+    @minus_state_set = []
+    @icon_name = 'hankati_icon'
+    @name = 'Fazzoletto'
+    @mdef_f = 0
+    @recover_hp_rate = 0
+    @common_event_id = 0
+    @price = 0
+    @occasion = 0
+    @plus_state_set = []
+    @recover_sp = 0
+    @pdef_f = 0
+    @parameter_points = 0
+    @menu_se = RPG::AudioFile {
+        @volume = 80
+        @name = ''
+        @pitch = 100
+      }
+    @scope = 0
+    @element_set = []
+    @recover_sp_rate = 0
+    @hit = 100
+    @parameter_type = 0
+    @animation2_id = 0
+    @description = 'Sembra sia di Takeshi'
+    @id = 10
+    @variance = 0
+    @recover_hp = 0
+  }
+    RPG::Item {
+    @animation1_id = 0
+    @consumable = False
+    @name = 'Fazzoletto'
+    @icon_name = 'hankati_icon'
+    @minus_state_set = []
+    @common_event_id = 8
+    @recover_hp_rate = 0
+    @mdef_f = 0
+    @occasion = 0
+    @price = 0
+    @recover_sp = 0
+    @plus_state_set = []
+    @menu_se = RPG::AudioFile {
+        @volume = 80
+        @name = ''
+        @pitch = 100
+      }
+    @parameter_points = 0
+    @pdef_f = 0
+    @scope = 0
+    @recover_sp_rate = 0
+    @element_set = []
+    @animation2_id = 0
+    @parameter_type = 0
+    @hit = 100
+    @id = 11
+    @description = 'E ricoperto di sapone'
+    @recover_hp = 0
+    @variance = 0
+  }
+    RPG::Item {
+    @consumable = False
+    @animation1_id = 0
+    @minus_state_set = []
+    @icon_name = 'lighter_icon'
+    @name = 'Accendino'
+    @mdef_f = 0
+    @recover_hp_rate = 0
+    @common_event_id = 4
+    @price = 0
+    @occasion = 0
+    @plus_state_set = []
+    @recover_sp = 0
+    @pdef_f = 0
+    @parameter_points = 0
+    @menu_se = RPG::AudioFile {
+        @volume = 80
+        @name = ''
+        @pitch = 100
+      }
+    @scope = 0
+    @element_set = []
+    @recover_sp_rate = 0
+    @hit = 100
+    @parameter_type = 0
+    @animation2_id = 0
+    @description = 'Un accendino ricaricabile che ha bisogno di combustibile.'
+    @id = 12
+    @variance = 0
+    @recover_hp = 0
+  }
+    RPG::Item {
+    @animation1_id = 0
+    @consumable = False
+    @name = 'Punta a Stella'
+    @icon_name = 'sin_icon'
+    @minus_state_set = []
+    @common_event_id = 23
+    @recover_hp_rate = 0
+    @mdef_f = 0
+    @occasion = 0
+    @price = 0
+    @recover_sp = 0
+    @plus_state_set = []
+    @menu_se = RPG::AudioFile {
+        @volume = 80
+        @name = ''
+        @pitch = 100
+      }
+    @parameter_points = 0
+    @pdef_f = 0
+    @scope = 0
+    @recover_sp_rate = 0
+    @element_set = []
+    @animation2_id = 0
+    @parameter_type = 0
+    @hit = 100
+    @id = 13
+    @description = 'Punta a Stella'
+    @recover_hp = 0
+    @variance = 0
+  }
+    RPG::Item {
+    @animation1_id = 0
+    @consumable = False
+    @name = 'Punta piatta'
+    @icon_name = 'sin_icon'
+    @minus_state_set = []
+    @common_event_id = 23
+    @recover_hp_rate = 0
+    @mdef_f = 0
+    @occasion = 0
+    @price = 0
+    @recover_sp = 0
+    @plus_state_set = []
+    @menu_se = RPG::AudioFile {
+        @volume = 80
+        @name = ''
+        @pitch = 100
+      }
+    @parameter_points = 0
+    @pdef_f = 0
+    @scope = 0
+    @recover_sp_rate = 0
+    @element_set = []
+    @animation2_id = 0
+    @parameter_type = 0
+    @hit = 100
+    @id = 14
+    @description = 'Punta piatta'
+    @recover_hp = 0
+    @variance = 0
+  }
+    RPG::Item {
+    @consumable = False
+    @animation1_id = 0
+    @minus_state_set = []
+    @icon_name = 'driver_icon'
+    @name = 'Cacciavite a punta piatta'
+    @mdef_f = 0
+    @recover_hp_rate = 0
+    @common_event_id = 24
+    @price = 0
+    @occasion = 0
+    @plus_state_set = []
+    @recover_sp = 0
+    @pdef_f = 0
+    @parameter_points = 0
+    @menu_se = RPG::AudioFile {
+        @volume = 80
+        @name = ''
+        @pitch = 100
+      }
+    @scope = 0
+    @element_set = []
+    @recover_sp_rate = 0
+    @hit = 100
+    @parameter_type = 0
+    @animation2_id = 0
+    @description = 'Cacciavite a punta piatta'
+    @id = 15
+    @variance = 0
+    @recover_hp = 0
+  }
+    RPG::Item {
+    @consumable = False
+    @animation1_id = 0
+    @minus_state_set = []
+    @icon_name = '031-Key03'
+    @name = 'Chiave della Cella della Cantina'
+    @mdef_f = 0
+    @recover_hp_rate = 0
+    @common_event_id = 0
+    @price = 0
+    @occasion = 0
+    @plus_state_set = []
+    @recover_sp = 0
+    @pdef_f = 0
+    @parameter_points = 0
+    @menu_se = RPG::AudioFile {
+        @volume = 80
+        @name = ''
+        @pitch = 100
+      }
+    @scope = 0
+    @element_set = []
+    @recover_sp_rate = 0
+    @hit = 100
+    @parameter_type = 0
+    @animation2_id = 0
+    @description = 'Chiave della Cella della Cantina'
+    @id = 16
+    @variance = 0
+    @recover_hp = 0
+  }
+    RPG::Item {
+    @animation1_id = 0
+    @consumable = False
+    @name = "Chiave dell'Edificio Annesso"
+    @icon_name = '031-Key03'
+    @minus_state_set = []
+    @common_event_id = 0
+    @recover_hp_rate = 0
+    @mdef_f = 0
+    @occasion = 0
+    @price = 0
+    @recover_sp = 0
+    @plus_state_set = []
+    @menu_se = RPG::AudioFile {
+        @volume = 80
+        @name = ''
+        @pitch = 100
+      }
+    @parameter_points = 0
+    @pdef_f = 0
+    @scope = 0
+    @recover_sp_rate = 0
+    @element_set = []
+    @animation2_id = 0
+    @parameter_type = 0
+    @hit = 100
+    @id = 17
+    @description = "La chiave dell'edificio annesso"
+    @recover_hp = 0
+    @variance = 0
+  }
+    RPG::Item {
+    @animation1_id = 0
+    @consumable = False
+    @name = "Chiave dell'Attico"
+    @icon_name = '031-Key03'
+    @minus_state_set = []
+    @common_event_id = 0
+    @recover_hp_rate = 0
+    @mdef_f = 0
+    @occasion = 0
+    @price = 0
+    @recover_sp = 0
+    @plus_state_set = []
+    @menu_se = RPG::AudioFile {
+        @volume = 80
+        @name = ''
+        @pitch = 100
+      }
+    @parameter_points = 0
+    @pdef_f = 0
+    @scope = 0
+    @recover_sp_rate = 0
+    @element_set = []
+    @animation2_id = 0
+    @parameter_type = 0
+    @hit = 100
+    @id = 18
+    @description = "La chiave dell'attico del secondo piano"
+    @recover_hp = 0
+    @variance = 0
+  }
+    RPG::Item {
+    @animation1_id = 0
+    @consumable = False
+    @name = "La chiave dell'ingresso"
+    @icon_name = '031-Key03'
+    @minus_state_set = []
+    @common_event_id = 0
+    @recover_hp_rate = 0
+    @mdef_f = 0
+    @occasion = 0
+    @price = 0
+    @recover_sp = 0
+    @plus_state_set = []
+    @menu_se = RPG::AudioFile {
+        @volume = 80
+        @name = ''
+        @pitch = 100
+      }
+    @parameter_points = 0
+    @pdef_f = 0
+    @scope = 0
+    @recover_sp_rate = 0
+    @element_set = []
+    @animation2_id = 0
+    @parameter_type = 0
+    @hit = 100
+    @id = 19
+    @description = "La chiave dell'ingresso"
+    @recover_hp = 0
+    @variance = 0
+  }
+    RPG::Item {
+    @animation1_id = 0
+    @consumable = False
+    @name = 'Chiave della Cantina'
+    @icon_name = '031-Key03'
+    @minus_state_set = []
+    @common_event_id = 0
+    @recover_hp_rate = 0
+    @mdef_f = 0
+    @occasion = 0
+    @price = 0
+    @recover_sp = 0
+    @plus_state_set = []
+    @menu_se = RPG::AudioFile {
+        @volume = 80
+        @name = ''
+        @pitch = 100
+      }
+    @parameter_points = 0
+    @pdef_f = 0
+    @scope = 0
+    @recover_sp_rate = 0
+    @element_set = []
+    @animation2_id = 0
+    @parameter_type = 0
+    @hit = 100
+    @id = 20
+    @description = "Chiave della cantina dell'edificio annesso"
+    @recover_hp = 0
+    @variance = 0
+  }
+    RPG::Item {
+    @animation1_id = 0
+    @consumable = False
+    @name = 'Libro Illustrato'
+    @icon_name = 'icon_book'
+    @minus_state_set = []
+    @common_event_id = 10
+    @recover_hp_rate = 0
+    @mdef_f = 0
+    @occasion = 0
+    @price = 0
+    @recover_sp = 0
+    @plus_state_set = []
+    @menu_se = RPG::AudioFile {
+        @volume = 80
+        @name = ''
+        @pitch = 100
+      }
+    @parameter_points = 0
+    @pdef_f = 0
+    @scope = 0
+    @recover_sp_rate = 0
+    @element_set = []
+    @animation2_id = 0
+    @parameter_type = 0
+    @hit = 100
+    @id = 21
+    @description = "Trovato nella cantina dell'edifico annesso"
+    @recover_hp = 0
+    @variance = 0
+  }
+    RPG::Item {
+    @animation1_id = 0
+    @consumable = False
+    @name = 'Segnalibro'
+    @icon_name = 'icon_siori'
+    @minus_state_set = []
+    @common_event_id = 14
+    @recover_hp_rate = 0
+    @mdef_f = 0
+    @occasion = 0
+    @price = 0
+    @recover_sp = 0
+    @plus_state_set = []
+    @menu_se = RPG::AudioFile {
+        @volume = 80
+        @name = ''
+        @pitch = 100
+      }
+    @parameter_points = 0
+    @pdef_f = 0
+    @scope = 0
+    @recover_sp_rate = 0
+    @element_set = []
+    @animation2_id = 0
+    @parameter_type = 0
+    @hit = 100
+    @id = 22
+    @description = 'Il segnalibro che era dentro il libro illustrato'
+    @recover_hp = 0
+    @variance = 0
+  }
+    RPG::Item {
+    @animation1_id = 0
+    @consumable = False
+    @name = 'Aceto'
+    @icon_name = '023-Potion03'
+    @minus_state_set = []
+    @common_event_id = 27
+    @recover_hp_rate = 0
+    @mdef_f = 0
+    @occasion = 0
+    @price = 0
+    @recover_sp = 0
+    @plus_state_set = []
+    @menu_se = RPG::AudioFile {
+        @volume = 80
+        @name = ''
+        @pitch = 100
+      }
+    @parameter_points = 0
+    @pdef_f = 0
+    @scope = 0
+    @recover_sp_rate = 0
+    @element_set = []
+    @animation2_id = 0
+    @parameter_type = 0
+    @hit = 100
+    @id = 23
+    @description = "Dell'aceto da cucina"
+    @recover_hp = 0
+    @variance = 0
+  }
+    RPG::Item {
+    @animation1_id = 0
+    @consumable = False
+    @name = 'Disco'
+    @icon_name = 'enban_icon'
+    @minus_state_set = []
+    @common_event_id = 20
+    @recover_hp_rate = 0
+    @mdef_f = 0
+    @occasion = 0
+    @price = 0
+    @recover_sp = 0
+    @plus_state_set = []
+    @menu_se = RPG::AudioFile {
+        @volume = 80
+        @name = ''
+        @pitch = 100
+      }
+    @parameter_points = 0
+    @pdef_f = 0
+    @scope = 0
+    @recover_sp_rate = 0
+    @element_set = []
+    @animation2_id = 0
+    @parameter_type = 0
+    @hit = 100
+    @id = 24
+    @description = "Trovato nella cantina dell'edifico annesso"
+    @recover_hp = 0
+    @variance = 0
+  }
+    RPG::Item {
+    @animation1_id = 0
+    @consumable = False
+    @name = 'Barra Metallica'
+    @icon_name = 'bou_icon'
+    @minus_state_set = []
+    @common_event_id = 21
+    @recover_hp_rate = 0
+    @mdef_f = 0
+    @occasion = 0
+    @price = 0
+    @recover_sp = 0
+    @plus_state_set = []
+    @menu_se = RPG::AudioFile {
+        @volume = 80
+        @name = ''
+        @pitch = 100
+      }
+    @parameter_points = 0
+    @pdef_f = 0
+    @scope = 0
+    @recover_sp_rate = 0
+    @element_set = []
+    @animation2_id = 0
+    @parameter_type = 0
+    @hit = 100
+    @id = 25
+    @description = "Trovato nella cantina dell'edifico annesso"
+    @recover_hp = 0
+    @variance = 0
+  }
+    RPG::Item {
+    @consumable = False
+    @animation1_id = 0
+    @minus_state_set = []
+    @icon_name = '031-Key03_red'
+    @name = 'Chiave Rossa'
+    @mdef_f = 0
+    @recover_hp_rate = 0
+    @common_event_id = 27
+    @price = 0
+    @occasion = 0
+    @plus_state_set = []
+    @recover_sp = 0
+    @pdef_f = 0
+    @parameter_points = 0
+    @menu_se = RPG::AudioFile {
+        @volume = 80
+        @name = ''
+        @pitch = 100
+      }
+    @scope = 0
+    @element_set = []
+    @recover_sp_rate = 0
+    @hit = 100
+    @parameter_type = 0
+    @animation2_id = 0
+    @description = 'Una vecchia chiave rossa'
+    @id = 26
+    @variance = 0
+    @recover_hp = 0
+  }
+    RPG::Item {
+    @consumable = False
+    @animation1_id = 0
+    @minus_state_set = []
+    @icon_name = '031-Key03'
+    @name = 'Chiave del cancello ferrato'
+    @mdef_f = 0
+    @recover_hp_rate = 0
+    @common_event_id = 0
+    @price = 0
+    @occasion = 0
+    @plus_state_set = []
+    @recover_sp = 0
+    @pdef_f = 0
+    @parameter_points = 0
+    @menu_se = RPG::AudioFile {
+        @volume = 80
+        @name = ''
+        @pitch = 100
+      }
+    @scope = 0
+    @element_set = []
+    @recover_sp_rate = 0
+    @hit = 100
+    @parameter_type = 0
+    @animation2_id = 0
+    @description = "La chiave del cancello ferrato nella cantina dell'edificio annesso"
+    @id = 27
+    @variance = 0
+    @recover_hp = 0
+  }
+    RPG::Item {
+    @consumable = False
+    @animation1_id = 0
+    @minus_state_set = []
+    @icon_name = 'ningyou_icon'
+    @name = 'Bambola'
+    @mdef_f = 0
+    @recover_hp_rate = 0
+    @common_event_id = 26
+    @price = 0
+    @occasion = 0
+    @plus_state_set = []
+    @recover_sp = 0
+    @pdef_f = 0
+    @parameter_points = 0
+    @menu_se = RPG::AudioFile {
+        @volume = 80
+        @name = ''
+        @pitch = 100
+      }
+    @scope = 0
+    @element_set = []
+    @recover_sp_rate = 0
+    @hit = 100
+    @parameter_type = 0
+    @animation2_id = 0
+    @description = 'Una bambola con un occhio rosso'
+    @id = 28
+    @variance = 0
+    @recover_hp = 0
+  }
+    RPG::Item {
+    @consumable = False
+    @animation1_id = 0
+    @minus_state_set = []
+    @icon_name = 'icon_ningyouatama'
+    @name = 'Testa della Bambola'
+    @mdef_f = 0
+    @recover_hp_rate = 0
+    @common_event_id = 31
+    @price = 0
+    @occasion = 0
+    @plus_state_set = []
+    @recover_sp = 0
+    @pdef_f = 0
+    @parameter_points = 0
+    @menu_se = RPG::AudioFile {
+        @volume = 80
+        @name = ''
+        @pitch = 100
+      }
+    @scope = 0
+    @element_set = []
+    @recover_sp_rate = 0
+    @hit = 100
+    @parameter_type = 0
+    @animation2_id = 0
+    @description = 'Una testa di bambola con un occhio rosso ed un occhio blu'
+    @id = 29
+    @variance = 0
+    @recover_hp = 0
+  }
+    RPG::Item {
+    @consumable = False
+    @animation1_id = 0
+    @minus_state_set = []
+    @icon_name = 'redeye_icon'
+    @name = 'Pietra Rossa'
+    @mdef_f = 0
+    @recover_hp_rate = 0
+    @common_event_id = 29
+    @price = 0
+    @occasion = 0
+    @plus_state_set = []
+    @recover_sp = 0
+    @pdef_f = 0
+    @parameter_points = 0
+    @menu_se = RPG::AudioFile {
+        @volume = 80
+        @name = ''
+        @pitch = 100
+      }
+    @scope = 0
+    @element_set = []
+    @recover_sp_rate = 0
+    @hit = 100
+    @parameter_type = 0
+    @animation2_id = 0
+    @description = 'Pietra Rossa'
+    @id = 30
+    @variance = 0
+    @recover_hp = 0
+  }
+    RPG::Item {
+    @consumable = False
+    @animation1_id = 0
+    @minus_state_set = []
+    @icon_name = 'blueeye_icon'
+    @name = 'Pietra Blu'
+    @mdef_f = 0
+    @recover_hp_rate = 0
+    @common_event_id = 28
+    @price = 0
+    @occasion = 0
+    @plus_state_set = []
+    @recover_sp = 0
+    @pdef_f = 0
+    @parameter_points = 0
+    @menu_se = RPG::AudioFile {
+        @volume = 80
+        @name = ''
+        @pitch = 100
+      }
+    @scope = 0
+    @element_set = []
+    @recover_sp_rate = 0
+    @hit = 100
+    @parameter_type = 0
+    @animation2_id = 0
+    @description = 'Pietra Blu'
+    @id = 31
+    @variance = 0
+    @recover_hp = 0
+  }
+    RPG::Item {
+    @consumable = False
+    @animation1_id = 0
+    @minus_state_set = []
+    @icon_name = 'icon_denkyuu'
+    @name = 'Lampadina'
+    @mdef_f = 0
+    @recover_hp_rate = 0
+    @common_event_id = 33
+    @price = 0
+    @occasion = 0
+    @plus_state_set = []
+    @recover_sp = 0
+    @pdef_f = 0
+    @parameter_points = 0
+    @menu_se = RPG::AudioFile {
+        @volume = 80
+        @name = ''
+        @pitch = 100
+      }
+    @scope = 0
+    @element_set = []
+    @recover_sp_rate = 0
+    @hit = 100
+    @parameter_type = 0
+    @animation2_id = 0
+    @description = 'Lampadina'
+    @id = 32
+    @variance = 0
+    @recover_hp = 0
+  }
+    RPG::Item {
+    @consumable = False
+    @animation1_id = 0
+    @minus_state_set = []
+    @icon_name = 'icon_key'
+    @name = 'Chiave della Porta Nascosta'
+    @mdef_f = 0
+    @recover_hp_rate = 0
+    @common_event_id = 0
+    @price = 0
+    @occasion = 0
+    @plus_state_set = []
+    @recover_sp = 0
+    @pdef_f = 0
+    @parameter_points = 0
+    @menu_se = RPG::AudioFile {
+        @volume = 80
+        @name = ''
+        @pitch = 100
+      }
+    @scope = 0
+    @element_set = []
+    @recover_sp_rate = 0
+    @hit = 100
+    @parameter_type = 0
+    @animation2_id = 0
+    @description = "La chiave della porta nascosta nella cantina dell'edificio annesso"
+    @id = 33
+    @variance = 0
+    @recover_hp = 0
+  }
+    RPG::Item {
+    @animation1_id = 0
+    @consumable = False
+    @name = 'Chiave della Porta sul retro'
+    @icon_name = '031-Key03'
+    @minus_state_set = []
+    @common_event_id = 0
+    @recover_hp_rate = 0
+    @mdef_f = 0
+    @occasion = 0
+    @price = 0
+    @recover_sp = 0
+    @plus_state_set = []
+    @menu_se = RPG::AudioFile {
+        @volume = 80
+        @name = ''
+        @pitch = 100
+      }
+    @parameter_points = 0
+    @pdef_f = 0
+    @scope = 0
+    @recover_sp_rate = 0
+    @element_set = []
+    @animation2_id = 0
+    @parameter_type = 0
+    @hit = 100
+    @id = 34
+    @description = 'Chiave della Porta sul retro'
+    @recover_hp = 0
+    @variance = 0
+  }
+    RPG::Item {
+    @consumable = False
+    @animation1_id = 0
+    @minus_state_set = []
+    @icon_name = '031-Key03'
+    @name = 'Chiave dello Studio'
+    @mdef_f = 0
+    @recover_hp_rate = 0
+    @common_event_id = 0
+    @price = 0
+    @occasion = 0
+    @plus_state_set = []
+    @recover_sp = 0
+    @pdef_f = 0
+    @parameter_points = 0
+    @menu_se = RPG::AudioFile {
+        @volume = 80
+        @name = ''
+        @pitch = 100
+      }
+    @scope = 0
+    @element_set = []
+    @recover_sp_rate = 0
+    @hit = 100
+    @parameter_type = 0
+    @animation2_id = 0
+    @description = 'La chiave dello studio al primo piano'
+    @id = 35
+    @variance = 0
+    @recover_hp = 0
+  }
+    RPG::Item {
+    @animation1_id = 0
+    @consumable = False
+    @name = 'Chiave della Cantina'
+    @icon_name = '031-Key03'
+    @minus_state_set = []
+    @common_event_id = 0
+    @recover_hp_rate = 0
+    @mdef_f = 0
+    @occasion = 0
+    @price = 0
+    @recover_sp = 0
+    @plus_state_set = []
+    @menu_se = RPG::AudioFile {
+        @volume = 80
+        @name = ''
+        @pitch = 100
+      }
+    @parameter_points = 0
+    @pdef_f = 0
+    @scope = 0
+    @recover_sp_rate = 0
+    @element_set = []
+    @animation2_id = 0
+    @parameter_type = 0
+    @hit = 100
+    @id = 36
+    @description = 'Chiave della Cantina'
+    @recover_hp = 0
+    @variance = 0
+  }
+    RPG::Item {
+    @consumable = False
+    @animation1_id = 0
+    @minus_state_set = []
+    @icon_name = 'bou_icon'
+    @name = 'Bastone'
+    @mdef_f = 0
+    @recover_hp_rate = 0
+    @common_event_id = 35
+    @price = 0
+    @occasion = 0
+    @plus_state_set = []
+    @recover_sp = 0
+    @pdef_f = 0
+    @parameter_points = 0
+    @menu_se = RPG::AudioFile {
+        @volume = 80
+        @name = ''
+        @pitch = 100
+      }
+    @scope = 0
+    @element_set = []
+    @recover_sp_rate = 0
+    @hit = 100
+    @parameter_type = 0
+    @animation2_id = 0
+    @description = 'Un lungo bastone'
+    @id = 37
+    @variance = 0
+    @recover_hp = 0
+  }
+    RPG::Item {
+    @animation1_id = 0
+    @consumable = False
+    @name = 'Dado'
+    @icon_name = 'icon_sai'
+    @minus_state_set = []
+    @common_event_id = 34
+    @recover_hp_rate = 0
+    @mdef_f = 0
+    @occasion = 0
+    @price = 0
+    @recover_sp = 0
+    @plus_state_set = []
+    @menu_se = RPG::AudioFile {
+        @volume = 80
+        @name = ''
+        @pitch = 100
+      }
+    @parameter_points = 0
+    @pdef_f = 0
+    @scope = 0
+    @recover_sp_rate = 0
+    @element_set = []
+    @animation2_id = 0
+    @parameter_type = 0
+    @hit = 100
+    @id = 38
+    @description = 'Un dado a sei facce con diversi puntini'
+    @recover_hp = 0
+    @variance = 0
+  }
+    RPG::Item {
+    @consumable = False
+    @animation1_id = 0
+    @minus_state_set = []
+    @icon_name = 'nawa_icon'
+    @name = 'Corda'
+    @mdef_f = 0
+    @recover_hp_rate = 0
+    @common_event_id = 36
+    @price = 0
+    @occasion = 0
+    @plus_state_set = []
+    @recover_sp = 0
+    @pdef_f = 0
+    @parameter_points = 0
+    @menu_se = RPG::AudioFile {
+        @volume = 80
+        @name = ''
+        @pitch = 100
+      }
+    @scope = 0
+    @element_set = []
+    @recover_sp_rate = 0
+    @hit = 100
+    @parameter_type = 0
+    @animation2_id = 0
+    @description = 'Corda'
+    @id = 39
+    @variance = 0
+    @recover_hp = 0
+  }
+    RPG::Item {
+    @consumable = False
+    @animation1_id = 0
+    @minus_state_set = []
+    @icon_name = 'icon_piece1'
+    @name = 'Pezzo Blu'
+    @mdef_f = 0
+    @recover_hp_rate = 0
+    @common_event_id = 37
+    @price = 0
+    @occasion = 0
+    @plus_state_set = []
+    @recover_sp = 0
+    @pdef_f = 0
+    @parameter_points = 0
+    @menu_se = RPG::AudioFile {
+        @volume = 80
+        @name = ''
+        @pitch = 100
+      }
+    @scope = 0
+    @element_set = []
+    @recover_sp_rate = 0
+    @hit = 100
+    @parameter_type = 0
+    @animation2_id = 0
+    @description = 'Pezzo Blu'
+    @id = 40
+    @variance = 0
+    @recover_hp = 0
+  }
+    RPG::Item {
+    @animation1_id = 0
+    @consumable = False
+    @name = 'Pezzo Blu'
+    @icon_name = 'icon_piece2'
+    @minus_state_set = []
+    @common_event_id = 38
+    @recover_hp_rate = 0
+    @mdef_f = 0
+    @occasion = 0
+    @price = 0
+    @recover_sp = 0
+    @plus_state_set = []
+    @menu_se = RPG::AudioFile {
+        @volume = 80
+        @name = ''
+        @pitch = 100
+      }
+    @parameter_points = 0
+    @pdef_f = 0
+    @scope = 0
+    @recover_sp_rate = 0
+    @element_set = []
+    @animation2_id = 0
+    @parameter_type = 0
+    @hit = 100
+    @id = 41
+    @description = 'Pezzo Blu'
+    @recover_hp = 0
+    @variance = 0
+  }
+    RPG::Item {
+    @animation1_id = 0
+    @consumable = False
+    @name = 'Pezzo Blu'
+    @icon_name = 'icon_piece3'
+    @minus_state_set = []
+    @common_event_id = 39
+    @recover_hp_rate = 0
+    @mdef_f = 0
+    @occasion = 0
+    @price = 0
+    @recover_sp = 0
+    @plus_state_set = []
+    @menu_se = RPG::AudioFile {
+        @volume = 80
+        @name = ''
+        @pitch = 100
+      }
+    @parameter_points = 0
+    @pdef_f = 0
+    @scope = 0
+    @recover_sp_rate = 0
+    @element_set = []
+    @animation2_id = 0
+    @parameter_type = 0
+    @hit = 100
+    @id = 42
+    @description = 'Pezzo Blu'
+    @recover_hp = 0
+    @variance = 0
+  }
+]

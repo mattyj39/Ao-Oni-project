@@ -1,0 +1,610 @@
+{
+  9 => RPG::MapInfo {
+    @scroll_x = 320
+    @name = '浴室前'
+    @expanded = True
+    @order = 5
+    @scroll_y = 240
+    @parent_id = 4
+  }
+  47 => RPG::MapInfo {
+    @scroll_x = 320
+    @name = '別館２階'
+    @expanded = False
+    @order = 35
+    @scroll_y = 272
+    @parent_id = 0
+  }
+  28 => RPG::MapInfo {
+    @scroll_x = 320
+    @name = 'トイレ'
+    @expanded = False
+    @order = 7
+    @scroll_y = 240
+    @parent_id = 9
+  }
+  66 => RPG::MapInfo {
+    @scroll_x = 368
+    @name = '廊下'
+    @expanded = False
+    @order = 64
+    @scroll_y = 240
+    @parent_id = 65
+  }
+  76 => RPG::MapInfo {
+    @scroll_x = 320
+    @name = '右上2'
+    @expanded = False
+    @order = 61
+    @scroll_y = 240
+    @parent_id = 63
+  }
+  19 => RPG::MapInfo {
+    @scroll_x = 320
+    @name = '左\u3000寝室'
+    @expanded = False
+    @order = 20
+    @scroll_y = 240
+    @parent_id = 20
+  }
+  57 => RPG::MapInfo {
+    @scroll_x = 320
+    @name = 'サイコロ部屋'
+    @expanded = False
+    @order = 55
+    @scroll_y = 240
+    @parent_id = 49
+  }
+  38 => RPG::MapInfo {
+    @scroll_x = 464
+    @name = 'バスタブ部屋'
+    @expanded = True
+    @order = 49
+    @scroll_y = 416
+    @parent_id = 2
+  }
+  10 => RPG::MapInfo {
+    @scroll_x = 320
+    @name = '→'
+    @expanded = True
+    @order = 8
+    @scroll_y = 240
+    @parent_id = 4
+  }
+  48 => RPG::MapInfo {
+    @scroll_x = 320
+    @name = '外２'
+    @expanded = False
+    @order = 52
+    @scroll_y = 519
+    @parent_id = 34
+  }
+  29 => RPG::MapInfo {
+    @scroll_x = 320
+    @name = '外3'
+    @expanded = True
+    @order = 67
+    @scroll_y = 320
+    @parent_id = 77
+  }
+  67 => RPG::MapInfo {
+    @scroll_x = 320
+    @name = 'パズル道'
+    @expanded = True
+    @order = 65
+    @scroll_y = 272
+    @parent_id = 65
+  }
+  20 => RPG::MapInfo {
+    @scroll_x = 320
+    @name = '3F'
+    @expanded = False
+    @order = 19
+    @scroll_y = 288
+    @parent_id = 0
+  }
+  58 => RPG::MapInfo {
+    @scroll_x = 336
+    @name = '教会'
+    @expanded = False
+    @order = 56
+    @scroll_y = 352
+    @parent_id = 49
+  }
+  1 => RPG::MapInfo {
+    @scroll_x = 432
+    @name = '図書室'
+    @expanded = False
+    @order = 9
+    @scroll_y = 400
+    @parent_id = 10
+  }
+  39 => RPG::MapInfo {
+    @scroll_x = 496
+    @name = '別館地下牢'
+    @expanded = False
+    @order = 50
+    @scroll_y = 441
+    @parent_id = 38
+  }
+  77 => RPG::MapInfo {
+    @scroll_x = 400
+    @name = '階段'
+    @expanded = True
+    @order = 66
+    @scroll_y = 240
+    @parent_id = 67
+  }
+  30 => RPG::MapInfo {
+    @scroll_x = 320
+    @name = '外4'
+    @expanded = False
+    @order = 68
+    @scroll_y = 320
+    @parent_id = 29
+  }
+  68 => RPG::MapInfo {
+    @scroll_x = 320
+    @name = '動物園'
+    @expanded = False
+    @order = 70
+    @scroll_y = 240
+    @parent_id = 44
+  }
+  11 => RPG::MapInfo {
+    @scroll_x = 320
+    @name = '台所'
+    @expanded = False
+    @order = 10
+    @scroll_y = 304
+    @parent_id = 10
+  }
+  49 => RPG::MapInfo {
+    @scroll_x = 466
+    @name = '廃墟１F'
+    @expanded = False
+    @order = 53
+    @scroll_y = 336
+    @parent_id = 0
+  }
+  21 => RPG::MapInfo {
+    @scroll_x = 336
+    @name = '森の道'
+    @expanded = False
+    @order = 3
+    @scroll_y = 240
+    @parent_id = 3
+  }
+  59 => RPG::MapInfo {
+    @scroll_x = 320
+    @name = '3階部屋'
+    @expanded = False
+    @order = 39
+    @scroll_y = 240
+    @parent_id = 52
+  }
+  2 => RPG::MapInfo {
+    @scroll_x = 560
+    @name = '地下廊下１'
+    @expanded = True
+    @order = 41
+    @scroll_y = 368
+    @parent_id = 23
+  }
+  40 => RPG::MapInfo {
+    @scroll_x = 320
+    @name = '地下廊下２'
+    @expanded = True
+    @order = 43
+    @scroll_y = 416
+    @parent_id = 27
+  }
+  31 => RPG::MapInfo {
+    @scroll_x = 320
+    @name = '1F'
+    @expanded = True
+    @order = 74
+    @scroll_y = 240
+    @parent_id = 33
+  }
+  69 => RPG::MapInfo {
+    @scroll_x = 320
+    @name = 'タンス部屋'
+    @expanded = False
+    @order = 45
+    @scroll_y = 240
+    @parent_id = 40
+  }
+  12 => RPG::MapInfo {
+    @scroll_x = 320
+    @name = '座敷牢'
+    @expanded = False
+    @order = 14
+    @scroll_y = 240
+    @parent_id = 7
+  }
+  50 => RPG::MapInfo {
+    @scroll_x = 320
+    @name = '廃墟２F'
+    @expanded = False
+    @order = 57
+    @scroll_y = 288
+    @parent_id = 0
+  }
+  3 => RPG::MapInfo {
+    @scroll_x = 336
+    @name = 'オープニング'
+    @expanded = False
+    @order = 1
+    @scroll_y = 441
+    @parent_id = 0
+  }
+  41 => RPG::MapInfo {
+    @scroll_x = 320
+    @name = 'しん部屋'
+    @expanded = False
+    @order = 23
+    @scroll_y = 240
+    @parent_id = 17
+  }
+  22 => RPG::MapInfo {
+    @scroll_x = 320
+    @name = '地下室２'
+    @expanded = True
+    @order = 24
+    @scroll_y = 240
+    @parent_id = 17
+  }
+  60 => RPG::MapInfo {
+    @scroll_x = 320
+    @name = 'パズル'
+    @expanded = False
+    @order = 33
+    @scroll_y = 240
+    @parent_id = 53
+  }
+  32 => RPG::MapInfo {
+    @scroll_x = 464
+    @name = 'ブレーカー室'
+    @expanded = False
+    @order = 48
+    @scroll_y = 400
+    @parent_id = 2
+  }
+  70 => RPG::MapInfo {
+    @scroll_x = 320
+    @name = '洞窟１'
+    @expanded = True
+    @order = 46
+    @scroll_y = 240
+    @parent_id = 27
+  }
+  13 => RPG::MapInfo {
+    @scroll_x = 320
+    @name = '2F'
+    @expanded = False
+    @order = 15
+    @scroll_y = 272
+    @parent_id = 0
+  }
+  51 => RPG::MapInfo {
+    @scroll_x = 320
+    @name = 'タンス部屋'
+    @expanded = False
+    @order = 54
+    @scroll_y = 256
+    @parent_id = 49
+  }
+  4 => RPG::MapInfo {
+    @scroll_x = 320
+    @name = '1F'
+    @expanded = False
+    @order = 4
+    @scroll_y = 240
+    @parent_id = 0
+  }
+  42 => RPG::MapInfo {
+    @scroll_x = 320
+    @name = '→'
+    @expanded = True
+    @order = 29
+    @scroll_y = 240
+    @parent_id = 16
+  }
+  23 => RPG::MapInfo {
+    @scroll_x = 320
+    @name = '別館地下１'
+    @expanded = False
+    @order = 40
+    @scroll_y = 240
+    @parent_id = 0
+  }
+  61 => RPG::MapInfo {
+    @scroll_x = 320
+    @name = '左上'
+    @expanded = False
+    @order = 58
+    @scroll_y = 240
+    @parent_id = 50
+  }
+  14 => RPG::MapInfo {
+    @scroll_x = 320
+    @name = '階段'
+    @expanded = False
+    @order = 26
+    @scroll_y = 240
+    @parent_id = 22
+  }
+  52 => RPG::MapInfo {
+    @scroll_x = 320
+    @name = '別館３階'
+    @expanded = False
+    @order = 38
+    @scroll_y = 240
+    @parent_id = 0
+  }
+  33 => RPG::MapInfo {
+    @scroll_x = 320
+    @name = 'エンディング'
+    @expanded = True
+    @order = 73
+    @scroll_y = 240
+    @parent_id = 0
+  }
+  71 => RPG::MapInfo {
+    @scroll_x = 320
+    @name = '洞窟２'
+    @expanded = False
+    @order = 47
+    @scroll_y = 240
+    @parent_id = 70
+  }
+  43 => RPG::MapInfo {
+    @scroll_x = 320
+    @name = '卓郎部屋'
+    @expanded = False
+    @order = 44
+    @scroll_y = 240
+    @parent_id = 40
+  }
+  24 => RPG::MapInfo {
+    @scroll_x = 320
+    @name = '寝室'
+    @expanded = False
+    @order = 36
+    @scroll_y = 240
+    @parent_id = 47
+  }
+  62 => RPG::MapInfo {
+    @scroll_x = 416
+    @name = '左下'
+    @expanded = False
+    @order = 59
+    @scroll_y = 288
+    @parent_id = 50
+  }
+  5 => RPG::MapInfo {
+    @scroll_x = 320
+    @name = '和室１'
+    @expanded = True
+    @order = 12
+    @scroll_y = 288
+    @parent_id = 72
+  }
+  15 => RPG::MapInfo {
+    @scroll_x = 320
+    @name = '浴室'
+    @expanded = False
+    @order = 6
+    @scroll_y = 240
+    @parent_id = 9
+  }
+  53 => RPG::MapInfo {
+    @scroll_x = 432
+    @name = 'パズル部屋'
+    @expanded = True
+    @order = 32
+    @scroll_y = 400
+    @parent_id = 46
+  }
+  34 => RPG::MapInfo {
+    @scroll_x = 320
+    @name = '別館１階から外へ'
+    @expanded = False
+    @order = 51
+    @scroll_y = 240
+    @parent_id = 0
+  }
+  72 => RPG::MapInfo {
+    @scroll_x = 320
+    @name = '↑'
+    @expanded = True
+    @order = 11
+    @scroll_y = 240
+    @parent_id = 4
+  }
+  25 => RPG::MapInfo {
+    @scroll_x = 320
+    @name = '子供部屋'
+    @expanded = False
+    @order = 17
+    @scroll_y = 240
+    @parent_id = 13
+  }
+  63 => RPG::MapInfo {
+    @scroll_x = 320
+    @name = '右上'
+    @expanded = True
+    @order = 60
+    @scroll_y = 240
+    @parent_id = 50
+  }
+  6 => RPG::MapInfo {
+    @scroll_x = 320
+    @name = 'タケシ'
+    @expanded = False
+    @order = 16
+    @scroll_y = 240
+    @parent_id = 13
+  }
+  44 => RPG::MapInfo {
+    @scroll_x = 560
+    @name = '地下牢'
+    @expanded = True
+    @order = 69
+    @scroll_y = 441
+    @parent_id = 65
+  }
+  54 => RPG::MapInfo {
+    @scroll_x = 432
+    @name = '人形部屋'
+    @expanded = False
+    @order = 34
+    @scroll_y = 400
+    @parent_id = 46
+  }
+  35 => RPG::MapInfo {
+    @scroll_x = 320
+    @name = 'おまけ'
+    @expanded = False
+    @order = 76
+    @scroll_y = 240
+    @parent_id = 31
+  }
+  73 => RPG::MapInfo {
+    @scroll_x = 320
+    @name = 'ベッド部屋'
+    @expanded = False
+    @order = 71
+    @scroll_y = 240
+    @parent_id = 65
+  }
+  16 => RPG::MapInfo {
+    @scroll_x = 320
+    @name = '別館'
+    @expanded = False
+    @order = 27
+    @scroll_y = 240
+    @parent_id = 0
+  }
+  26 => RPG::MapInfo {
+    @scroll_x = 320
+    @name = '屋根裏部屋'
+    @expanded = False
+    @order = 21
+    @scroll_y = 336
+    @parent_id = 20
+  }
+  64 => RPG::MapInfo {
+    @scroll_x = 320
+    @name = '右下'
+    @expanded = False
+    @order = 62
+    @scroll_y = 240
+    @parent_id = 50
+  }
+  7 => RPG::MapInfo {
+    @scroll_x = 464
+    @name = '物置'
+    @expanded = True
+    @order = 13
+    @scroll_y = 368
+    @parent_id = 5
+  }
+  45 => RPG::MapInfo {
+    @scroll_x = 432
+    @name = '物置'
+    @expanded = False
+    @order = 28
+    @scroll_y = 416
+    @parent_id = 16
+  }
+  36 => RPG::MapInfo {
+    @scroll_x = 336
+    @name = 'オープニング'
+    @expanded = False
+    @order = 75
+    @scroll_y = 441
+    @parent_id = 31
+  }
+  55 => RPG::MapInfo {
+    @scroll_x = 320
+    @name = '日記部屋'
+    @expanded = False
+    @order = 30
+    @scroll_y = 240
+    @parent_id = 42
+  }
+  74 => RPG::MapInfo {
+    @scroll_x = 464
+    @name = '右下'
+    @expanded = False
+    @order = 72
+    @scroll_y = 416
+    @parent_id = 65
+  }
+  17 => RPG::MapInfo {
+    @scroll_x = 320
+    @name = '地下室'
+    @expanded = False
+    @order = 22
+    @scroll_y = 384
+    @parent_id = 0
+  }
+  27 => RPG::MapInfo {
+    @scroll_x = 448
+    @name = '地下室右'
+    @expanded = True
+    @order = 42
+    @scroll_y = 400
+    @parent_id = 2
+  }
+  46 => RPG::MapInfo {
+    @scroll_x = 320
+    @name = '上'
+    @expanded = True
+    @order = 31
+    @scroll_y = 240
+    @parent_id = 16
+  }
+  8 => RPG::MapInfo {
+    @scroll_x = 320
+    @name = 'ピアノ'
+    @expanded = False
+    @order = 18
+    @scroll_y = 240
+    @parent_id = 13
+  }
+  65 => RPG::MapInfo {
+    @scroll_x = 320
+    @name = '廃墟地階'
+    @expanded = False
+    @order = 63
+    @scroll_y = 240
+    @parent_id = 0
+  }
+  56 => RPG::MapInfo {
+    @scroll_x = 320
+    @name = '食堂'
+    @expanded = False
+    @order = 37
+    @scroll_y = 272
+    @parent_id = 47
+  }
+  18 => RPG::MapInfo {
+    @scroll_x = 448
+    @name = '地下牢'
+    @expanded = False
+    @order = 25
+    @scroll_y = 352
+    @parent_id = 22
+  }
+  75 => RPG::MapInfo {
+    @scroll_x = 320
+    @name = 'はじめ'
+    @expanded = False
+    @order = 2
+    @scroll_y = 240
+    @parent_id = 3
+  }
+}

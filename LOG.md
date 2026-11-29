@@ -1,0 +1,132 @@
+# Progress log — Ao Oni TAS
+
+## Done
+
+- [x] Located game files; identified RGSSAD **v1** archive, `RGSS104E.dll`
+      (Ruby 1.8, 32-bit), DirectInput-based input.
+- [x] Wrote `rgssad_extract.py` — extracted all **417 files** to `extracted/`
+      (Data/*.rxdata, Graphics/, Audio references external).
+- [x] Wrote `marshal_load.py` — pure-Python Ruby Marshal 4.8 reader
+      (fixnum/bignum/float/string/symbol/symlink/object/ivar/struct/userdef).
+- [x] Wrote `marshal_dump.py` — Marshal writer; **byte-identical roundtrip**
+      on `Scripts.rxdata`.
+- [x] Wrote `rxdata_dump.py`; dumped all **91 `.rxdata` files** to `dumps/`
+      incl. `_map_index.txt` (76 maps, Japanese names) and `scripts/`
+      (103 inflated Ruby scripts + index). Decoded `RPG::Tone` (4×f64).
+- [x] Found key data: `System.rxdata` has all **47 variable names** and
+      **~200 switch names** (Japanese) — `dumps/System.txt`.
+- [x] Wrote `instrument.py` — pure-ctypes Win32: process/window discovery,
+      `PrintWindow`→PNG capture, `SendInput` keyboard/mouse, focus handling,
+      `ReadProcessMemory` + region scan (`scan_i32/f32/u32`, `read/write`).
+- [x] Wrote `tas.py` CLI (`find/cap/tap/down/up/click/mem/state`).
+- [x] Verified live: window capture (fixed x-axis flip bug — `GetDIBits`
+      top-down + removed extra flip), focused key injection works
+      (DirectInput requires foreground).
+- [x] Memory recon: found `"Hiroshi"` RString objects + `gen_ivtbl`-like
+      tables (`ruby.py` helpers for pointer chasing) — kept as fallback.
+- [x] Backed up pristine game dir → `game_original/`.
+- [x] Wrote `rgssad_repack.py` — repacker, verified byte-identical rebuild.
+- [x] **Script injection breakthrough**: `build_tas_scripts.py` appends
+      `TAS_State` to `Scripts.rxdata` and repacks `Game.rgssad`.
+      - Discovered `Main` script starts the game loop → inject **before**
+        `Main` (appended/last entries never run during gameplay).
+      - Hooked `Graphics.update` (runs every frame in every scene).
+      - Request/dump protocol: `tas_request` → `tas_state.marshal`.
+- [x] `tas.py state` returns live state in any scene: scene name, map_id,
+      map_name, player x/y/rx/ry/direction/moving, gold, steps, vars,
+      switches, actors — verified in `Scene_Title`, `Scene_Map` (map 75,
+      spawn 9,8), `Scene_Name`.
+- [x] Organized repo: `screenshots/`, `artifacts/`, `README.md`, `LOG.md`.
+- [x] Added `frame` counter ($tas_n = Graphics.update count) to dump.
+- [x] Wrote `tas_gui.py` — Tkinter dashboard polling `get_state()`:
+      scene/frame/map+name/player pos+dir+moving/gold/steps/actors,
+      active switches & non-zero vars **with Japanese names** (from
+      System.rxdata), key buttons + `q` hold toggle for cutscene skip.
+- [x] Verified route `c, c, up, c` reaches map 3 (opening cutscene);
+      vars/switches populate correctly during cutscene.
+- [x] **Token protocol**: requests are `tas_req/<token>` files, replies are
+      `tas_state.marshal.<token>` — concurrent pollers can't collide
+      (was: shared request/response files → ~50% timeouts, empty GUI).
+- [x] **Input.update hook** added alongside Graphics.update: state channel
+      survives scenes/waits that don't call Graphics.update.
+- [x] **Frame counter fixed**: `frame` = true rendered frames
+      (Graphics.update only; Input hook no longer double-counts).
+- [x] **BStr normalization** in `get_state()`: Ruby hash keys/values are
+      bytes-subclass objects — every dict lookup was silently failing
+      (root cause of "GUI shows empty values").
+- [x] **GUI focus fix**: `WS_EX_NOACTIVATE` on the Tk window — clicking
+      buttons never de-focuses the game (game pauses when unfocused).
+- [x] **translations.json**: 260 JP→EN entries (vars/switches/maps);
+      GUI + taslib show English names, fallback to Japanese.
+- [x] **State-verified input**: `press_until(key, pred)` holds a key until
+      a state predicate holds; `walk_to`/`walk` move tile-exact and stop
+      early on bumps. GUI buttons + `tas.py walk/hold` use it.
+- [x] **`taslib.py`**: `TAS` class — `pos/map_id/scene/direction/moving/
+      gold/steps/frame/var/switch/vars_set/switches_on`, `wait_*`
+      predicates (pos/map/scene/switch/var/frames/moving/custom),
+      `tap/press/walk/hold/seq`, English `var_name/switch_name/map_name`.
+      Verified live: walk 2 tiles, wait_frames, name lookups.
+- [x] **FPS counter**: `frame_tick` computes rendered-fps over integer
+      `Time.now.to_i` second boundaries (`Time.now.to_f` produced
+      denormal garbage in this RGSS build). Dumped as `fps`; GUI shows it
+      with a frame-delta fallback.
+- [x] **Game-side input log**: `input_tick` (Input.update hook) records
+      `Input.trigger?`/`press?` for every `Input.constants` entry,
+      stamped with `$tas_in` (input-tick counter). Dumped as `in`,
+      `trig`, `down`, `keynames`, `keyerr`.
+- [x] **Verified key config** (custom, not defaults): physical
+      `z`→`A`, `x`→`B`, `q`→`L` (the skip key!), decision `C`.
+      `KEYMAP` in `tas.py` maps verified physical→engine aliases;
+      unknown names fall back to uppercase engine symbol.
+- [x] **`tap_until(key, pred)`** in taslib: single tap + wait, classified
+      via the input log — `ok` / `no-effect` (press seen, nothing
+      changed → don't spam) / `unseen` (press never registered → auto
+      retry). Verified live: `x` on title → `no-effect`.
+- [x] **GUI**: fps in header, `input:` line (held keys + last trigger),
+      non-arrow buttons use `tap_until` instead of hold-press.
+- [x] **Dialog/event detection**: dump gains `dlg` (open, showing, wait
+      = ▼ pause-sprite, text, choice, cancel, idx, mid, num, skip),
+      `event` (map interpreter running via `$game_system.map_interpreter`),
+      `player.msgmove`, `tl` build marker, `dlgerr` error trap.
+      taslib: `dlg()/in_dialog()/event_running()/msgmove()` +
+      `wait_dialog_open/closed`, `wait_text_ready`, `wait_choice`.
+- [x] **First full run** (`run_tas.py`): title → c → Scene_Map →
+      hold q → Scene_Name → up,c → hold q → **map 10 @ (6,8)**,
+      ~13s total, verified controllable. `ensure_game()` +
+      `TAS.hold_until()` moved into taslib.
+- [x] **Deploy gotcha**: `Data\Scripts.rxdata` loose file in the game
+      dir is IGNORED by RGSS — only the repacked `Game.rgssad` counts.
+      Stale-archive deploys caused a confusing "fields missing" debug
+      session; `tl` dump marker now proves which build is live.
+- [x] **Shared-memory state channel** (`Local\TAS_Shared`, 8 MiB): game
+      pushes the Marshal blob every rendered frame via Win32API
+      `CreateFileMappingA`/`MapViewOfFile`/`memcpy`; 16-byte header with
+      seqlock `seq` (odd=writing). `tas.shared_state()` reads it in
+      ~0.03 ms (was ~31 ms file round-trip); `TAS.state()` and the GUI
+      use it with automatic fallback to the file protocol when the
+      channel is missing or stale (>2 s seq stall = paused/dead game).
+      Gotchas hit: Win32API prototypes are positional (`IIIIIP` for
+      CreateFileMappingA, `IIIII` for MapViewOfFile, `PPI` for memcpy);
+      ctypes `MapViewOfFile` needs `restype=c_void_p` or the 64-bit
+      pointer truncates and `string_at` AVs. fps stayed 40 with
+      per-frame Marshal.dump.
+- [x] **`spam()`/`switch_by_name()`** in taslib for "tap c until
+      switch N" loops; `switch()` accepts string ids.
+
+## Todo / next
+
+- [ ] Write first TAS run script (`run_*.py`): title → `c,c,up,c` →
+      name entry → free-roam, using `wait_*` decision points.
+- [ ] Identify which variables/switches matter for routing (map `dumps/` +
+      event commands); build a variable watchlist.
+- [ ] Cutscene/dialogue handling: detect text advancement needs (`c` taps),
+      `hold q` skips; battle scenes if any.
+- [ ] TAS movie recorder: log inputs + frame numbers per segment for
+      replay/verification.
+- [ ] Optional: richer dump fields (event positions, $game_temp, interpreter
+      state, screen shake/fade) — edit `TAS_RUBY` + rebuild.
+- [ ] Optional v2: in-game command channel for frame-exact input
+      (game reads a cmd file inside tick) — current channel is
+      tile-level (~0.1s granularity), not frame-perfect.
+- [ ] Optional fallback: finish memory-offset mapping (`ruby.py`) in case
+      injection ever needs bypassing.

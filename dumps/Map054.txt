@@ -1,0 +1,2468 @@
+RPG::Map {
+  @bgm = RPG::AudioFile {
+      @volume = 100
+      @name = ''
+      @pitch = 100
+    }
+  @tileset_id = 11
+  @events = {5 => RPG::Event {
+        @pages = [RPG::Event::Page {
+              @list = [RPG::EventCommand {
+                    @parameters = [6, -1, 6]
+                    @indent = 0
+                    @code = 111
+                  }, RPG::EventCommand {
+                    @parameters = [1, 28, 0, 0, 5]
+                    @indent = 1
+                    @code = 111
+                  }, RPG::EventCommand {
+                    @parameters = [0, 49, 1]
+                    @indent = 2
+                    @code = 111
+                  }, RPG::EventCommand {
+                    @parameters = [8, 'ningyou_haikei', 0, 0, 0, 0, 100, 100, 255, 0]
+                    @indent = 3
+                    @code = 231
+                  }, RPG::EventCommand {
+                    @parameters = [1, 28, 0, 2, 0]
+                    @indent = 3
+                    @code = 111
+                  }, RPG::EventCommand {
+                    @parameters = [9, 'ningyou_kage', 0, 0, 0, 0, 100, 100, 255, 0]
+                    @indent = 4
+                    @code = 231
+                  }, RPG::EventCommand {
+                    @parameters = []
+                    @indent = 4
+                    @code = 0
+                  }, RPG::EventCommand {
+                    @parameters = []
+                    @indent = 3
+                    @code = 412
+                  }, RPG::EventCommand {
+                    @parameters = [10, 'ningyou_yubisasi', 0, 0, 0, 0, 100, 100, 255, 0]
+                    @indent = 3
+                    @code = 231
+                  }, RPG::EventCommand {
+                    @parameters = [25]
+                    @indent = 3
+                    @code = 117
+                  }, RPG::EventCommand {
+                    @parameters = [10]
+                    @indent = 3
+                    @code = 235
+                  }, RPG::EventCommand {
+                    @parameters = [9]
+                    @indent = 3
+                    @code = 235
+                  }, RPG::EventCommand {
+                    @parameters = [8]
+                    @indent = 3
+                    @code = 235
+                  }, RPG::EventCommand {
+                    @parameters = []
+                    @indent = 3
+                    @code = 0
+                  }, RPG::EventCommand {
+                    @parameters = []
+                    @indent = 2
+                    @code = 412
+                  }, RPG::EventCommand {
+                    @parameters = []
+                    @indent = 2
+                    @code = 0
+                  }, RPG::EventCommand {
+                    @parameters = []
+                    @indent = 1
+                    @code = 412
+                  }, RPG::EventCommand {
+                    @parameters = []
+                    @indent = 1
+                    @code = 0
+                  }, RPG::EventCommand {
+                    @parameters = []
+                    @indent = 0
+                    @code = 412
+                  }, RPG::EventCommand {
+                    @parameters = []
+                    @indent = 0
+                    @code = 0
+                  }]
+              @move_type = 0
+              @direction_fix = True
+              @condition = RPG::Event::Page::Condition {
+                  @switch2_valid = False
+                  @self_switch_ch = 'A'
+                  @switch1_id = 64
+                  @switch1_valid = False
+                  @variable_value = 0
+                  @self_switch_valid = False
+                  @variable_id = 1
+                  @variable_valid = False
+                  @switch2_id = 1
+                }
+              @move_route = RPG::MoveRoute {
+                  @list = [RPG::MoveCommand {
+                        @parameters = []
+                        @code = 0
+                      }]
+                  @skippable = False
+                  @repeat = True
+                }
+              @trigger = 0
+              @step_anime = False
+              @move_frequency = 3
+              @always_on_top = False
+              @graphic = RPG::Event::Page::Graphic {
+                  @opacity = 255
+                  @character_name = 'ningyou_c'
+                  @pattern = 1
+                  @tile_id = 0
+                  @direction = 6
+                  @blend_type = 0
+                  @character_hue = 0
+                }
+              @walk_anime = False
+              @move_speed = 3
+              @through = False
+            }]
+        @name = 'EV005'
+        @y = 14
+        @x = 16
+        @id = 5
+      }, 11 => RPG::Event {
+        @pages = [RPG::Event::Page {
+              @move_type = 0
+              @list = [RPG::EventCommand {
+                    @parameters = [3]
+                    @indent = 0
+                    @code = 117
+                  }, RPG::EventCommand {
+                    @parameters = []
+                    @indent = 0
+                    @code = 116
+                  }, RPG::EventCommand {
+                    @parameters = []
+                    @indent = 0
+                    @code = 0
+                  }]
+              @condition = RPG::Event::Page::Condition {
+                  @switch2_valid = True
+                  @self_switch_ch = 'A'
+                  @switch1_id = 49
+                  @switch1_valid = True
+                  @variable_value = 0
+                  @self_switch_valid = False
+                  @variable_id = 1
+                  @variable_valid = False
+                  @switch2_id = 175
+                }
+              @direction_fix = False
+              @move_route = RPG::MoveRoute {
+                  @list = [RPG::MoveCommand {
+                        @parameters = []
+                        @code = 0
+                      }]
+                  @skippable = False
+                  @repeat = True
+                }
+              @trigger = 3
+              @step_anime = False
+              @move_frequency = 3
+              @graphic = RPG::Event::Page::Graphic {
+                  @opacity = 255
+                  @character_name = ''
+                  @pattern = 0
+                  @tile_id = 0
+                  @direction = 2
+                  @blend_type = 0
+                  @character_hue = 0
+                }
+              @always_on_top = False
+              @walk_anime = True
+              @move_speed = 3
+              @through = False
+            }, RPG::Event::Page {
+              @move_type = 0
+              @list = [RPG::EventCommand {
+                    @parameters = []
+                    @indent = 0
+                    @code = 0
+                  }]
+              @condition = RPG::Event::Page::Condition {
+                  @switch2_valid = False
+                  @self_switch_ch = 'A'
+                  @switch1_id = 179
+                  @switch1_valid = True
+                  @variable_value = 0
+                  @self_switch_valid = False
+                  @variable_id = 1
+                  @variable_valid = False
+                  @switch2_id = 1
+                }
+              @direction_fix = False
+              @move_route = RPG::MoveRoute {
+                  @list = [RPG::MoveCommand {
+                        @parameters = []
+                        @code = 0
+                      }]
+                  @skippable = False
+                  @repeat = True
+                }
+              @trigger = 0
+              @step_anime = False
+              @move_frequency = 3
+              @graphic = RPG::Event::Page::Graphic {
+                  @opacity = 255
+                  @character_name = ''
+                  @pattern = 0
+                  @tile_id = 0
+                  @direction = 2
+                  @blend_type = 0
+                  @character_hue = 0
+                }
+              @always_on_top = False
+              @walk_anime = True
+              @move_speed = 3
+              @through = False
+            }]
+        @name = 'EV011'
+        @y = 8
+        @x = 18
+        @id = 11
+      }, 6 => RPG::Event {
+        @pages = [RPG::Event::Page {
+              @move_type = 0
+              @list = [RPG::EventCommand {
+                    @parameters = [0, 49, 1]
+                    @indent = 0
+                    @code = 111
+                  }, RPG::EventCommand {
+                    @parameters = [6, -1, 8]
+                    @indent = 1
+                    @code = 111
+                  }, RPG::EventCommand {
+                    @parameters = [RPG::AudioFile {
+                          @volume = 100
+                          @name = '032-Switch01'
+                          @pitch = 100
+                        }]
+                    @indent = 2
+                    @code = 250
+                  }, RPG::EventCommand {
+                    @parameters = [28, 28, 0, 0, 3]
+                    @indent = 2
+                    @code = 122
+                  }, RPG::EventCommand {
+                    @parameters = [7]
+                    @indent = 2
+                    @code = 235
+                  }, RPG::EventCommand {
+                    @parameters = []
+                    @indent = 2
+                    @code = 0
+                  }, RPG::EventCommand {
+                    @parameters = []
+                    @indent = 1
+                    @code = 412
+                  }, RPG::EventCommand {
+                    @parameters = []
+                    @indent = 1
+                    @code = 0
+                  }, RPG::EventCommand {
+                    @parameters = []
+                    @indent = 0
+                    @code = 412
+                  }, RPG::EventCommand {
+                    @parameters = []
+                    @indent = 0
+                    @code = 0
+                  }]
+              @condition = RPG::Event::Page::Condition {
+                  @switch2_valid = False
+                  @self_switch_ch = 'A'
+                  @switch1_id = 1
+                  @switch1_valid = False
+                  @variable_value = 1
+                  @self_switch_valid = False
+                  @variable_id = 28
+                  @variable_valid = False
+                  @switch2_id = 1
+                }
+              @direction_fix = True
+              @move_route = RPG::MoveRoute {
+                  @list = [RPG::MoveCommand {
+                        @parameters = []
+                        @code = 0
+                      }]
+                  @skippable = False
+                  @repeat = True
+                }
+              @trigger = 0
+              @step_anime = False
+              @move_frequency = 3
+              @graphic = RPG::Event::Page::Graphic {
+                  @opacity = 255
+                  @character_name = 'akari_switch2'
+                  @pattern = 0
+                  @tile_id = 0
+                  @direction = 2
+                  @blend_type = 0
+                  @character_hue = 0
+                }
+              @always_on_top = False
+              @walk_anime = True
+              @move_speed = 3
+              @through = False
+            }, RPG::Event::Page {
+              @list = [RPG::EventCommand {
+                    @parameters = [0, 49, 1]
+                    @indent = 0
+                    @code = 111
+                  }, RPG::EventCommand {
+                    @parameters = [6, -1, 8]
+                    @indent = 1
+                    @code = 111
+                  }, RPG::EventCommand {
+                    @parameters = [RPG::AudioFile {
+                          @volume = 100
+                          @name = '032-Switch01'
+                          @pitch = 100
+                        }]
+                    @indent = 2
+                    @code = 250
+                  }, RPG::EventCommand {
+                    @parameters = [0, 71, 0]
+                    @indent = 2
+                    @code = 111
+                  }, RPG::EventCommand {
+                    @parameters = [28, 28, 0, 0, 2]
+                    @indent = 3
+                    @code = 122
+                  }, RPG::EventCommand {
+                    @parameters = [1]
+                    @indent = 3
+                    @code = 106
+                  }, RPG::EventCommand {
+                    @parameters = [97, 97, 0]
+                    @indent = 3
+                    @code = 121
+                  }, RPG::EventCommand {
+                    @parameters = [7]
+                    @indent = 3
+                    @code = 235
+                  }, RPG::EventCommand {
+                    @parameters = []
+                    @indent = 3
+                    @code = 0
+                  }, RPG::EventCommand {
+                    @parameters = []
+                    @indent = 2
+                    @code = 411
+                  }, RPG::EventCommand {
+                    @parameters = [7, 'black', 0, 0, 0, 0, 100, 100, 250, 0]
+                    @indent = 3
+                    @code = 231
+                  }, RPG::EventCommand {
+                    @parameters = [28, 28, 0, 0, 0]
+                    @indent = 3
+                    @code = 122
+                  }, RPG::EventCommand {
+                    @parameters = []
+                    @indent = 3
+                    @code = 0
+                  }, RPG::EventCommand {
+                    @parameters = []
+                    @indent = 2
+                    @code = 412
+                  }, RPG::EventCommand {
+                    @parameters = []
+                    @indent = 2
+                    @code = 0
+                  }, RPG::EventCommand {
+                    @parameters = []
+                    @indent = 1
+                    @code = 412
+                  }, RPG::EventCommand {
+                    @parameters = []
+                    @indent = 1
+                    @code = 0
+                  }, RPG::EventCommand {
+                    @parameters = []
+                    @indent = 0
+                    @code = 412
+                  }, RPG::EventCommand {
+                    @parameters = []
+                    @indent = 0
+                    @code = 0
+                  }]
+              @move_type = 0
+              @direction_fix = True
+              @condition = RPG::Event::Page::Condition {
+                  @switch2_valid = False
+                  @self_switch_ch = 'A'
+                  @switch1_id = 1
+                  @switch1_valid = False
+                  @variable_value = 3
+                  @self_switch_valid = False
+                  @variable_id = 28
+                  @variable_valid = True
+                  @switch2_id = 1
+                }
+              @move_route = RPG::MoveRoute {
+                  @list = [RPG::MoveCommand {
+                        @parameters = []
+                        @code = 0
+                      }]
+                  @skippable = False
+                  @repeat = True
+                }
+              @trigger = 0
+              @step_anime = False
+              @move_frequency = 3
+              @always_on_top = False
+              @graphic = RPG::Event::Page::Graphic {
+                  @opacity = 255
+                  @character_name = 'akari_switch2'
+                  @pattern = 0
+                  @tile_id = 0
+                  @direction = 2
+                  @blend_type = 0
+                  @character_hue = 0
+                }
+              @walk_anime = True
+              @move_speed = 3
+              @through = False
+            }]
+        @name = 'EV006'
+        @y = 9
+        @x = 12
+        @id = 6
+      }, 1 => RPG::Event {
+        @pages = [RPG::Event::Page {
+              @list = [RPG::EventCommand {
+                    @parameters = [RPG::AudioFile {
+                          @volume = 100
+                          @name = '025-Door02'
+                          @pitch = 100
+                        }]
+                    @indent = 0
+                    @code = 250
+                  }, RPG::EventCommand {
+                    @parameters = [7, 'black', 0, 0, 0, 0, 100, 100, 255, 0]
+                    @indent = 0
+                    @code = 231
+                  }, RPG::EventCommand {
+                    @parameters = [0, 46, 15, 8, 8, 0]
+                    @indent = 0
+                    @code = 201
+                  }, RPG::EventCommand {
+                    @parameters = [7]
+                    @indent = 0
+                    @code = 235
+                  }, RPG::EventCommand {
+                    @parameters = []
+                    @indent = 0
+                    @code = 0
+                  }]
+              @move_type = 0
+              @direction_fix = True
+              @condition = RPG::Event::Page::Condition {
+                  @switch2_valid = False
+                  @self_switch_ch = 'A'
+                  @switch1_id = 6
+                  @switch1_valid = False
+                  @variable_value = 0
+                  @self_switch_valid = False
+                  @variable_id = 1
+                  @variable_valid = False
+                  @switch2_id = 1
+                }
+              @move_route = RPG::MoveRoute {
+                  @list = [RPG::MoveCommand {
+                        @parameters = []
+                        @code = 0
+                      }]
+                  @skippable = False
+                  @repeat = True
+                }
+              @trigger = 1
+              @step_anime = False
+              @move_frequency = 3
+              @always_on_top = False
+              @graphic = RPG::Event::Page::Graphic {
+                  @opacity = 255
+                  @character_name = 'door-Chocolatewood'
+                  @pattern = 2
+                  @tile_id = 0
+                  @direction = 4
+                  @blend_type = 0
+                  @character_hue = 0
+                }
+              @walk_anime = True
+              @move_speed = 3
+              @through = False
+            }]
+        @name = 'EV001'
+        @y = 9
+        @x = 13
+        @id = 1
+      }, 12 => RPG::Event {
+        @pages = [RPG::Event::Page {
+              @move_type = 0
+              @list = [RPG::EventCommand {
+                    @parameters = [152, 152, 0]
+                    @indent = 0
+                    @code = 121
+                  }, RPG::EventCommand {
+                    @parameters = []
+                    @indent = 0
+                    @code = 116
+                  }, RPG::EventCommand {
+                    @parameters = []
+                    @indent = 0
+                    @code = 0
+                  }]
+              @condition = RPG::Event::Page::Condition {
+                  @switch2_valid = False
+                  @self_switch_ch = 'A'
+                  @switch1_id = 151
+                  @switch1_valid = True
+                  @variable_value = 0
+                  @self_switch_valid = False
+                  @variable_id = 1
+                  @variable_valid = False
+                  @switch2_id = 1
+                }
+              @direction_fix = False
+              @move_route = RPG::MoveRoute {
+                  @list = [RPG::MoveCommand {
+                        @parameters = []
+                        @code = 0
+                      }]
+                  @skippable = False
+                  @repeat = True
+                }
+              @trigger = 3
+              @step_anime = False
+              @move_frequency = 3
+              @graphic = RPG::Event::Page::Graphic {
+                  @opacity = 255
+                  @character_name = ''
+                  @pattern = 0
+                  @tile_id = 0
+                  @direction = 2
+                  @blend_type = 0
+                  @character_hue = 0
+                }
+              @always_on_top = False
+              @walk_anime = True
+              @move_speed = 3
+              @through = False
+            }]
+        @name = 'EV012'
+        @y = 6
+        @x = 18
+        @id = 12
+      }, 7 => RPG::Event {
+        @pages = [RPG::Event::Page {
+              @move_type = 0
+              @list = [RPG::EventCommand {
+                    @parameters = [0, 49, 1]
+                    @indent = 0
+                    @code = 111
+                  }, RPG::EventCommand {
+                    @parameters = [0, RPG::MoveRoute {
+                          @list = [RPG::MoveCommand {
+                                @parameters = [RPG::AudioFile {
+                                      @volume = 60
+                                      @name = '129-Earth01'
+                                      @pitch = 150
+                                    }]
+                                @code = 44
+                              }, RPG::MoveCommand {
+                                @parameters = []
+                                @code = 11
+                              }, RPG::MoveCommand {
+                                @parameters = []
+                                @code = 0
+                              }]
+                          @skippable = True
+                          @repeat = False
+                        }]
+                    @indent = 1
+                    @code = 209
+                  }, RPG::EventCommand {
+                    @parameters = [[RPG::MoveCommand {
+                            @parameters = [RPG::AudioFile {
+                                  @volume = 60
+                                  @name = '129-Earth01'
+                                  @pitch = 150
+                                }]
+                            @code = 44
+                          }, RPG::MoveCommand {
+                            @parameters = []
+                            @code = 11
+                          }, RPG::MoveCommand {
+                            @parameters = []
+                            @code = 0
+                          }]]
+                    @indent = 1
+                    @code = 509
+                  }, RPG::EventCommand {
+                    @parameters = ['129-Earth01']
+                    @indent = 1
+                    @code = 509
+                  }, RPG::EventCommand {
+                    @parameters = []
+                    @indent = 1
+                    @code = 210
+                  }, RPG::EventCommand {
+                    @parameters = [6, -1, 8]
+                    @indent = 1
+                    @code = 111
+                  }, RPG::EventCommand {
+                    @parameters = [12, '$game_map.events[7].x == 13 and $game_map.events[7].y == 10']
+                    @indent = 2
+                    @code = 111
+                  }, RPG::EventCommand {
+                    @parameters = [RPG::AudioFile {
+                          @volume = 100
+                          @name = '025-Door02'
+                          @pitch = 100
+                        }]
+                    @indent = 3
+                    @code = 250
+                  }, RPG::EventCommand {
+                    @parameters = [26, 26, 0, 0, 7]
+                    @indent = 3
+                    @code = 122
+                  }, RPG::EventCommand {
+                    @parameters = []
+                    @indent = 3
+                    @code = 0
+                  }, RPG::EventCommand {
+                    @parameters = []
+                    @indent = 2
+                    @code = 412
+                  }, RPG::EventCommand {
+                    @parameters = []
+                    @indent = 2
+                    @code = 0
+                  }, RPG::EventCommand {
+                    @parameters = []
+                    @indent = 1
+                    @code = 412
+                  }, RPG::EventCommand {
+                    @parameters = []
+                    @indent = 1
+                    @code = 0
+                  }, RPG::EventCommand {
+                    @parameters = []
+                    @indent = 0
+                    @code = 412
+                  }, RPG::EventCommand {
+                    @parameters = []
+                    @indent = 0
+                    @code = 0
+                  }]
+              @condition = RPG::Event::Page::Condition {
+                  @switch2_valid = True
+                  @self_switch_ch = 'A'
+                  @switch1_id = 55
+                  @switch1_valid = False
+                  @variable_value = 9
+                  @self_switch_valid = False
+                  @variable_id = 26
+                  @variable_valid = True
+                  @switch2_id = 56
+                }
+              @direction_fix = True
+              @move_route = RPG::MoveRoute {
+                  @list = [RPG::MoveCommand {
+                        @parameters = []
+                        @code = 0
+                      }]
+                  @skippable = False
+                  @repeat = True
+                }
+              @trigger = 0
+              @step_anime = False
+              @move_frequency = 3
+              @graphic = RPG::Event::Page::Graphic {
+                  @opacity = 255
+                  @character_name = 'zou'
+                  @pattern = 0
+                  @tile_id = 0
+                  @direction = 2
+                  @blend_type = 0
+                  @character_hue = 0
+                }
+              @always_on_top = False
+              @walk_anime = False
+              @move_speed = 3
+              @through = False
+            }, RPG::Event::Page {
+              @move_type = 0
+              @list = [RPG::EventCommand {
+                    @parameters = []
+                    @indent = 0
+                    @code = 0
+                  }]
+              @condition = RPG::Event::Page::Condition {
+                  @switch2_valid = True
+                  @self_switch_ch = 'A'
+                  @switch1_id = 49
+                  @switch1_valid = True
+                  @variable_value = 9
+                  @self_switch_valid = False
+                  @variable_id = 26
+                  @variable_valid = True
+                  @switch2_id = 56
+                }
+              @direction_fix = True
+              @move_route = RPG::MoveRoute {
+                  @list = [RPG::MoveCommand {
+                        @parameters = []
+                        @code = 0
+                      }]
+                  @skippable = False
+                  @repeat = True
+                }
+              @trigger = 0
+              @step_anime = False
+              @move_frequency = 3
+              @graphic = RPG::Event::Page::Graphic {
+                  @opacity = 255
+                  @character_name = 'zou'
+                  @pattern = 0
+                  @tile_id = 0
+                  @direction = 2
+                  @blend_type = 0
+                  @character_hue = 0
+                }
+              @always_on_top = False
+              @walk_anime = False
+              @move_speed = 3
+              @through = True
+            }]
+        @name = 'EV007'
+        @y = 11
+        @x = 13
+        @id = 7
+      }, 13 => RPG::Event {
+        @pages = [RPG::Event::Page {
+              @move_type = 0
+              @list = [RPG::EventCommand {
+                    @parameters = [188, 188, 1]
+                    @indent = 0
+                    @code = 121
+                  }, RPG::EventCommand {
+                    @parameters = []
+                    @indent = 0
+                    @code = 116
+                  }, RPG::EventCommand {
+                    @parameters = []
+                    @indent = 0
+                    @code = 0
+                  }]
+              @condition = RPG::Event::Page::Condition {
+                  @switch2_valid = False
+                  @self_switch_ch = 'A'
+                  @switch1_id = 188
+                  @switch1_valid = True
+                  @variable_value = 0
+                  @self_switch_valid = False
+                  @variable_id = 1
+                  @variable_valid = False
+                  @switch2_id = 1
+                }
+              @direction_fix = False
+              @move_route = RPG::MoveRoute {
+                  @list = [RPG::MoveCommand {
+                        @parameters = []
+                        @code = 0
+                      }]
+                  @skippable = False
+                  @repeat = True
+                }
+              @trigger = 3
+              @step_anime = False
+              @move_frequency = 3
+              @graphic = RPG::Event::Page::Graphic {
+                  @opacity = 255
+                  @character_name = ''
+                  @pattern = 0
+                  @tile_id = 0
+                  @direction = 2
+                  @blend_type = 0
+                  @character_hue = 0
+                }
+              @always_on_top = False
+              @walk_anime = True
+              @move_speed = 3
+              @through = False
+            }]
+        @name = 'EV013'
+        @y = 6
+        @x = 13
+        @id = 13
+      }, 2 => RPG::Event {
+        @pages = [RPG::Event::Page {
+              @move_type = 0
+              @list = [RPG::EventCommand {
+                    @parameters = [1, 5, 0, 54, 0]
+                    @indent = 0
+                    @code = 111
+                  }, RPG::EventCommand {
+                    @parameters = [8, 0, 13, 12, 2]
+                    @indent = 1
+                    @code = 202
+                  }, RPG::EventCommand {
+                    @parameters = []
+                    @indent = 1
+                    @code = 116
+                  }, RPG::EventCommand {
+                    @parameters = []
+                    @indent = 1
+                    @code = 0
+                  }, RPG::EventCommand {
+                    @parameters = []
+                    @indent = 0
+                    @code = 412
+                  }, RPG::EventCommand {
+                    @parameters = [1, 5, 0, 46, 0]
+                    @indent = 0
+                    @code = 111
+                  }, RPG::EventCommand {
+                    @parameters = [20]
+                    @indent = 1
+                    @code = 106
+                  }, RPG::EventCommand {
+                    @parameters = [8, 0, 13, 10, 2]
+                    @indent = 1
+                    @code = 202
+                  }, RPG::EventCommand {
+                    @parameters = [RPG::AudioFile {
+                          @volume = 100
+                          @name = '025-Door02'
+                          @pitch = 100
+                        }]
+                    @indent = 1
+                    @code = 250
+                  }, RPG::EventCommand {
+                    @parameters = [5, 5, 0, 0, 54]
+                    @indent = 1
+                    @code = 122
+                  }, RPG::EventCommand {
+                    @parameters = [12, '$game_player.x == $game_map.events[8].x']
+                    @indent = 1
+                    @code = 111
+                  }, RPG::EventCommand {
+                    @parameters = [12, '$game_player.y == $game_map.events[8].y']
+                    @indent = 2
+                    @code = 111
+                  }, RPG::EventCommand {
+                    @parameters = [5]
+                    @indent = 3
+                    @code = 106
+                  }, RPG::EventCommand {
+                    @parameters = [1]
+                    @indent = 3
+                    @code = 117
+                  }, RPG::EventCommand {
+                    @parameters = []
+                    @indent = 3
+                    @code = 0
+                  }, RPG::EventCommand {
+                    @parameters = []
+                    @indent = 2
+                    @code = 412
+                  }, RPG::EventCommand {
+                    @parameters = []
+                    @indent = 2
+                    @code = 0
+                  }, RPG::EventCommand {
+                    @parameters = []
+                    @indent = 1
+                    @code = 412
+                  }, RPG::EventCommand {
+                    @parameters = []
+                    @indent = 1
+                    @code = 116
+                  }, RPG::EventCommand {
+                    @parameters = []
+                    @indent = 1
+                    @code = 0
+                  }, RPG::EventCommand {
+                    @parameters = []
+                    @indent = 0
+                    @code = 412
+                  }, RPG::EventCommand {
+                    @parameters = [1, 5, 0, 34, 0]
+                    @indent = 0
+                    @code = 111
+                  }, RPG::EventCommand {
+                    @parameters = [20]
+                    @indent = 1
+                    @code = 106
+                  }, RPG::EventCommand {
+                    @parameters = [8, 0, 16, 10, 2]
+                    @indent = 1
+                    @code = 202
+                  }, RPG::EventCommand {
+                    @parameters = [RPG::AudioFile {
+                          @volume = 100
+                          @name = '025-Door02'
+                          @pitch = 100
+                        }]
+                    @indent = 1
+                    @code = 250
+                  }, RPG::EventCommand {
+                    @parameters = [5, 5, 0, 0, 54]
+                    @indent = 1
+                    @code = 122
+                  }, RPG::EventCommand {
+                    @parameters = [12, '$game_player.x == $game_map.events[8].x']
+                    @indent = 1
+                    @code = 111
+                  }, RPG::EventCommand {
+                    @parameters = [12, '$game_player.y == $game_map.events[8].y']
+                    @indent = 2
+                    @code = 111
+                  }, RPG::EventCommand {
+                    @parameters = [5]
+                    @indent = 3
+                    @code = 106
+                  }, RPG::EventCommand {
+                    @parameters = [1]
+                    @indent = 3
+                    @code = 117
+                  }, RPG::EventCommand {
+                    @parameters = []
+                    @indent = 3
+                    @code = 0
+                  }, RPG::EventCommand {
+                    @parameters = []
+                    @indent = 2
+                    @code = 412
+                  }, RPG::EventCommand {
+                    @parameters = []
+                    @indent = 2
+                    @code = 0
+                  }, RPG::EventCommand {
+                    @parameters = []
+                    @indent = 1
+                    @code = 412
+                  }, RPG::EventCommand {
+                    @parameters = []
+                    @indent = 1
+                    @code = 116
+                  }, RPG::EventCommand {
+                    @parameters = []
+                    @indent = 1
+                    @code = 0
+                  }, RPG::EventCommand {
+                    @parameters = []
+                    @indent = 0
+                    @code = 412
+                  }, RPG::EventCommand {
+                    @parameters = [1, 5, 0, 48, 0]
+                    @indent = 0
+                    @code = 111
+                  }, RPG::EventCommand {
+                    @parameters = [40]
+                    @indent = 1
+                    @code = 106
+                  }, RPG::EventCommand {
+                    @parameters = [8, 0, 16, 10, 2]
+                    @indent = 1
+                    @code = 202
+                  }, RPG::EventCommand {
+                    @parameters = [RPG::AudioFile {
+                          @volume = 100
+                          @name = '025-Door02'
+                          @pitch = 100
+                        }]
+                    @indent = 1
+                    @code = 250
+                  }, RPG::EventCommand {
+                    @parameters = [5, 5, 0, 0, 54]
+                    @indent = 1
+                    @code = 122
+                  }, RPG::EventCommand {
+                    @parameters = [12, '$game_player.x == $game_map.events[8].x']
+                    @indent = 1
+                    @code = 111
+                  }, RPG::EventCommand {
+                    @parameters = [12, '$game_player.y == $game_map.events[8].y']
+                    @indent = 2
+                    @code = 111
+                  }, RPG::EventCommand {
+                    @parameters = [5]
+                    @indent = 3
+                    @code = 106
+                  }, RPG::EventCommand {
+                    @parameters = [1]
+                    @indent = 3
+                    @code = 117
+                  }, RPG::EventCommand {
+                    @parameters = []
+                    @indent = 3
+                    @code = 0
+                  }, RPG::EventCommand {
+                    @parameters = []
+                    @indent = 2
+                    @code = 412
+                  }, RPG::EventCommand {
+                    @parameters = []
+                    @indent = 2
+                    @code = 0
+                  }, RPG::EventCommand {
+                    @parameters = []
+                    @indent = 1
+                    @code = 412
+                  }, RPG::EventCommand {
+                    @parameters = []
+                    @indent = 1
+                    @code = 116
+                  }, RPG::EventCommand {
+                    @parameters = []
+                    @indent = 1
+                    @code = 0
+                  }, RPG::EventCommand {
+                    @parameters = []
+                    @indent = 0
+                    @code = 412
+                  }, RPG::EventCommand {
+                    @parameters = [30]
+                    @indent = 0
+                    @code = 106
+                  }, RPG::EventCommand {
+                    @parameters = [8, 0, 13, 10, 2]
+                    @indent = 0
+                    @code = 202
+                  }, RPG::EventCommand {
+                    @parameters = [RPG::AudioFile {
+                          @volume = 100
+                          @name = '025-Door02'
+                          @pitch = 100
+                        }]
+                    @indent = 0
+                    @code = 250
+                  }, RPG::EventCommand {
+                    @parameters = [5, 5, 0, 0, 54]
+                    @indent = 0
+                    @code = 122
+                  }, RPG::EventCommand {
+                    @parameters = [12, '$game_player.x == $game_map.events[8].x']
+                    @indent = 0
+                    @code = 111
+                  }, RPG::EventCommand {
+                    @parameters = [12, '$game_player.y == $game_map.events[8].y']
+                    @indent = 1
+                    @code = 111
+                  }, RPG::EventCommand {
+                    @parameters = [5]
+                    @indent = 2
+                    @code = 106
+                  }, RPG::EventCommand {
+                    @parameters = [1]
+                    @indent = 2
+                    @code = 117
+                  }, RPG::EventCommand {
+                    @parameters = []
+                    @indent = 2
+                    @code = 0
+                  }, RPG::EventCommand {
+                    @parameters = []
+                    @indent = 1
+                    @code = 412
+                  }, RPG::EventCommand {
+                    @parameters = []
+                    @indent = 1
+                    @code = 0
+                  }, RPG::EventCommand {
+                    @parameters = []
+                    @indent = 0
+                    @code = 412
+                  }, RPG::EventCommand {
+                    @parameters = []
+                    @indent = 0
+                    @code = 116
+                  }, RPG::EventCommand {
+                    @parameters = []
+                    @indent = 0
+                    @code = 0
+                  }]
+              @condition = RPG::Event::Page::Condition {
+                  @switch2_valid = False
+                  @self_switch_ch = 'A'
+                  @switch1_id = 49
+                  @switch1_valid = True
+                  @variable_value = 0
+                  @self_switch_valid = False
+                  @variable_id = 1
+                  @variable_valid = False
+                  @switch2_id = 1
+                }
+              @direction_fix = False
+              @move_route = RPG::MoveRoute {
+                  @list = [RPG::MoveCommand {
+                        @parameters = []
+                        @code = 0
+                      }]
+                  @skippable = False
+                  @repeat = True
+                }
+              @trigger = 4
+              @step_anime = False
+              @move_frequency = 3
+              @graphic = RPG::Event::Page::Graphic {
+                  @opacity = 255
+                  @character_name = ''
+                  @pattern = 0
+                  @tile_id = 0
+                  @direction = 2
+                  @blend_type = 0
+                  @character_hue = 0
+                }
+              @always_on_top = False
+              @walk_anime = True
+              @move_speed = 3
+              @through = True
+            }]
+        @name = 'EV002'
+        @y = 6
+        @x = 8
+        @id = 2
+      }, 8 => RPG::Event {
+        @pages = [RPG::Event::Page {
+              @list = [RPG::EventCommand {
+                    @parameters = []
+                    @indent = 0
+                    @code = 0
+                  }]
+              @move_type = 3
+              @direction_fix = False
+              @condition = RPG::Event::Page::Condition {
+                  @switch2_valid = False
+                  @self_switch_ch = 'A'
+                  @switch1_id = 49
+                  @switch1_valid = True
+                  @variable_value = 10
+                  @self_switch_valid = False
+                  @variable_id = 5
+                  @variable_valid = False
+                  @switch2_id = 1
+                }
+              @move_route = RPG::MoveRoute {
+                  @list = [RPG::MoveCommand {
+                        @parameters = ['attack_on']
+                        @code = 45
+                      }, RPG::MoveCommand {
+                        @parameters = []
+                        @code = 10
+                      }, RPG::MoveCommand {
+                        @parameters = []
+                        @code = 10
+                      }, RPG::MoveCommand {
+                        @parameters = []
+                        @code = 10
+                      }, RPG::MoveCommand {
+                        @parameters = []
+                        @code = 10
+                      }, RPG::MoveCommand {
+                        @parameters = []
+                        @code = 10
+                      }, RPG::MoveCommand {
+                        @parameters = []
+                        @code = 10
+                      }, RPG::MoveCommand {
+                        @parameters = []
+                        @code = 10
+                      }, RPG::MoveCommand {
+                        @parameters = []
+                        @code = 10
+                      }, RPG::MoveCommand {
+                        @parameters = []
+                        @code = 10
+                      }, RPG::MoveCommand {
+                        @parameters = []
+                        @code = 0
+                      }]
+                  @skippable = True
+                  @repeat = True
+                }
+              @trigger = 0
+              @step_anime = False
+              @move_frequency = 6
+              @always_on_top = False
+              @graphic = RPG::Event::Page::Graphic {
+                  @opacity = 255
+                  @character_name = 'ao'
+                  @pattern = 0
+                  @tile_id = 0
+                  @direction = 2
+                  @blend_type = 0
+                  @character_hue = 0
+                }
+              @walk_anime = True
+              @move_speed = 4
+              @through = False
+            }, RPG::Event::Page {
+              @move_type = 3
+              @list = [RPG::EventCommand {
+                    @parameters = []
+                    @indent = 0
+                    @code = 0
+                  }]
+              @condition = RPG::Event::Page::Condition {
+                  @switch2_valid = True
+                  @self_switch_ch = 'A'
+                  @switch1_id = 49
+                  @switch1_valid = True
+                  @variable_value = 16
+                  @self_switch_valid = False
+                  @variable_id = 5
+                  @variable_valid = False
+                  @switch2_id = 175
+                }
+              @direction_fix = False
+              @move_route = RPG::MoveRoute {
+                  @list = [RPG::MoveCommand {
+                        @parameters = ['@move_speed = 4.1']
+                        @code = 45
+                      }, RPG::MoveCommand {
+                        @parameters = ['attack_on']
+                        @code = 45
+                      }, RPG::MoveCommand {
+                        @parameters = []
+                        @code = 10
+                      }, RPG::MoveCommand {
+                        @parameters = []
+                        @code = 10
+                      }, RPG::MoveCommand {
+                        @parameters = []
+                        @code = 10
+                      }, RPG::MoveCommand {
+                        @parameters = []
+                        @code = 10
+                      }, RPG::MoveCommand {
+                        @parameters = []
+                        @code = 16
+                      }, RPG::MoveCommand {
+                        @parameters = []
+                        @code = 10
+                      }, RPG::MoveCommand {
+                        @parameters = []
+                        @code = 10
+                      }, RPG::MoveCommand {
+                        @parameters = []
+                        @code = 10
+                      }, RPG::MoveCommand {
+                        @parameters = []
+                        @code = 10
+                      }, RPG::MoveCommand {
+                        @parameters = []
+                        @code = 16
+                      }, RPG::MoveCommand {
+                        @parameters = [20]
+                        @code = 15
+                      }, RPG::MoveCommand {
+                        @parameters = ['@move_speed = 7']
+                        @code = 45
+                      }, RPG::MoveCommand {
+                        @parameters = []
+                        @code = 10
+                      }, RPG::MoveCommand {
+                        @parameters = []
+                        @code = 12
+                      }, RPG::MoveCommand {
+                        @parameters = []
+                        @code = 12
+                      }, RPG::MoveCommand {
+                        @parameters = []
+                        @code = 12
+                      }, RPG::MoveCommand {
+                        @parameters = []
+                        @code = 12
+                      }, RPG::MoveCommand {
+                        @parameters = []
+                        @code = 12
+                      }, RPG::MoveCommand {
+                        @parameters = ['@move_speed = 4.1']
+                        @code = 45
+                      }, RPG::MoveCommand {
+                        @parameters = []
+                        @code = 12
+                      }, RPG::MoveCommand {
+                        @parameters = []
+                        @code = 0
+                      }]
+                  @skippable = True
+                  @repeat = True
+                }
+              @trigger = 0
+              @step_anime = False
+              @move_frequency = 6
+              @graphic = RPG::Event::Page::Graphic {
+                  @opacity = 255
+                  @character_name = 'ao'
+                  @pattern = 0
+                  @tile_id = 0
+                  @direction = 2
+                  @blend_type = 0
+                  @character_hue = 0
+                }
+              @always_on_top = False
+              @walk_anime = True
+              @move_speed = 4
+              @through = False
+            }, RPG::Event::Page {
+              @move_type = 0
+              @list = [RPG::EventCommand {
+                    @parameters = []
+                    @indent = 0
+                    @code = 0
+                  }]
+              @condition = RPG::Event::Page::Condition {
+                  @switch2_valid = False
+                  @self_switch_ch = 'A'
+                  @switch1_id = 49
+                  @switch1_valid = True
+                  @variable_value = 1
+                  @self_switch_valid = False
+                  @variable_id = 25
+                  @variable_valid = True
+                  @switch2_id = 1
+                }
+              @direction_fix = False
+              @move_route = RPG::MoveRoute {
+                  @list = [RPG::MoveCommand {
+                        @parameters = []
+                        @code = 0
+                      }]
+                  @skippable = False
+                  @repeat = True
+                }
+              @trigger = 0
+              @step_anime = False
+              @move_frequency = 6
+              @graphic = RPG::Event::Page::Graphic {
+                  @opacity = 255
+                  @character_name = ''
+                  @pattern = 0
+                  @tile_id = 0
+                  @direction = 2
+                  @blend_type = 0
+                  @character_hue = 0
+                }
+              @always_on_top = False
+              @walk_anime = True
+              @move_speed = 4
+              @through = True
+            }]
+        @name = '青'
+        @y = 1
+        @x = 22
+        @id = 8
+      }, 3 => RPG::Event {
+        @pages = [RPG::Event::Page {
+              @move_type = 0
+              @list = [RPG::EventCommand {
+                    @parameters = [1, 28, 0, 0, 5]
+                    @indent = 0
+                    @code = 111
+                  }, RPG::EventCommand {
+                    @parameters = [0, 49, 1]
+                    @indent = 1
+                    @code = 111
+                  }, RPG::EventCommand {
+                    @parameters = [8, 'ningyou_haikei', 0, 0, 0, 0, 100, 100, 255, 0]
+                    @indent = 2
+                    @code = 231
+                  }, RPG::EventCommand {
+                    @parameters = [25]
+                    @indent = 2
+                    @code = 117
+                  }, RPG::EventCommand {
+                    @parameters = [8]
+                    @indent = 2
+                    @code = 235
+                  }, RPG::EventCommand {
+                    @parameters = []
+                    @indent = 2
+                    @code = 0
+                  }, RPG::EventCommand {
+                    @parameters = []
+                    @indent = 1
+                    @code = 412
+                  }, RPG::EventCommand {
+                    @parameters = []
+                    @indent = 1
+                    @code = 0
+                  }, RPG::EventCommand {
+                    @parameters = []
+                    @indent = 0
+                    @code = 412
+                  }, RPG::EventCommand {
+                    @parameters = []
+                    @indent = 0
+                    @code = 0
+                  }]
+              @condition = RPG::Event::Page::Condition {
+                  @switch2_valid = False
+                  @self_switch_ch = 'A'
+                  @switch1_id = 67
+                  @switch1_valid = False
+                  @variable_value = 0
+                  @self_switch_valid = False
+                  @variable_id = 1
+                  @variable_valid = False
+                  @switch2_id = 1
+                }
+              @direction_fix = True
+              @move_route = RPG::MoveRoute {
+                  @list = [RPG::MoveCommand {
+                        @parameters = []
+                        @code = 0
+                      }]
+                  @skippable = False
+                  @repeat = True
+                }
+              @trigger = 0
+              @step_anime = False
+              @move_frequency = 3
+              @graphic = RPG::Event::Page::Graphic {
+                  @opacity = 255
+                  @character_name = ''
+                  @pattern = 3
+                  @tile_id = 0
+                  @direction = 6
+                  @blend_type = 0
+                  @character_hue = 0
+                }
+              @always_on_top = False
+              @walk_anime = False
+              @move_speed = 3
+              @through = False
+            }, RPG::Event::Page {
+              @list = [RPG::EventCommand {
+                    @parameters = [1, 28, 0, 0, 5]
+                    @indent = 0
+                    @code = 111
+                  }, RPG::EventCommand {
+                    @parameters = [0, 49, 1]
+                    @indent = 1
+                    @code = 111
+                  }, RPG::EventCommand {
+                    @parameters = [8, 'ningyou_haikei', 0, 0, 0, 0, 100, 100, 255, 0]
+                    @indent = 2
+                    @code = 231
+                  }, RPG::EventCommand {
+                    @parameters = [9, 'ningyou', 0, 0, 0, 0, 100, 100, 255, 0]
+                    @indent = 2
+                    @code = 231
+                  }, RPG::EventCommand {
+                    @parameters = [10, 'redeye', 0, 0, 0, 0, 100, 100, 255, 0]
+                    @indent = 2
+                    @code = 231
+                  }, RPG::EventCommand {
+                    @parameters = [0, 66, 0]
+                    @indent = 2
+                    @code = 111
+                  }, RPG::EventCommand {
+                    @parameters = [11, 'blueeye', 0, 0, 0, 0, 100, 100, 255, 0]
+                    @indent = 3
+                    @code = 231
+                  }, RPG::EventCommand {
+                    @parameters = []
+                    @indent = 3
+                    @code = 0
+                  }, RPG::EventCommand {
+                    @parameters = []
+                    @indent = 2
+                    @code = 412
+                  }, RPG::EventCommand {
+                    @parameters = [25]
+                    @indent = 2
+                    @code = 117
+                  }, RPG::EventCommand {
+                    @parameters = [72, 72, 1]
+                    @indent = 2
+                    @code = 121
+                  }, RPG::EventCommand {
+                    @parameters = [11]
+                    @indent = 2
+                    @code = 235
+                  }, RPG::EventCommand {
+                    @parameters = [10]
+                    @indent = 2
+                    @code = 235
+                  }, RPG::EventCommand {
+                    @parameters = [9]
+                    @indent = 2
+                    @code = 235
+                  }, RPG::EventCommand {
+                    @parameters = [8]
+                    @indent = 2
+                    @code = 235
+                  }, RPG::EventCommand {
+                    @parameters = [2, 0]
+                    @indent = 2
+                    @code = 104
+                  }, RPG::EventCommand {
+                    @parameters = ["\\f[hirosif]\\name[\\N[2]]Ho trovato l'oggetto,"]
+                    @indent = 2
+                    @code = 101
+                  }, RPG::EventCommand {
+                    @parameters = ['"Bambola"']
+                    @indent = 2
+                    @code = 401
+                  }, RPG::EventCommand {
+                    @parameters = [28, 0, 0, 1]
+                    @indent = 2
+                    @code = 126
+                  }, RPG::EventCommand {
+                    @parameters = []
+                    @indent = 2
+                    @code = 0
+                  }, RPG::EventCommand {
+                    @parameters = []
+                    @indent = 1
+                    @code = 412
+                  }, RPG::EventCommand {
+                    @parameters = []
+                    @indent = 1
+                    @code = 0
+                  }, RPG::EventCommand {
+                    @parameters = []
+                    @indent = 0
+                    @code = 412
+                  }, RPG::EventCommand {
+                    @parameters = []
+                    @indent = 0
+                    @code = 0
+                  }]
+              @move_type = 0
+              @direction_fix = True
+              @condition = RPG::Event::Page::Condition {
+                  @switch2_valid = False
+                  @self_switch_ch = 'A'
+                  @switch1_id = 72
+                  @switch1_valid = True
+                  @variable_value = 0
+                  @self_switch_valid = False
+                  @variable_id = 1
+                  @variable_valid = False
+                  @switch2_id = 1
+                }
+              @move_route = RPG::MoveRoute {
+                  @list = [RPG::MoveCommand {
+                        @parameters = []
+                        @code = 0
+                      }]
+                  @skippable = False
+                  @repeat = True
+                }
+              @trigger = 0
+              @step_anime = False
+              @move_frequency = 3
+              @always_on_top = False
+              @graphic = RPG::Event::Page::Graphic {
+                  @opacity = 255
+                  @character_name = 'ningyou_c'
+                  @pattern = 0
+                  @tile_id = 0
+                  @direction = 6
+                  @blend_type = 0
+                  @character_hue = 0
+                }
+              @walk_anime = False
+              @move_speed = 3
+              @through = False
+            }]
+        @name = 'EV003'
+        @y = 16
+        @x = 16
+        @id = 3
+      }, 9 => RPG::Event {
+        @pages = [RPG::Event::Page {
+              @move_type = 0
+              @list = [RPG::EventCommand {
+                    @parameters = [0, 49, 1]
+                    @indent = 0
+                    @code = 111
+                  }, RPG::EventCommand {
+                    @parameters = [2, 0]
+                    @indent = 1
+                    @code = 104
+                  }, RPG::EventCommand {
+                    @parameters = ['\\f[hirosif]\\name[\\N[2]]Qualcosa non \\_']
+                    @indent = 1
+                    @code = 101
+                  }, RPG::EventCommand {
+                    @parameters = ['sembra a posto in questa tappezzeria...']
+                    @indent = 1
+                    @code = 401
+                  }, RPG::EventCommand {
+                    @parameters = []
+                    @indent = 1
+                    @code = 0
+                  }, RPG::EventCommand {
+                    @parameters = []
+                    @indent = 0
+                    @code = 412
+                  }, RPG::EventCommand {
+                    @parameters = []
+                    @indent = 0
+                    @code = 0
+                  }]
+              @condition = RPG::Event::Page::Condition {
+                  @switch2_valid = False
+                  @self_switch_ch = 'A'
+                  @switch1_id = 97
+                  @switch1_valid = True
+                  @variable_value = 0
+                  @self_switch_valid = False
+                  @variable_id = 1
+                  @variable_valid = False
+                  @switch2_id = 1
+                }
+              @direction_fix = True
+              @move_route = RPG::MoveRoute {
+                  @list = [RPG::MoveCommand {
+                        @parameters = []
+                        @code = 0
+                      }]
+                  @skippable = False
+                  @repeat = True
+                }
+              @trigger = 0
+              @step_anime = False
+              @move_frequency = 3
+              @graphic = RPG::Event::Page::Graphic {
+                  @opacity = 255
+                  @character_name = ''
+                  @pattern = 3
+                  @tile_id = 0
+                  @direction = 2
+                  @blend_type = 0
+                  @character_hue = 0
+                }
+              @always_on_top = False
+              @walk_anime = False
+              @move_speed = 3
+              @through = False
+            }, RPG::Event::Page {
+              @list = [RPG::EventCommand {
+                    @parameters = [2, 0]
+                    @indent = 0
+                    @code = 104
+                  }, RPG::EventCommand {
+                    @parameters = [8, 34]
+                    @indent = 0
+                    @code = 111
+                  }, RPG::EventCommand {
+                    @parameters = ['\\f[hirosif]\\name[\\N[2]]Usata la Chiave della \\_']
+                    @indent = 1
+                    @code = 101
+                  }, RPG::EventCommand {
+                    @parameters = ['Porta sul retro']
+                    @indent = 1
+                    @code = 401
+                  }, RPG::EventCommand {
+                    @parameters = [34, 1, 0, 1]
+                    @indent = 1
+                    @code = 126
+                  }, RPG::EventCommand {
+                    @parameters = [RPG::AudioFile {
+                          @volume = 100
+                          @name = '025-Door02'
+                          @pitch = 100
+                        }]
+                    @indent = 1
+                    @code = 250
+                  }, RPG::EventCommand {
+                    @parameters = ['A', 0]
+                    @indent = 1
+                    @code = 123
+                  }, RPG::EventCommand {
+                    @parameters = [7, 'black', 0, 0, 0, 0, 100, 100, 255, 0]
+                    @indent = 1
+                    @code = 231
+                  }, RPG::EventCommand {
+                    @parameters = [0, 34, 6, 13, 8, 0]
+                    @indent = 1
+                    @code = 201
+                  }, RPG::EventCommand {
+                    @parameters = [Tone(r=-140, g=-140, b=-140, gray=0), 0]
+                    @indent = 1
+                    @code = 223
+                  }, RPG::EventCommand {
+                    @parameters = [1, 9, 0]
+                    @indent = 1
+                    @code = 236
+                  }, RPG::EventCommand {
+                    @parameters = [7]
+                    @indent = 1
+                    @code = 235
+                  }, RPG::EventCommand {
+                    @parameters = []
+                    @indent = 1
+                    @code = 0
+                  }, RPG::EventCommand {
+                    @parameters = []
+                    @indent = 0
+                    @code = 411
+                  }, RPG::EventCommand {
+                    @parameters = [RPG::AudioFile {
+                          @volume = 100
+                          @name = '028-Door05'
+                          @pitch = 150
+                        }]
+                    @indent = 1
+                    @code = 250
+                  }, RPG::EventCommand {
+                    @parameters = ["\\f[hirosif]\\name[\\N[2]]La porta e' chiusa"]
+                    @indent = 1
+                    @code = 101
+                  }, RPG::EventCommand {
+                    @parameters = []
+                    @indent = 1
+                    @code = 0
+                  }, RPG::EventCommand {
+                    @parameters = []
+                    @indent = 0
+                    @code = 412
+                  }, RPG::EventCommand {
+                    @parameters = []
+                    @indent = 0
+                    @code = 0
+                  }]
+              @move_type = 0
+              @direction_fix = True
+              @condition = RPG::Event::Page::Condition {
+                  @switch2_valid = False
+                  @self_switch_ch = 'A'
+                  @switch1_id = 62
+                  @switch1_valid = True
+                  @variable_value = 0
+                  @self_switch_valid = False
+                  @variable_id = 1
+                  @variable_valid = False
+                  @switch2_id = 1
+                }
+              @move_route = RPG::MoveRoute {
+                  @list = [RPG::MoveCommand {
+                        @parameters = []
+                        @code = 0
+                      }]
+                  @skippable = False
+                  @repeat = True
+                }
+              @trigger = 1
+              @step_anime = False
+              @move_frequency = 3
+              @always_on_top = False
+              @graphic = RPG::Event::Page::Graphic {
+                  @opacity = 255
+                  @character_name = 'door_uraguti'
+                  @pattern = 0
+                  @tile_id = 0
+                  @direction = 2
+                  @blend_type = 0
+                  @character_hue = 0
+                }
+              @walk_anime = False
+              @move_speed = 3
+              @through = False
+            }, RPG::Event::Page {
+              @move_type = 0
+              @list = [RPG::EventCommand {
+                    @parameters = [RPG::AudioFile {
+                          @volume = 100
+                          @name = '025-Door02'
+                          @pitch = 100
+                        }]
+                    @indent = 0
+                    @code = 250
+                  }, RPG::EventCommand {
+                    @parameters = [7, 'black', 0, 0, 0, 0, 100, 100, 255, 0]
+                    @indent = 0
+                    @code = 231
+                  }, RPG::EventCommand {
+                    @parameters = [0, 34, 6, 13, 8, 0]
+                    @indent = 0
+                    @code = 201
+                  }, RPG::EventCommand {
+                    @parameters = [Tone(r=-140, g=-140, b=-140, gray=0), 0]
+                    @indent = 0
+                    @code = 223
+                  }, RPG::EventCommand {
+                    @parameters = [1, 9, 0]
+                    @indent = 0
+                    @code = 236
+                  }, RPG::EventCommand {
+                    @parameters = [7]
+                    @indent = 0
+                    @code = 235
+                  }, RPG::EventCommand {
+                    @parameters = []
+                    @indent = 0
+                    @code = 0
+                  }]
+              @condition = RPG::Event::Page::Condition {
+                  @switch2_valid = False
+                  @self_switch_ch = 'A'
+                  @switch1_id = 62
+                  @switch1_valid = True
+                  @variable_value = 0
+                  @self_switch_valid = True
+                  @variable_id = 1
+                  @variable_valid = False
+                  @switch2_id = 1
+                }
+              @direction_fix = True
+              @move_route = RPG::MoveRoute {
+                  @list = [RPG::MoveCommand {
+                        @parameters = []
+                        @code = 0
+                      }]
+                  @skippable = False
+                  @repeat = True
+                }
+              @trigger = 1
+              @step_anime = False
+              @move_frequency = 3
+              @graphic = RPG::Event::Page::Graphic {
+                  @opacity = 255
+                  @character_name = 'door_uraguti'
+                  @pattern = 0
+                  @tile_id = 0
+                  @direction = 2
+                  @blend_type = 0
+                  @character_hue = 0
+                }
+              @always_on_top = False
+              @walk_anime = False
+              @move_speed = 3
+              @through = False
+            }]
+        @name = 'EV009'
+        @y = 9
+        @x = 16
+        @id = 9
+      }, 4 => RPG::Event {
+        @pages = [RPG::Event::Page {
+              @list = [RPG::EventCommand {
+                    @parameters = [1, 28, 0, 0, 5]
+                    @indent = 0
+                    @code = 111
+                  }, RPG::EventCommand {
+                    @parameters = [0, 49, 1]
+                    @indent = 1
+                    @code = 111
+                  }, RPG::EventCommand {
+                    @parameters = [8, 'ningyou_haikei', 0, 0, 0, 0, 100, 100, 255, 0]
+                    @indent = 2
+                    @code = 231
+                  }, RPG::EventCommand {
+                    @parameters = [9, 'ningyou', 0, 0, 0, 0, 100, 100, 255, 0]
+                    @indent = 2
+                    @code = 231
+                  }, RPG::EventCommand {
+                    @parameters = [0, 68, 0]
+                    @indent = 2
+                    @code = 111
+                  }, RPG::EventCommand {
+                    @parameters = [10, 'blueeye', 0, 0, 0, 0, 100, 100, 255, 0]
+                    @indent = 3
+                    @code = 231
+                  }, RPG::EventCommand {
+                    @parameters = []
+                    @indent = 3
+                    @code = 0
+                  }, RPG::EventCommand {
+                    @parameters = []
+                    @indent = 2
+                    @code = 412
+                  }, RPG::EventCommand {
+                    @parameters = [0, 69, 0]
+                    @indent = 2
+                    @code = 111
+                  }, RPG::EventCommand {
+                    @parameters = [10, 'redeye', 0, 0, 0, 0, 100, 100, 255, 0]
+                    @indent = 3
+                    @code = 231
+                  }, RPG::EventCommand {
+                    @parameters = []
+                    @indent = 3
+                    @code = 0
+                  }, RPG::EventCommand {
+                    @parameters = []
+                    @indent = 2
+                    @code = 412
+                  }, RPG::EventCommand {
+                    @parameters = [25]
+                    @indent = 2
+                    @code = 117
+                  }, RPG::EventCommand {
+                    @parameters = [10]
+                    @indent = 2
+                    @code = 235
+                  }, RPG::EventCommand {
+                    @parameters = [9]
+                    @indent = 2
+                    @code = 235
+                  }, RPG::EventCommand {
+                    @parameters = [8]
+                    @indent = 2
+                    @code = 235
+                  }, RPG::EventCommand {
+                    @parameters = [2, 0]
+                    @indent = 2
+                    @code = 104
+                  }, RPG::EventCommand {
+                    @parameters = [0, 68, 0]
+                    @indent = 2
+                    @code = 111
+                  }, RPG::EventCommand {
+                    @parameters = ['\\f[hirosif]\\name[\\N[2]]Rimuovere la Pietra Blu?']
+                    @indent = 3
+                    @code = 101
+                  }, RPG::EventCommand {
+                    @parameters = [['Si', 'No'], 2]
+                    @indent = 3
+                    @code = 102
+                  }, RPG::EventCommand {
+                    @parameters = [0, ['Si', 'No']]
+                    @indent = 3
+                    @code = 402
+                  }, RPG::EventCommand {
+                    @parameters = [68, 68, 1]
+                    @indent = 4
+                    @code = 121
+                  }, RPG::EventCommand {
+                    @parameters = [31, 0, 0, 1]
+                    @indent = 4
+                    @code = 126
+                  }, RPG::EventCommand {
+                    @parameters = []
+                    @indent = 4
+                    @code = 0
+                  }, RPG::EventCommand {
+                    @parameters = [1, 'Si']
+                    @indent = 3
+                    @code = 402
+                  }, RPG::EventCommand {
+                    @parameters = []
+                    @indent = 4
+                    @code = 0
+                  }, RPG::EventCommand {
+                    @parameters = []
+                    @indent = 3
+                    @code = 404
+                  }, RPG::EventCommand {
+                    @parameters = []
+                    @indent = 3
+                    @code = 0
+                  }, RPG::EventCommand {
+                    @parameters = []
+                    @indent = 2
+                    @code = 412
+                  }, RPG::EventCommand {
+                    @parameters = [0, 69, 0]
+                    @indent = 2
+                    @code = 111
+                  }, RPG::EventCommand {
+                    @parameters = ['\\f[hirosif]\\name[\\N[2]]Rimuovere la Pietra Rossa?']
+                    @indent = 3
+                    @code = 101
+                  }, RPG::EventCommand {
+                    @parameters = [['Si', 'No'], 2]
+                    @indent = 3
+                    @code = 102
+                  }, RPG::EventCommand {
+                    @parameters = [0, ['Si', 'No']]
+                    @indent = 3
+                    @code = 402
+                  }, RPG::EventCommand {
+                    @parameters = [69, 69, 1]
+                    @indent = 4
+                    @code = 121
+                  }, RPG::EventCommand {
+                    @parameters = [30, 0, 0, 1]
+                    @indent = 4
+                    @code = 126
+                  }, RPG::EventCommand {
+                    @parameters = []
+                    @indent = 4
+                    @code = 0
+                  }, RPG::EventCommand {
+                    @parameters = [1, 'Si']
+                    @indent = 3
+                    @code = 402
+                  }, RPG::EventCommand {
+                    @parameters = []
+                    @indent = 4
+                    @code = 0
+                  }, RPG::EventCommand {
+                    @parameters = []
+                    @indent = 3
+                    @code = 404
+                  }, RPG::EventCommand {
+                    @parameters = []
+                    @indent = 3
+                    @code = 0
+                  }, RPG::EventCommand {
+                    @parameters = []
+                    @indent = 2
+                    @code = 412
+                  }, RPG::EventCommand {
+                    @parameters = []
+                    @indent = 2
+                    @code = 0
+                  }, RPG::EventCommand {
+                    @parameters = []
+                    @indent = 1
+                    @code = 412
+                  }, RPG::EventCommand {
+                    @parameters = []
+                    @indent = 1
+                    @code = 0
+                  }, RPG::EventCommand {
+                    @parameters = []
+                    @indent = 0
+                    @code = 412
+                  }, RPG::EventCommand {
+                    @parameters = []
+                    @indent = 0
+                    @code = 0
+                  }]
+              @move_type = 0
+              @direction_fix = True
+              @condition = RPG::Event::Page::Condition {
+                  @switch2_valid = False
+                  @self_switch_ch = 'A'
+                  @switch1_id = 64
+                  @switch1_valid = False
+                  @variable_value = 0
+                  @self_switch_valid = False
+                  @variable_id = 1
+                  @variable_valid = False
+                  @switch2_id = 1
+                }
+              @move_route = RPG::MoveRoute {
+                  @list = [RPG::MoveCommand {
+                        @parameters = []
+                        @code = 0
+                      }]
+                  @skippable = False
+                  @repeat = True
+                }
+              @trigger = 0
+              @step_anime = False
+              @move_frequency = 3
+              @always_on_top = False
+              @graphic = RPG::Event::Page::Graphic {
+                  @opacity = 255
+                  @character_name = 'ningyou_c'
+                  @pattern = 0
+                  @tile_id = 0
+                  @direction = 6
+                  @blend_type = 0
+                  @character_hue = 0
+                }
+              @walk_anime = False
+              @move_speed = 3
+              @through = False
+            }, RPG::Event::Page {
+              @move_type = 0
+              @list = [RPG::EventCommand {
+                    @parameters = [1, 28, 0, 0, 5]
+                    @indent = 0
+                    @code = 111
+                  }, RPG::EventCommand {
+                    @parameters = [0, 49, 1]
+                    @indent = 1
+                    @code = 111
+                  }, RPG::EventCommand {
+                    @parameters = [8, 'ningyou_haikei', 0, 0, 0, 0, 100, 100, 255, 0]
+                    @indent = 2
+                    @code = 231
+                  }, RPG::EventCommand {
+                    @parameters = [9, 'ningyou_body', 0, 0, 0, 0, 100, 100, 255, 0]
+                    @indent = 2
+                    @code = 231
+                  }, RPG::EventCommand {
+                    @parameters = [25]
+                    @indent = 2
+                    @code = 117
+                  }, RPG::EventCommand {
+                    @parameters = [9]
+                    @indent = 2
+                    @code = 235
+                  }, RPG::EventCommand {
+                    @parameters = [8]
+                    @indent = 2
+                    @code = 235
+                  }, RPG::EventCommand {
+                    @parameters = []
+                    @indent = 2
+                    @code = 0
+                  }, RPG::EventCommand {
+                    @parameters = []
+                    @indent = 1
+                    @code = 412
+                  }, RPG::EventCommand {
+                    @parameters = []
+                    @indent = 1
+                    @code = 0
+                  }, RPG::EventCommand {
+                    @parameters = []
+                    @indent = 0
+                    @code = 412
+                  }, RPG::EventCommand {
+                    @parameters = []
+                    @indent = 0
+                    @code = 0
+                  }]
+              @condition = RPG::Event::Page::Condition {
+                  @switch2_valid = False
+                  @self_switch_ch = 'A'
+                  @switch1_id = 70
+                  @switch1_valid = True
+                  @variable_value = 0
+                  @self_switch_valid = False
+                  @variable_id = 1
+                  @variable_valid = False
+                  @switch2_id = 1
+                }
+              @direction_fix = True
+              @move_route = RPG::MoveRoute {
+                  @list = [RPG::MoveCommand {
+                        @parameters = []
+                        @code = 0
+                      }]
+                  @skippable = False
+                  @repeat = True
+                }
+              @trigger = 0
+              @step_anime = False
+              @move_frequency = 3
+              @graphic = RPG::Event::Page::Graphic {
+                  @opacity = 255
+                  @character_name = 'ningyou_c'
+                  @pattern = 2
+                  @tile_id = 0
+                  @direction = 6
+                  @blend_type = 0
+                  @character_hue = 0
+                }
+              @always_on_top = False
+              @walk_anime = False
+              @move_speed = 3
+              @through = False
+            }, RPG::Event::Page {
+              @move_type = 0
+              @list = [RPG::EventCommand {
+                    @parameters = [1, 28, 0, 0, 5]
+                    @indent = 0
+                    @code = 111
+                  }, RPG::EventCommand {
+                    @parameters = [0, 49, 1]
+                    @indent = 1
+                    @code = 111
+                  }, RPG::EventCommand {
+                    @parameters = [8, 'ningyou_haikei', 0, 0, 0, 0, 100, 100, 255, 0]
+                    @indent = 2
+                    @code = 231
+                  }, RPG::EventCommand {
+                    @parameters = [9, 'ningyou_body', 0, 0, 0, 0, 100, 100, 255, 0]
+                    @indent = 2
+                    @code = 231
+                  }, RPG::EventCommand {
+                    @parameters = [10, 'denkyuu_pic', 0, 0, 0, 0, 100, 100, 255, 0]
+                    @indent = 2
+                    @code = 231
+                  }, RPG::EventCommand {
+                    @parameters = [25]
+                    @indent = 2
+                    @code = 117
+                  }, RPG::EventCommand {
+                    @parameters = [10]
+                    @indent = 2
+                    @code = 235
+                  }, RPG::EventCommand {
+                    @parameters = [9]
+                    @indent = 2
+                    @code = 235
+                  }, RPG::EventCommand {
+                    @parameters = [8]
+                    @indent = 2
+                    @code = 235
+                  }, RPG::EventCommand {
+                    @parameters = []
+                    @indent = 2
+                    @code = 0
+                  }, RPG::EventCommand {
+                    @parameters = []
+                    @indent = 1
+                    @code = 412
+                  }, RPG::EventCommand {
+                    @parameters = []
+                    @indent = 1
+                    @code = 0
+                  }, RPG::EventCommand {
+                    @parameters = []
+                    @indent = 0
+                    @code = 412
+                  }, RPG::EventCommand {
+                    @parameters = []
+                    @indent = 0
+                    @code = 0
+                  }]
+              @condition = RPG::Event::Page::Condition {
+                  @switch2_valid = False
+                  @self_switch_ch = 'A'
+                  @switch1_id = 71
+                  @switch1_valid = True
+                  @variable_value = 2
+                  @self_switch_valid = False
+                  @variable_id = 28
+                  @variable_valid = False
+                  @switch2_id = 1
+                }
+              @direction_fix = True
+              @move_route = RPG::MoveRoute {
+                  @list = [RPG::MoveCommand {
+                        @parameters = []
+                        @code = 0
+                      }]
+                  @skippable = False
+                  @repeat = True
+                }
+              @trigger = 0
+              @step_anime = False
+              @move_frequency = 3
+              @graphic = RPG::Event::Page::Graphic {
+                  @opacity = 255
+                  @character_name = 'ningyou_kage'
+                  @pattern = 0
+                  @tile_id = 0
+                  @direction = 4
+                  @blend_type = 0
+                  @character_hue = 0
+                }
+              @always_on_top = False
+              @walk_anime = False
+              @move_speed = 3
+              @through = False
+            }, RPG::Event::Page {
+              @move_type = 0
+              @list = [RPG::EventCommand {
+                    @parameters = [1, 28, 0, 0, 5]
+                    @indent = 0
+                    @code = 111
+                  }, RPG::EventCommand {
+                    @parameters = [0, 49, 1]
+                    @indent = 1
+                    @code = 111
+                  }, RPG::EventCommand {
+                    @parameters = [8, 'ningyou_haikei', 0, 0, 0, 0, 100, 100, 255, 0]
+                    @indent = 2
+                    @code = 231
+                  }, RPG::EventCommand {
+                    @parameters = [9, 'ningyou_body', 0, 0, 0, 0, 100, 100, 255, 0]
+                    @indent = 2
+                    @code = 231
+                  }, RPG::EventCommand {
+                    @parameters = [10, 'denkyuu_pic', 0, 0, 0, 0, 100, 100, 255, 0]
+                    @indent = 2
+                    @code = 231
+                  }, RPG::EventCommand {
+                    @parameters = [25]
+                    @indent = 2
+                    @code = 117
+                  }, RPG::EventCommand {
+                    @parameters = [10]
+                    @indent = 2
+                    @code = 235
+                  }, RPG::EventCommand {
+                    @parameters = [9]
+                    @indent = 2
+                    @code = 235
+                  }, RPG::EventCommand {
+                    @parameters = [8]
+                    @indent = 2
+                    @code = 235
+                  }, RPG::EventCommand {
+                    @parameters = []
+                    @indent = 2
+                    @code = 0
+                  }, RPG::EventCommand {
+                    @parameters = []
+                    @indent = 1
+                    @code = 412
+                  }, RPG::EventCommand {
+                    @parameters = []
+                    @indent = 1
+                    @code = 0
+                  }, RPG::EventCommand {
+                    @parameters = []
+                    @indent = 0
+                    @code = 412
+                  }, RPG::EventCommand {
+                    @parameters = []
+                    @indent = 0
+                    @code = 0
+                  }]
+              @condition = RPG::Event::Page::Condition {
+                  @switch2_valid = False
+                  @self_switch_ch = 'A'
+                  @switch1_id = 71
+                  @switch1_valid = True
+                  @variable_value = 3
+                  @self_switch_valid = False
+                  @variable_id = 28
+                  @variable_valid = True
+                  @switch2_id = 1
+                }
+              @direction_fix = True
+              @move_route = RPG::MoveRoute {
+                  @list = [RPG::MoveCommand {
+                        @parameters = []
+                        @code = 0
+                      }]
+                  @skippable = False
+                  @repeat = True
+                }
+              @trigger = 0
+              @step_anime = False
+              @move_frequency = 3
+              @graphic = RPG::Event::Page::Graphic {
+                  @opacity = 255
+                  @character_name = 'ningyou_kage'
+                  @pattern = 0
+                  @tile_id = 0
+                  @direction = 2
+                  @blend_type = 0
+                  @character_hue = 0
+                }
+              @always_on_top = False
+              @walk_anime = False
+              @move_speed = 3
+              @through = False
+            }]
+        @name = 'EV004'
+        @y = 15
+        @x = 16
+        @id = 4
+      }, 10 => RPG::Event {
+        @pages = [RPG::Event::Page {
+              @list = [RPG::EventCommand {
+                    @parameters = []
+                    @indent = 0
+                    @code = 0
+                  }]
+              @move_type = 0
+              @direction_fix = True
+              @condition = RPG::Event::Page::Condition {
+                  @switch2_valid = False
+                  @self_switch_ch = 'A'
+                  @switch1_id = 71
+                  @switch1_valid = True
+                  @variable_value = 2
+                  @self_switch_valid = False
+                  @variable_id = 28
+                  @variable_valid = True
+                  @switch2_id = 1
+                }
+              @move_route = RPG::MoveRoute {
+                  @list = [RPG::MoveCommand {
+                        @parameters = []
+                        @code = 0
+                      }]
+                  @skippable = False
+                  @repeat = True
+                }
+              @trigger = 0
+              @step_anime = False
+              @move_frequency = 3
+              @always_on_top = True
+              @graphic = RPG::Event::Page::Graphic {
+                  @opacity = 20
+                  @character_name = 'light_c'
+                  @pattern = 0
+                  @tile_id = 0
+                  @direction = 2
+                  @blend_type = 0
+                  @character_hue = 0
+                }
+              @walk_anime = False
+              @move_speed = 3
+              @through = False
+            }, RPG::Event::Page {
+              @move_type = 0
+              @list = [RPG::EventCommand {
+                    @parameters = []
+                    @indent = 0
+                    @code = 0
+                  }]
+              @condition = RPG::Event::Page::Condition {
+                  @switch2_valid = False
+                  @self_switch_ch = 'A'
+                  @switch1_id = 71
+                  @switch1_valid = True
+                  @variable_value = 3
+                  @self_switch_valid = False
+                  @variable_id = 28
+                  @variable_valid = True
+                  @switch2_id = 1
+                }
+              @direction_fix = True
+              @move_route = RPG::MoveRoute {
+                  @list = [RPG::MoveCommand {
+                        @parameters = []
+                        @code = 0
+                      }]
+                  @skippable = False
+                  @repeat = True
+                }
+              @trigger = 0
+              @step_anime = False
+              @move_frequency = 3
+              @graphic = RPG::Event::Page::Graphic {
+                  @opacity = 255
+                  @character_name = 'bed'
+                  @pattern = 0
+                  @tile_id = 0
+                  @direction = 4
+                  @blend_type = 0
+                  @character_hue = 0
+                }
+              @always_on_top = False
+              @walk_anime = False
+              @move_speed = 3
+              @through = False
+            }]
+        @name = 'EV010'
+        @y = 17
+        @x = 13
+        @id = 10
+      }}
+  @bgs = RPG::AudioFile {
+      @volume = 65
+      @name = '005-Rain01'
+      @pitch = 100
+    }
+  @autoplay_bgm = False
+  @data = <Table '\x03\x00\x00\x00\x1b\x00\x00\x00\x19\x00\x00\x00\x03\x00\x00\x00�\x07\x00\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x00H\x00`\x01P\x01P\x01P\x01P\x01P\x010\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x00H\x00`\x01P\x01P\x01P\x01P\x01P\x010\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x00H\x00x\x01l\x01l\x01l\x01l\x01l\x010\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x002\x00D\x00D\x00D\x00D\x00D\x00D\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x004\x00L\x00L\x00L\x00L\x00L\x00L\x00L\x008\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x00H\x00�\x01�\x01�\x01�\x01�\x01�\x01�\x01@\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x00H\x00�\x01�\x01�\x01�\x01�\x01�\x01�\x01@\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x00H\x00�\x01�\x01�\x01�\x01�\x01F\x02�\x01@\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x00H\x00�\x01�\x01�\x01�\x01?\x02�\x01�\x01@\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x00H\x00�\x01�\x01�\x00�\x00�\x00�\x01�\x01@\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x00H\x00F\x02�\x01�\x00�\x00�\x00�\x01�\x01@\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x00H\x00�\x01�\x01�\x00�\x00�\x00�\x01G\x02@\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x00H\x00�\x01�\x01�\x01�\x01�\x01�\x01�\x01@\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x00H\x00�\x01�\x01�\x01�\x01E\x02�\x01�\x01@\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x002\x00D\x00D\x00D\x00D\x00D\x00D\x00D\x001\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x000\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00�\x01�\x01�\x01�\x01�\x01�\x01�\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00�\x02\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00�\x02\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00�\x02\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00�\x02\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00�\x02\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00�\x02\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00'>
+  @autoplay_bgs = True
+  @height = 25
+  @encounter_step = 30
+  @width = 27
+  @encounter_list = []
+}

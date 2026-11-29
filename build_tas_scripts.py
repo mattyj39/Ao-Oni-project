@@ -1,0 +1,362 @@
+"""Build a patched Data/Scripts.rxdata with the TAS state-dump script appended.
+
+Usage: python build_tas_scripts.py [out_path]
+Default out: <game dir>/Data/Scripts.rxdata
+"""
+
+import os
+import sys
+import zlib
+
+from marshal_load import load_file, BStr
+from marshal_dump import marshal_dump
+
+GAME_DIR = r"C:\Users\demon\Desktop\Giochi\aooni"
+DEFAULT_OUT = os.path.join(GAME_DIR, "Data", "Scripts.rxdata")
+
+TAS_RUBY = r'''
+# ==== TAS state dump (injected) ====
+File.open('C:/Users/demon/Desktop/Giochi/aooni/tas_loaded.txt', 'w') {|f| f.write('TASv3 scripts loaded')}
+$tas_n = 0
+$tas_in = 0
+$tas_fps = 0
+$tas_fn0 = 0
+$tas_fsec = Time.now.to_i
+$tas_fsec0 = nil
+$tas_trig = {}
+$tas_down = []
+$tas_keyerr = nil
+$tas_frame_dirty = false
+$tas_shm_addr = nil
+$tas_shm_seq = 0
+$tas_shm_mcpi = nil
+TAS_KEYS = []
+begin
+  Input.constants.each do |c|
+    label = c.to_s
+    next if label =~ /\A(STICK|MOUSE)/
+    begin
+      TAS_KEYS << [label, Input.const_get(label)]
+    rescue
+    end
+  end
+rescue
+end
+module TASDump
+  DIR = 'C:/Users/demon/Desktop/Giochi/aooni'
+  REQ = DIR + '/tas_req'
+  OUT = DIR + '/tas_state.marshal'
+  ERR = DIR + '/tas_error.txt'
+  SHM_NAME = 'Local\\TAS_Shared'
+  SHM_SIZE = 8 * 1024 * 1024
+  SHM_MAGIC = 0x5F534154
+  SHM_MAXPAY = SHM_SIZE - 16
+  def self.frame_tick
+    $tas_n += 1
+    sec = Time.now.to_i
+    if sec != $tas_fsec
+      if $tas_fsec0
+        d = sec - $tas_fsec0
+        v = d > 0 ? ($tas_n - $tas_fn0).to_f / d : 0
+        $tas_fps = (v == v && v >= 0 && v <= 240) ? v : 0
+      end
+      $tas_fn0 = $tas_n
+      $tas_fsec0 = sec
+      $tas_fsec = sec
+    end
+    $tas_frame_dirty = true
+  end
+  def self.input_tick
+    $tas_in += 1
+    dn = []
+    TAS_KEYS.each do |label, kc|
+      begin
+        $tas_trig[label] = $tas_in if Input.trigger?(kc)
+        dn << label if Input.press?(kc)
+      rescue => e
+        $tas_keyerr = e.class.to_s + ': ' + e.message unless $tas_keyerr
+      end
+    end
+    $tas_down = dn
+  end
+  def self.shm_setup
+    k32 = Win32API.new('kernel32', 'CreateFileMappingA', 'IIIIIP', 'I')
+    mapv = Win32API.new('kernel32', 'MapViewOfFile', 'IIIII', 'I')
+    mcpi = Win32API.new('msvcrt', 'memcpy', 'PPI', 'I')
+    h = k32.call(-1, 0, 4, 0, SHM_SIZE, SHM_NAME)
+    raise 'CreateFileMapping failed' if h.nil? || h == 0
+    a = mapv.call(h, 0xF001F, 0, 0, 0)
+    raise 'MapViewOfFile failed' if a.nil? || a == 0
+    $tas_shm_addr = a
+    $tas_shm_mcpi = mcpi
+    File.open(DIR + '/tas_shm.txt', 'w') {|f| f.write("ok addr=#{$tas_shm_addr}")}
+  end
+
+  def self.push_state
+    a = $tas_shm_addr
+    return if a.nil? || a == 0 || $tas_shm_mcpi.nil?
+    data = Marshal.dump(build_state)
+    ln = data.size
+    return if ln > SHM_MAXPAY
+    seq = $tas_shm_seq
+    mc = $tas_shm_mcpi
+    mc.call(a, [SHM_MAGIC, seq + 1, ln, 0].pack('V4'), 16)
+    mc.call(a + 16, data, ln)
+    mc.call(a, [SHM_MAGIC, seq + 2, ln, 0].pack('V4'), 16)
+    $tas_shm_seq = seq + 2
+  end
+
+  def self.build_state
+    s = {}
+    s['tl'] = 'TASv5'
+      s['frame'] = $tas_n
+      s['in'] = $tas_in
+      s['fps'] = $tas_fps
+      s['trig'] = $tas_trig
+      s['down'] = $tas_down
+      s['keyerr'] = $tas_keyerr
+      s['keynames'] = TAS_KEYS.map {|l, _| l }
+      begin
+        s['scene'] = $scene.class.to_s
+      rescue
+        s['scene'] = '?'
+      end
+      if $game_map != nil
+        s['map_id'] = $game_map.instance_variable_get(:@map_id)
+        begin
+          mi = $data_mapinfos[s['map_id']]
+          s['map_name'] = mi.instance_variable_get(:@name)
+        rescue
+        end
+        pl = $game_player
+        s['player'] = {}
+        s['player']['x'] = pl.x
+        s['player']['y'] = pl.y
+        s['player']['rx'] = pl.real_x
+        s['player']['ry'] = pl.real_y
+        s['player']['d'] = pl.direction
+        begin
+          s['player']['moving'] = pl.moving?
+        rescue
+          s['player']['moving'] = false
+        end
+        begin
+          s['player']['msgmove'] = pl.messaging_moving ? true : false
+        rescue
+        end
+        gp = $game_party
+        begin
+          s['gold'] = gp.gold
+          s['steps'] = gp.steps
+        rescue
+        end
+        begin
+          s['vars'] = $game_variables.instance_variable_get(:@data)
+          s['switches'] = $game_switches.instance_variable_get(:@data)
+        rescue
+        end
+        s['actors'] = []
+        begin
+          for a in gp.members
+            h = {}
+            begin; h['id'] = a.id; rescue; end
+            begin; h['name'] = a.name; rescue; end
+            begin; h['hp'] = a.hp; rescue; end
+            begin; h['maxhp'] = a.maxhp; rescue; end
+            begin; h['sp'] = a.sp; rescue; end
+            s['actors'] << h
+          end
+        rescue
+        end
+      end
+      begin
+        gt = $game_temp
+        d = {}
+        if gt != nil
+          d['open'] = gt.message_window_showing ? true : false
+          d['text'] = gt.message_text
+          d['choice'] = gt.choice_max.to_i > 0
+          d['cancel'] = gt.choice_cancel_type.to_i > 0
+        end
+        d['ver'] = 1
+        mw = nil
+        begin
+          mw = $scene.instance_variable_get(:@message_window)
+        rescue
+        end
+        if mw != nil
+          begin
+            d['showing'] = mw.instance_variable_get(:@contents_showing) ? true : false
+            p = mw.instance_variable_get(:@pause)
+            d['wait'] = p != nil && p.visible ? true : false
+            d['mid'] = mw.instance_variable_get(:@mid_stop) ? true : false
+            d['num'] = mw.instance_variable_get(:@input_number_window) != nil
+            begin
+              d['idx'] = mw.index if d['choice']
+            rescue
+            end
+            begin
+              d['skip'] = mw.skippable_now?
+            rescue
+            end
+          rescue
+          end
+        end
+        s['dlg'] = d
+        if $game_map != nil
+          begin
+            s['event'] = $game_system.map_interpreter.running? ? true : false
+          rescue
+            begin
+              s['event'] = $game_map.interpreter.running? ? true : false
+            rescue => e2
+              s['event'] = 'err:' + e2.class.to_s
+            end
+          end
+        end
+      rescue => e
+        begin
+          s['dlgerr'] = e.class.to_s + ': ' + e.message
+        rescue
+        end
+      end
+      begin
+        cw = $scene.instance_variable_get(:@command_window)
+        if cw != nil
+          c = {}
+          begin
+            c['i'] = cw.index
+          rescue
+          end
+          begin
+            c['items'] = cw.instance_variable_get(:@commands)
+          rescue
+          end
+          s['cmd'] = c unless c.empty?
+        end
+      rescue
+      end
+    s
+  end
+
+  def self.tick
+    if $tas_frame_dirty
+      $tas_frame_dirty = false
+      begin
+        push_state
+      rescue => e
+        $tas_shm_addr = nil
+        begin
+          File.open(DIR + '/tas_shm.txt', 'w') {|f| f.write('push err ' + e.class.to_s + ': ' + e.message)}
+        rescue
+        end
+      end
+    end
+    begin
+      reqs = Dir.glob(REQ + '/*')
+    rescue
+      reqs = []
+    end
+    return if reqs.empty?
+    toks = []
+    reqs.each do |rp|
+      tok = File.basename(rp)
+      tok = 'x' if tok.empty? || tok.length > 64 || tok =~ /[^A-Za-z0-9_-]/
+      begin
+        File.delete(rp)
+      rescue
+      end
+      toks << tok
+    end
+    begin
+      data = Marshal.dump(build_state)
+      toks.each do |tok|
+        begin
+          File.open(OUT + '.' + tok, 'wb') {|f| f.write(data)}
+        rescue
+        end
+      end
+    rescue => e
+      begin
+        toks.each do |tok|
+          begin
+            File.open(ERR + '.' + tok, 'w') {|f| f.write(e.class.to_s + ': ' + e.message + "\n" + e.backtrace.join("\n"))}
+          rescue
+          end
+        end
+      rescue
+      end
+    end
+  end
+
+  begin
+    shm_setup
+  rescue => e
+    begin
+      File.open(DIR + '/tas_shm.txt', 'w') {|f| f.write('setup err ' + e.class.to_s + ': ' + e.message)}
+    rescue
+    end
+  end
+end
+module Graphics
+  class << self
+    alias_method :tas_update_orig, :update
+    def update
+      tas_update_orig
+      TASDump.frame_tick
+      TASDump.tick
+    end
+  end
+end
+module Input
+  class << self
+    alias_method :tas_input_orig, :update
+    def update
+      tas_input_orig
+      TASDump.input_tick
+      TASDump.tick
+    end
+  end
+end
+# ==== end TAS ====
+'''
+
+
+def main():
+    src_rxdata = sys.argv[1] if len(sys.argv) > 1 and not sys.argv[1].startswith("--") else \
+        "extracted/Data/Scripts.rxdata"
+    out = DEFAULT_OUT
+    for a in sys.argv[1:]:
+        if a.startswith("--out="):
+            out = a.split("=", 1)[1]
+
+    obj = load_file(src_rxdata)
+    entries = [[int(e[0]), bytes(e[1]), bytes(e[2])] for e in obj]
+
+    existing_ids = {e[0] for e in entries}
+    new_id = max(existing_ids) + 1
+    while new_id in existing_ids:
+        new_id += 1
+
+    payload = zlib.compress(TAS_RUBY.encode("utf-8"), 9)
+    title = b"TAS_State"
+    new_entry = [new_id, title, payload]
+
+    # Must insert BEFORE the 'Main' script: Main starts the game loop when
+    # eval'd, so anything after it never runs during gameplay.
+    insert_at = len(entries)
+    for i, e in enumerate(entries):
+        if e[1] == b"Main":
+            insert_at = i
+            break
+    entries.insert(insert_at, new_entry)
+
+    data = marshal_dump(entries)
+    os.makedirs(os.path.dirname(out), exist_ok=True)
+    with open(out, "wb") as f:
+        f.write(data)
+    print(f"wrote {out} ({len(data)} bytes, {len(entries)} scripts, new id {new_id})")
+
+
+if __name__ == "__main__":
+    main()

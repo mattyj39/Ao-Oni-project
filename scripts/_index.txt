@@ -1,0 +1,103 @@
+59062507     4528  59062507_Game_Temp.rb  Game_Temp
+14950844     7787  14950844_Game_System.rb  Game_System
+77236965     1291  77236965_Game_Switches.rb  Game_Switches
+12374571     1281  12374571_Game_Variables.rb  Game_Variables
+4639189     1155  4639189_Game_SelfSwitches.rb  Game_SelfSwitches
+50830747     4990  50830747_Game_Screen.rb  Game_Screen
+12516775     5364  12516775_Game_Picture.rb  Game_Picture
+10237440    10885  10237440_Game_Battler 1.rb  Game_Battler 1
+84185661     9196  84185661_Game_Battler 2.rb  Game_Battler 2
+63147506    10696  63147506_Game_Battler 3.rb  Game_Battler 3
+58735333     5031  58735333_Game_BattleAction.rb  Game_BattleAction
+92880729    22028  92880729_Game_Actor.rb  Game_Actor
+30200782    11659  30200782_Game_Enemy.rb  Game_Enemy
+3465281      991  3465281_Game_Actors.rb  Game_Actors
+85944674    12046  85944674_Game_Party.rb  Game_Party
+10427654     2709  10427654_Game_Troop.rb  Game_Troop
+16000088    14253  16000088_Game_Map.rb  Game_Map
+98335218     2549  98335218_Game_CommonEvent.rb  Game_CommonEvent
+19323363     9278  19323363_Game_Character 1.rb  Game_Character 1
+89256833    10850  89256833_Game_Character 2.rb  Game_Character 2
+47802381    13257  47802381_Game_Character 3.rb  Game_Character 3
+89914320     7427  89914320_Game_Event.rb  Game_Event
+48396504     8875  48396504_Game_Player.rb  Game_Player
+61767745     2798  61767745_Sprite_Character.rb  Sprite_Character
+68136793     4130  68136793_Sprite_Battler.rb  Sprite_Battler
+63915994     2189  63915994_Sprite_Picture.rb  Sprite_Picture
+88110129     1823  88110129_Sprite_Timer.rb  Sprite_Timer
+18130877     4954  18130877_Spriteset_Map.rb  Spriteset_Map
+80805260     4511  80805260_Spriteset_Battle.rb  Spriteset_Battle
+53623847    11489  53623847_Window_Base.rb  Window_Base
+25941818     6888  25941818_Window_Selectable.rb  Window_Selectable
+80844336     1863  80844336_Window_Command.rb  Window_Command
+44814838     2177  44814838_Window_Help.rb  Window_Help
+66823860     1138  66823860_Window_Gold.rb  Window_Gold
+10290274     1559  10290274_Window_PlayTime.rb  Window_PlayTime
+25216980     1056  25216980_Window_Steps.rb  Window_Steps
+1984961     1770  1984961_Window_MenuStatus.rb  Window_MenuStatus
+38309606     3534  38309606_Window_Item.rb  Window_Item
+63729234     2916  63729234_Window_Skill.rb  Window_Skill
+9641560     1059  9641560_Window_SkillStatus.rb  Window_SkillStatus
+47898965     1832  47898965_Window_Target.rb  Window_Target
+43850628     2387  43850628_Window_EquipLeft.rb  Window_EquipLeft
+44889548     2359  44889548_Window_EquipRight.rb  Window_EquipRight
+48646016     3259  48646016_Window_EquipItem.rb  Window_EquipItem
+74247550     3051  74247550_Window_Status.rb  Window_Status
+83874576     3695  83874576_Window_SaveFile.rb  Window_SaveFile
+83768168     1333  83768168_Window_ShopCommand.rb  Window_ShopCommand
+88550341     3205  88550341_Window_ShopBuy.rb  Window_ShopBuy
+89087321     3276  89087321_Window_ShopSell.rb  Window_ShopSell
+17801388     3038  17801388_Window_ShopNumber.rb  Window_ShopNumber
+93223412     3578  93223412_Window_ShopStatus.rb  Window_ShopStatus
+73012387     3690  73012387_Window_NameEdit.rb  Window_NameEdit
+28457763     5374  28457763_Window_NameInput.rb  Window_NameInput
+80541402     3328  80541402_Window_InputNumber.rb  Window_InputNumber
+42224358     9212  42224358_Window_Message.rb  Window_Message
+15318256     1650  15318256_Window_PartyCommand.rb  Window_PartyCommand
+51187703     2340  51187703_Window_BattleStatus.rb  Window_BattleStatus
+88387097     1850  88387097_Window_BattleResult.rb  Window_BattleResult
+19599181     2066  19599181_Window_DebugLeft.rb  Window_DebugLeft
+78651989     2478  78651989_Window_DebugRight.rb  Window_DebugRight
+96117742     2269  96117742_Arrow_Base.rb  Arrow_Base
+42351822     1927  42351822_Arrow_Enemy.rb  Arrow_Enemy
+87161152     1567  87161152_Arrow_Actor.rb  Arrow_Actor
+88665783     8949  88665783_Interpreter 1.rb  Interpreter 1
+44227497     7824  44227497_Interpreter 2.rb  Interpreter 2
+24259234    13944  24259234_Interpreter 3.rb  Interpreter 3
+52182483     9845  52182483_Interpreter 4.rb  Interpreter 4
+26859414    13935  26859414_Interpreter 5.rb  Interpreter 5
+13600660     9235  13600660_Interpreter 6.rb  Interpreter 6
+4669190     8383  4669190_Interpreter 7.rb  Interpreter 7
+12508123     7580  12508123_Scene_Title.rb  Scene_Title
+46455416     8368  46455416_Scene_Map.rb  Scene_Map
+11943207     6466  11943207_Scene_Menu.rb  Scene_Menu
+13999214     5981  13999214_Scene_Item.rb  Scene_Item
+16932760     7003  16932760_Scene_Skill.rb  Scene_Skill
+30190923     6926  30190923_Scene_Equip.rb  Scene_Equip
+83213634     2320  83213634_Scene_Status.rb  Scene_Status
+77169019     3412  77169019_Scene_File.rb  Scene_File
+20865178     3129  20865178_Scene_Save.rb  Scene_Save
+79211107     3495  79211107_Scene_Load.rb  Scene_Load
+88672305     3509  88672305_Scene_End.rb  Scene_End
+22242837     8988  22242837_Scene_Battle 1.rb  Scene_Battle 1
+78978844     6383  78978844_Scene_Battle 2.rb  Scene_Battle 2
+96801107    13434  96801107_Scene_Battle 3.rb  Scene_Battle 3
+52946187    14355  52946187_Scene_Battle 4.rb  Scene_Battle 4
+62078381    10174  62078381_Scene_Shop.rb  Scene_Shop
+39156943     3183  39156943_Scene_Name.rb  Scene_Name
+84293816     1616  84293816_Scene_Gameover.rb  Scene_Gameover
+46412930     5817  46412930_Scene_Debug.rb  Scene_Debug
+4879795     1265  4879795_RPGgraphic.rb  RPGgraphic
+82513458     2830  82513458_Damagepop.rb  Damagepop
+30715405     4986  30715405_XRXS.rb  XRXS
+46385185    27959  46385185_battler_attachment.rb  battler_attachment
+27058791    38905  27058791_XRXS9msg.rb  XRXS9msg
+89714358     7632  89714358_AXmsg.rb  AXmsg
+58387676      563  58387676_CO-X.rb  CO-X
+3254555     7520  3254555_idou_route.rb  idou_route
+22483666      987  22483666_testplay.rb  testplay
+92931789     5150  92931789_fadein.rb  fadein
+71177234    11945  71177234_title.rb  title
+87896340     5378  87896340_kioku_hukki.rb  kioku&hukki
+13141792     7579  13141792_endroll.rb  endroll
+17367421      703  17367421_Main.rb  Main

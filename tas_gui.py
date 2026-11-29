@@ -1,0 +1,414 @@
+"""Live game-state dashboard for the Ao Oni TAS (Tkinter, stdlib only).
+
+Polls the injected TAS_State dump (~7x/sec) and shows scene, frame count,
+map, player position, resources, active switches and non-zero variables
+with their Japanese names, plus quick key buttons.
+
+Usage: python tas_gui.py
+"""
+
+import ctypes
+from ctypes import wintypes
+import json
+import os
+import queue
+import subprocess
+import sys
+import threading
+import time
+import tkinter as tk
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+
+from tas import get_state, shared_state, _norm, walk_to  # noqa: E402
+from taslib import TAS  # noqa: E402
+from instrument import (Game, tap_key, key_down, key_up, focus_window,  # noqa: E402
+                        find_pid)
+from marshal_load import load_file, BStr  # noqa: E402
+
+
+def _poll_state(timeout=0.0):
+    """Shared-memory fast path with file-protocol fallback."""
+    st = shared_state()
+    return st if st is not None else get_state(timeout=timeout)
+
+
+def _name(v):
+    if isinstance(v, BStr):
+        return v.text()
+    return str(v)
+
+
+def _load_translations():
+    try:
+        with open(os.path.join(HERE, "translations.json"), encoding="utf-8") as f:
+            return json.load(f)
+    except Exception:
+        return {}
+
+
+TRANS = _load_translations()
+
+
+def _t(s):
+    """Japanese -> English lookup; falls back to the original string."""
+    if isinstance(s, str) and s in TRANS:
+        return TRANS[s]
+    return s
+
+
+def load_names():
+    """variable/switch id -> Japanese name, from System.rxdata."""
+    try:
+        obj = _norm(load_file(os.path.join(HERE, "extracted", "Data", "System.rxdata")))
+        var_names = obj.get("@variables") or []
+        sw_names = obj.get("@switches") or []
+        vn = {i: _t(_name(v)) for i, v in enumerate(var_names) if v is not None}
+        sn = {i: _t(_name(v)) for i, v in enumerate(sw_names) if v is not None}
+        return vn, sn
+    except Exception:
+        return {}, {}
+
+
+class App:
+    POLL_SEC = 0.0
+
+    def __init__(self, root):
+        self.root = root
+        root.title("Ao Oni TAS")
+        root.attributes("-topmost", True)
+
+        self.var_names, self.sw_names = load_names()
+        self.q = queue.Queue()
+        self.game = None
+        self.q_held = False
+        self.tas = TAS(verbose=False)
+        self._fps_hist = []
+
+        top = tk.Frame(root)
+        top.pack(fill="x", padx=6, pady=4)
+        self.lbl_scene = tk.Label(top, text="scene: -", font=("Consolas", 10, "bold"))
+        self.lbl_scene.pack(anchor="w")
+        self.lbl_map = tk.Label(top, text="map: -", font=("Consolas", 10))
+        self.lbl_map.pack(anchor="w")
+        self.lbl_pos = tk.Label(top, text="pos: -", font=("Consolas", 10))
+        self.lbl_pos.pack(anchor="w")
+        self.lbl_misc = tk.Label(top, text="-", font=("Consolas", 10))
+        self.lbl_misc.pack(anchor="w")
+        self.lbl_input = tk.Label(top, text="input: -", font=("Consolas", 9))
+        self.lbl_input.pack(anchor="w")
+        self.lbl_dlg = tk.Label(top, text="dlg: -", font=("Consolas", 9))
+        self.lbl_dlg.pack(anchor="w")
+        self.lbl_cmd = tk.Label(top, text="", font=("Consolas", 9))
+        self.lbl_cmd.pack(anchor="w")
+        self.lbl_actors = tk.Label(top, text="actors: -", font=("Consolas", 9))
+        self.lbl_actors.pack(anchor="w")
+
+        self.btn_run = tk.Button(top, text="run game", command=self.run_game)
+        self.btn_run.pack(side="right", anchor="n")
+        self.btn_close = tk.Button(top, text="close all",
+                                   command=self.close_all)
+        self.btn_close.pack(side="right", anchor="n", padx=(0, 4))
+
+        self.txt = tk.Text(root, width=52, height=18, font=("Consolas", 9),
+                           state="disabled")
+        self.txt.pack(fill="both", expand=True, padx=6, pady=4)
+
+        keys = tk.Frame(root)
+        keys.pack(fill="x", padx=6, pady=4)
+        for name in ["c", "x", "enter", "space", "up", "down", "left", "right"]:
+            tk.Button(keys, text=name, width=6,
+                      command=lambda n=name: self.act(n)).pack(side="left", padx=2)
+        self.btn_q = tk.Button(keys, text="q (hold)", width=8,
+                               command=self.toggle_q)
+        self.btn_q.pack(side="left", padx=8)
+        tk.Button(keys, text="reconnect", command=self.reconnect).pack(side="right")
+
+        threading.Thread(target=self.poll_loop, daemon=True).start()
+        self.root.after(50, self.drain)
+
+    # ---- game access ----
+    def ensure_game(self):
+        if self.game is None:
+            try:
+                self.game = Game()
+                focus_window(self.game.hwnd)
+            except Exception:
+                self.game = None
+        return self.game
+
+    def reconnect(self):
+        if self.game:
+            self.game.close()
+        self.game = None
+        self.ensure_game()
+
+    def run_game(self):
+        """Launch/focus Game.exe via taslib.ensure_game (threaded)."""
+        threading.Thread(target=self._run_game, daemon=True).start()
+
+    def _run_game(self):
+        try:
+            from taslib import ensure_game
+            ensure_game()
+            print("[gui] game launched/focused", flush=True)
+        except Exception as e:
+            print(f"[gui] run game failed: {e}", flush=True)
+
+    def close_all(self):
+        """Kill Game.exe and close the GUI."""
+        threading.Thread(target=self._close_all, daemon=True).start()
+
+    def _close_all(self):
+        try:
+            for pid in find_pid("Game.exe"):
+                subprocess.run(["taskkill", "/PID", str(pid), "/F"],
+                               capture_output=True)
+                print(f"[gui] killed Game.exe pid={pid}", flush=True)
+        except Exception as e:
+            print(f"[gui] close game failed: {e}", flush=True)
+        self.root.after(0, self.root.destroy)
+
+    @staticmethod
+    def _snap(st):
+        p = (st or {}).get("player") or {}
+        return (st.get("scene"), st.get("map_id"), p.get("x"), p.get("y"),
+                st.get("vars"), st.get("switches"),
+                st.get("gold"), st.get("steps"))
+
+    def act(self, name):
+        """State-verified press: arrows walk one tile; others single-tap
+        with game-side press verification (ok/no-effect/unseen)."""
+        threading.Thread(target=self._act, args=(name,), daemon=True).start()
+
+    def _act(self, name):
+        try:
+            if name in ("up", "down", "left", "right"):
+                st, ok = walk_to(name, timeout=1.8)
+                p = (st or {}).get("player") or {}
+                print(f"[act] {name}: {'moved' if ok else 'bump/timeout'} "
+                      f"pos=({p.get('x')},{p.get('y')})", flush=True)
+                return
+            st0 = _poll_state(timeout=2.0)
+            snap0 = self._snap(st0)
+
+            def changed(st):
+                return self._snap(st) != snap0
+
+            status, st = self.tas.tap_until(name, changed,
+                                            timeout=2.5, max_retries=2)
+            print(f"[act] {name}: {status} "
+                  f"scene={(st or {}).get('scene')}", flush=True)
+        except Exception as e:
+            print(f"[act] {name}: error {e}", flush=True)
+
+    def toggle_q(self):
+        g = self.ensure_game()
+        if not g:
+            return
+        focus_window(g.hwnd)
+        if self.q_held:
+            key_up("q")
+            self.q_held = False
+            self.btn_q.config(text="q (hold)")
+        else:
+            key_down("q")
+            self.q_held = True
+            self.btn_q.config(text="q (held)")
+
+    # ---- polling ----
+    def poll_loop(self):
+        n = 0
+        while True:
+            try:
+                st = _poll_state(timeout=2.0)
+                self.q.put(("ok", st))
+                n += 1
+                if n % 40 == 0:
+                    print(f"[poll] #{n} ok scene={st.get('scene') if hasattr(st,'get') else '?'}", flush=True)
+            except Exception as e:
+                print(f"[poll] err: {e}", flush=True)
+                self.q.put(("err", str(e)))
+            time.sleep(self.POLL_SEC)
+
+    def drain(self):
+        try:
+            while True:
+                kind, val = self.q.get_nowait()
+                if kind == "ok":
+                    try:
+                        self.show(val)
+                    except Exception:
+                        import traceback
+                        traceback.print_exc()
+                        self.lbl_scene.config(text="scene: render error")
+                else:
+                    self.lbl_scene.config(text=f"scene: poll error — {val}")
+        except queue.Empty:
+            pass
+        self.root.after(50, self.drain)
+
+    @staticmethod
+    def _dlg_text(s):
+        d = s.get("dlg") or {}
+        ev = s.get("event")
+        ev_txt = "event!" if isinstance(ev, str) else ("event" if ev else "")
+        if not (d.get("open") or d.get("showing")):
+            return "dlg: -" + (f"   {ev_txt}" if ev_txt else "")
+        if d.get("choice"):
+            state = f"CHOICE idx={d.get('idx')}"
+        elif d.get("wait"):
+            state = "WAIT(v)"
+        elif d.get("num"):
+            state = "NUMINPUT"
+        else:
+            state = "typing"
+        t = d.get("text")
+        txt = ""
+        if t:
+            t = " ".join(str(t).split())[:48]
+            txt = f'  "{t}"'
+        extra = []
+        if d.get("mid"):
+            extra.append("mid")
+        if d.get("cancel"):
+            extra.append("cancel-ok")
+        if not d.get("skip"):
+            extra.append("noskip")
+        tail = (" [" + ",".join(extra) + "]") if extra else ""
+        evs = f"   {ev_txt}" if ev_txt else ""
+        return f"dlg: {state}{txt}{tail}{evs}"
+
+    # ---- rendering ----
+    def _fps(self, s):
+        """Game-reported fps; fall back to frame-counter deltas."""
+        f = s.get("fps")
+        if f is not None:
+            return f"{f:.0f}"
+        fr = s.get("frame")
+        if fr is None:
+            return "-"
+        now = time.monotonic()
+        h = self._fps_hist
+        h.append((now, fr))
+        while h and now - h[0][0] > 1.5:
+            h.pop(0)
+        if len(h) < 2 or h[-1][0] - h[0][0] < 0.2:
+            return "-"
+        return f"{(h[-1][1] - h[0][1]) / (h[-1][0] - h[0][0]):.0f}"
+
+    def show(self, s):
+        scene = s.get("scene", "?") if hasattr(s, "get") else "?"
+        self.lbl_scene.config(
+            text=f"scene: {scene}   frame: {s.get('frame', '-')}"
+                 f"   fps: {self._fps(s)}")
+
+        if "map_id" in s:
+            self.lbl_map.config(
+                text=f"map: {s.get('map_id')} {_t(s.get('map_name', ''))}")
+            p = s.get("player", {})
+            self.lbl_pos.config(
+                text=(f"pos: x={p.get('x')} y={p.get('y')} "
+                      f"rx={p.get('rx')} ry={p.get('ry')} "
+                      f"dir={p.get('d')} moving={p.get('moving')}"))
+            self.lbl_misc.config(
+                text=(f"gold={s.get('gold')} steps={s.get('steps')}"))
+        else:
+            self.lbl_map.config(text="map: (no game map)")
+            self.lbl_pos.config(text="pos: -")
+            self.lbl_misc.config(text="-")
+
+        trig = s.get("trig") or {}
+        if trig:
+            lk, lv = max(trig.items(), key=lambda kv: kv[1])
+            last = f"{lk}@in{lv}"
+        else:
+            last = "-"
+        self.lbl_input.config(
+            text=f"input: down={s.get('down') or []}  last={last}")
+        self.lbl_dlg.config(text=self._dlg_text(s))
+
+        cmd = s.get("cmd") or {}
+        items = cmd.get("items") or []
+        if items:
+            idx = cmd.get("i") or 0
+            parts = [(">" if i == idx else " ") + _t(str(it))
+                     for i, it in enumerate(items)]
+            self.lbl_cmd.config(text="menu: " + " | ".join(parts))
+        else:
+            self.lbl_cmd.config(text="")
+
+        actors = s.get("actors") or []
+        if actors:
+            parts = [f"{a.get('name')}({a.get('id')}) hp={a.get('hp')}/{a.get('maxhp')}"
+                     for a in actors]
+            self.lbl_actors.config(text="actors: " + "  ".join(parts))
+        else:
+            self.lbl_actors.config(text="actors: -")
+
+        lines = []
+        sw = s.get("switches") or []
+        active = [(i, self.sw_names.get(i, f"#{i}"))
+                  for i, v in enumerate(sw) if v is True]
+        if active:
+            lines.append("SWITCHES ON:")
+            lines += [f"  {n}" for _, n in active]
+        else:
+            lines.append("SWITCHES ON: (none)")
+
+        vs = s.get("vars") or []
+        nz = [(i, self.var_names.get(i, f"#{i}"), v)
+              for i, v in enumerate(vs)
+              if v is not None and v is not False and v != 0]
+        lines.append("")
+        lines.append("VARIABLES != 0:")
+        if nz:
+            lines += [f"  {n} = {_t(v)}" for _, n, v in nz]
+        else:
+            lines.append("  (none)")
+
+        self.txt.config(state="normal")
+        self.txt.delete("1.0", "end")
+        self.txt.insert("1.0", "\n".join(lines))
+        self.txt.config(state="disabled")
+
+
+def _make_noactivate():
+    """WS_EX_NOACTIVATE on the Tk toplevel: clickable but never steals
+    focus, so the game stays foreground while pressing GUI buttons."""
+    u = ctypes.windll.user32
+    GWL_EXSTYLE = -20
+    WS_EX_NOACTIVATE = 0x08000000
+    found = []
+
+    @ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
+    def cb(hwnd, lp):
+        buf = ctypes.create_unicode_buffer(64)
+        u.GetWindowTextW(hwnd, buf, 64)
+        if buf.value == "Ao Oni TAS":
+            found.append(hwnd)
+        return True
+
+    for _ in range(50):
+        found.clear()
+        u.EnumWindows(cb, 0)
+        if found:
+            break
+        time.sleep(0.1)
+    if not found:
+        return
+    hwnd = found[0]
+    style = u.GetWindowLongPtrW(hwnd, GWL_EXSTYLE)
+    u.SetWindowLongPtrW(hwnd, GWL_EXSTYLE, style | WS_EX_NOACTIVATE)
+
+
+def main():
+    root = tk.Tk()
+    App(root)
+    threading.Thread(target=_make_noactivate, daemon=True).start()
+    root.mainloop()
+
+
+if __name__ == "__main__":
+    main()
