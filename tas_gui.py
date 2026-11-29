@@ -35,12 +35,14 @@ def _poll_state(timeout=0.0):
 
 
 def _name(v):
+    """Return the text of a BStr, or str() of anything else."""
     if isinstance(v, BStr):
         return v.text()
     return str(v)
 
 
 def _load_translations():
+    """Load translations.json (JP->EN); {} on any error."""
     try:
         with open(os.path.join(HERE, "translations.json"), encoding="utf-8") as f:
             return json.load(f)
@@ -75,6 +77,7 @@ class App:
     POLL_SEC = 0.0
 
     def __init__(self, root):
+        """Build the dashboard UI and start the state-poll thread."""
         self.root = root
         root.title("Ao Oni TAS")
         root.attributes("-topmost", True)
@@ -130,6 +133,8 @@ class App:
 
     # ---- game access ----
     def ensure_game(self):
+        """Return the Game handle, (re)creating it if needed; focuses
+        the window on first attach. None if the game isn't running."""
         if self.game is None:
             try:
                 self.game = Game()
@@ -139,6 +144,7 @@ class App:
         return self.game
 
     def reconnect(self):
+        """Drop the cached Game handle and re-attach."""
         if self.game:
             self.game.close()
         self.game = None
@@ -149,6 +155,7 @@ class App:
         threading.Thread(target=self._run_game, daemon=True).start()
 
     def _run_game(self):
+        """Worker: launch/focus Game.exe (runs off the UI thread)."""
         try:
             from taslib import ensure_game
             ensure_game()
@@ -161,6 +168,7 @@ class App:
         threading.Thread(target=self._close_all, daemon=True).start()
 
     def _close_all(self):
+        """Worker: taskkill Game.exe, then destroy the Tk window."""
         try:
             for pid in find_pid("Game.exe"):
                 subprocess.run(["taskkill", "/PID", str(pid), "/F"],
@@ -172,6 +180,7 @@ class App:
 
     @staticmethod
     def _snap(st):
+        """Compact state signature used to detect any visible change."""
         p = (st or {}).get("player") or {}
         return (st.get("scene"), st.get("map_id"), p.get("x"), p.get("y"),
                 st.get("vars"), st.get("switches"),
@@ -183,6 +192,7 @@ class App:
         threading.Thread(target=self._act, args=(name,), daemon=True).start()
 
     def _act(self, name):
+        """Worker for act(): arrows walk one tile, other keys tap_until."""
         try:
             if name in ("up", "down", "left", "right"):
                 st, ok = walk_to(name, timeout=1.8)
@@ -194,6 +204,7 @@ class App:
             snap0 = self._snap(st0)
 
             def changed(st):
+                """True when any watched field differs from snap0."""
                 return self._snap(st) != snap0
 
             status, st = self.tas.tap_until(name, changed,
@@ -204,6 +215,7 @@ class App:
             print(f"[act] {name}: error {e}", flush=True)
 
     def toggle_q(self):
+        """Toggle holding the skip key (q -> engine L) for cutscenes."""
         g = self.ensure_game()
         if not g:
             return
@@ -219,6 +231,7 @@ class App:
 
     # ---- polling ----
     def poll_loop(self):
+        """Background thread: continuously fetch state into self.q."""
         n = 0
         while True:
             try:
@@ -233,6 +246,7 @@ class App:
             time.sleep(self.POLL_SEC)
 
     def drain(self):
+        """Tk main-loop callback: render queued states, reschedule."""
         try:
             while True:
                 kind, val = self.q.get_nowait()
@@ -251,6 +265,7 @@ class App:
 
     @staticmethod
     def _dlg_text(s):
+        """One-line summary of the dialog/message-window state."""
         d = s.get("dlg") or {}
         ev = s.get("event")
         ev_txt = "event!" if isinstance(ev, str) else ("event" if ev else "")
@@ -299,6 +314,7 @@ class App:
         return f"{(h[-1][1] - h[0][1]) / (h[-1][0] - h[0][0]):.0f}"
 
     def show(self, s):
+        """Render one state dict into all dashboard labels/text."""
         scene = s.get("scene", "?") if hasattr(s, "get") else "?"
         self.lbl_scene.config(
             text=f"scene: {scene}   frame: {s.get('frame', '-')}"
@@ -384,6 +400,7 @@ def _make_noactivate():
 
     @ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
     def cb(hwnd, lp):
+        """EnumWindows callback: find the 'Ao Oni TAS' toplevel."""
         buf = ctypes.create_unicode_buffer(64)
         u.GetWindowTextW(hwnd, buf, 64)
         if buf.value == "Ao Oni TAS":
@@ -404,6 +421,7 @@ def _make_noactivate():
 
 
 def main():
+    """Launch the dashboard."""
     root = tk.Tk()
     App(root)
     threading.Thread(target=_make_noactivate, daemon=True).start()

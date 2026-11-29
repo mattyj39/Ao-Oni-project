@@ -323,6 +323,8 @@ end
 
 
 def main():
+    """Load Scripts.rxdata, inject the TAS_State entry before 'Main',
+    and write the result to --out=<path> (default: game Data dir)."""
     src_rxdata = sys.argv[1] if len(sys.argv) > 1 and not sys.argv[1].startswith("--") else \
         "extracted/Data/Scripts.rxdata"
     out = DEFAULT_OUT

@@ -13,6 +13,7 @@ from marshal_load import BStr, RPGObj, StructObj, Sym, Unpacked, load_file
 
 
 def fmt_value(v, indent=0):
+    """Format a parsed Marshal object as indented, readable text."""
     pad = "  " * indent
     if isinstance(v, RPGObj):
         lines = [f"{pad}{v.klass} {{"]
@@ -43,6 +44,8 @@ def fmt_value(v, indent=0):
 
 
 def fmt_inline(v, indent=0):
+    """Format a value on one line where possible (nested structures
+    get minimal indentation for their continuation lines)."""
     pad = "  " * indent
     if isinstance(v, (RPGObj, StructObj)):
         s = fmt_value(v, 0)
@@ -70,11 +73,14 @@ def fmt_inline(v, indent=0):
 
 
 def is_scripts_db(obj):
+    """Heuristic: obj looks like Scripts.rxdata ([id, title, payload])."""
     return (isinstance(obj, list) and len(obj) > 0
             and all(isinstance(e, list) and len(e) == 3 for e in obj[:5]))
 
 
 def extract_scripts(path, outdir):
+    """Inflate every zlib-compressed script in Scripts.rxdata into
+    <outdir>/<id>_<title>.rb plus an _index.txt."""
     obj = load_file(path)
     if not is_scripts_db(obj):
         print("warning: doesn't look like Scripts.rxdata", file=sys.stderr)
@@ -102,6 +108,7 @@ def extract_scripts(path, outdir):
 
 
 def main():
+    """CLI entry point — see module docstring for usage."""
     args = sys.argv[1:]
     if args and args[0] == "--scripts":
         extract_scripts(args[1], args[2])

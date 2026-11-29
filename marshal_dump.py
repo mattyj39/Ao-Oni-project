@@ -29,14 +29,17 @@ def enc_long(v: int) -> bytes:
 
 
 def enc_int(v: int) -> bytes:
+    """Encode an int as a Marshal fixnum ('i' + packed long)."""
     return b"i" + enc_long(v)
 
 
 def enc_string(data: bytes) -> bytes:
+    """Encode raw bytes as a Marshal string ('"' + len + data)."""
     return b'"' + enc_long(len(data)) + data
 
 
 def enc_array(items) -> bytes:
+    """Encode a list/tuple as a Marshal array ('[' + count + items)."""
     out = bytearray(b"[")
     out += enc_long(len(items))
     for it in items:
@@ -45,6 +48,7 @@ def enc_array(items) -> bytes:
 
 
 def enc_value(v) -> bytes:
+    """Encode one Python value as a Marshal 4.8 value (no links)."""
     if v is None:
         return b"0"
     if v is True:
@@ -70,4 +74,5 @@ def enc_value(v) -> bytes:
 
 
 def marshal_dump(obj) -> bytes:
+    """Serialize `obj` to a complete Marshal 4.8 blob."""
     return b"\x04\x08" + enc_value(obj)

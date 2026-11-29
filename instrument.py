@@ -76,15 +76,18 @@ def find_pid(exe_name="Game.exe"):
 # ------------------------------------------------------------------- window
 
 class RECT(ctypes.Structure):
+    """Win32 RECT (left/top/right/bottom, screen coords)."""
     _fields_ = [("left", ctypes.c_long), ("top", ctypes.c_long),
                 ("right", ctypes.c_long), ("bottom", ctypes.c_long)]
 
     @property
     def width(self):
+        """Window width in pixels."""
         return self.right - self.left
 
     @property
     def height(self):
+        """Window height in pixels."""
         return self.bottom - self.top
 
 
@@ -92,10 +95,14 @@ _WNDENUMPROC = ctypes.WINFUNCTYPE(wt.BOOL, wt.HWND, wt.LPARAM)
 
 
 def _enum_windows(pid=None, title_contains=None):
+    """Enumerate visible top-level windows, optionally filtered by pid
+    and/or case-insensitive title substring. Skips tiny windows.
+    Returns list of (hwnd, pid, title, RECT)."""
     out = []
 
     @ _WNDENUMPROC
     def cb(hwnd, lparam):
+        """EnumWindows callback: collect matching visible windows."""
         if not user32.IsWindowVisible(hwnd):
             return True
         wpid = wt.DWORD()
@@ -139,6 +146,7 @@ def find_game_window(pid=None, exe_name="Game.exe"):
 # ------------------------------------------------------------------ capture
 
 def _png_chunk(tag: bytes, data: bytes) -> bytes:
+    """One PNG chunk: length + tag + data + CRC32(tag+data)."""
     c = struct.pack(">I", len(data)) + tag + data
     return c + struct.pack(">I", zlib.crc32(tag + data) & 0xFFFFFFFF)
 
@@ -275,6 +283,7 @@ _EXTENDED_VKS = {0x21, 0x22, 0x23, 0x24, 0x25, 0x26, 0x27, 0x28, 0x2D, 0x2E,
 
 
 def _send(inputs):
+    """Send one or more INPUT structs via SendInput; raises on short send."""
     arr = (INPUT * len(inputs))(*inputs)
     sent = user32.SendInput(len(inputs), arr, ctypes.sizeof(INPUT))
     if sent != len(inputs):
@@ -282,6 +291,7 @@ def _send(inputs):
 
 
 def key_event(vk: int, down: bool):
+    """Inject one keyboard event (scancode-based) for virtual-key `vk`."""
     scan = user32.MapVirtualKeyW(vk, 0)
     flags = KEYEVENTF_SCANCODE
     if vk in _EXTENDED_VKS:
@@ -295,6 +305,7 @@ def key_event(vk: int, down: bool):
 
 
 def vk_of(name: str) -> int:
+    """Resolve a key name ('c', 'enter', 'f5', ...) to a virtual-key code."""
     name = name.lower()
     if name in VK:
         return VK[name]
@@ -325,6 +336,7 @@ def focus_window(hwnd):
 
 
 def tap_key(name: str, hold_ms=120):
+    """Press and release a key with a short hold (default 120 ms)."""
     vk = vk_of(name)
     key_event(vk, True)
     time.sleep(hold_ms / 1000)
@@ -332,10 +344,12 @@ def tap_key(name: str, hold_ms=120):
 
 
 def key_down(name: str):
+    """Press (and hold) a named key."""
     key_event(vk_of(name), True)
 
 
 def key_up(name: str):
+    """Release a named key."""
     key_event(vk_of(name), False)
 
 
@@ -348,6 +362,7 @@ MOUSEEVENTF_ABSOLUTE = 0x8000
 
 
 def mouse_move(x: int, y: int):
+    """Move the cursor to absolute screen coords (0..screen w/h)."""
     sw = user32.GetSystemMetrics(0)
     sh = user32.GetSystemMetrics(1)
     nx = int(x * 65535 / (sw - 1))
@@ -359,6 +374,7 @@ def mouse_move(x: int, y: int):
 
 
 def mouse_click(x: int, y: int, right=False):
+    """Move to (x, y) and click left (or right if right=True)."""
     mouse_move(x, y)
     time.sleep(0.02)
     flags = MOUSEEVENTF_RIGHTDOWN | MOUSEEVENTF_RIGHTUP if right else \
@@ -372,7 +388,14 @@ def mouse_click(x: int, y: int, right=False):
 # ------------------------------------------------------------------ memory
 
 class Game:
+    """Handle on the running game: process id, window, memory access.
+
+    Finds Game.exe, locates its main window, and opens a process handle
+    with VM read/write + query rights. Call .close() when done.
+    """
+
     def __init__(self, exe_name="Game.exe"):
+        """Locate Game.exe, its window, and open a memory handle."""
         pids = find_pid(exe_name)
         if not pids:
             raise RuntimeError(f"{exe_name} not running")
@@ -389,12 +412,14 @@ class Game:
             raise OSError(f"OpenProcess failed: {ctypes.get_last_error()}")
 
     def close(self):
+        """Close the process handle (idempotent)."""
         if getattr(self, "handle", None):
             kernel32.CloseHandle(self.handle)
             self.handle = None
 
     # -- memory --
     def read(self, addr: int, size: int) -> bytes:
+        """Read `size` bytes at `addr`; raises OSError on failure."""
         buf = ctypes.create_string_buffer(size)
         n = ctypes.c_size_t(0)
         ok = kernel32.ReadProcessMemory(
@@ -405,6 +430,7 @@ class Game:
         return buf.raw[:n.value]
 
     def write(self, addr: int, data: bytes):
+        """Write `data` bytes at `addr`; raises OSError on failure."""
         n = ctypes.c_size_t(0)
         ok = kernel32.WriteProcessMemory(
             self.handle, ctypes.c_void_p(addr), data, len(data), ctypes.byref(n))
@@ -413,19 +439,25 @@ class Game:
                           f"{ctypes.get_last_error()}")
 
     def read_i32(self, addr: int) -> int:
+        """Read a little-endian int32 at `addr`."""
         return struct.unpack("<i", self.read(addr, 4))[0]
 
     def read_u32(self, addr: int) -> int:
+        """Read a little-endian uint32 at `addr`."""
         return struct.unpack("<I", self.read(addr, 4))[0]
 
     def read_f32(self, addr: int) -> float:
+        """Read a little-endian float32 at `addr`."""
         return struct.unpack("<f", self.read(addr, 4))[0]
 
     def write_i32(self, addr: int, value: int):
+        """Write a little-endian int32 at `addr`."""
         self.write(addr, struct.pack("<i", value))
 
     # -- scan --
     def _regions(self):
+        """Yield (base, size, state, protect, type) for every committed
+        memory region in the process via VirtualQueryEx."""
         class MBI(ctypes.Structure):
             _fields_ = [("BaseAddress", ctypes.c_void_p),
                         ("AllocationBase", ctypes.c_void_p),
@@ -448,18 +480,23 @@ class Game:
                 break
 
     def scan_i32(self, value: int, max_results=10000):
+        """Find addresses holding int32 `value`."""
         needle = struct.pack("<i", value)
         return self._scan(needle, max_results)
 
     def scan_u32(self, value: int, max_results=10000):
+        """Find addresses holding uint32 `value`."""
         needle = struct.pack("<I", value)
         return self._scan(needle, max_results)
 
     def scan_f32(self, value: float, max_results=10000):
+        """Find addresses holding float32 `value`."""
         needle = struct.pack("<f", value)
         return self._scan(needle, max_results)
 
     def _scan(self, needle: bytes, max_results):
+        """Scan all readable committed regions for `needle`; returns a
+        list of matching addresses (capped at max_results)."""
         results = []
         CHUNK = 1 << 20
         for base, size, state, protect, mtype in self._regions():

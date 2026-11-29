@@ -32,6 +32,7 @@ _NAMES = None
 
 
 def _bstr_text(v):
+    """Return the text of a BStr, or str() of anything else."""
     return v.text() if isinstance(v, BStr) else str(v)
 
 
@@ -67,6 +68,7 @@ def _names():
 
 class TAS:
     def __init__(self, verbose=True):
+        """Create a TAS session; `verbose` enables per-action logging."""
         self.verbose = verbose
         self._last = {}
         self._game = None
@@ -74,6 +76,7 @@ class TAS:
 
     # ---------- logging ----------
     def _log(self, msg):
+        """Print a timestamped-by-frame log line when verbose."""
         if self.verbose:
             try:
                 st = self._last or {}
@@ -98,6 +101,8 @@ class TAS:
             self._game = None
 
     def state(self, timeout=2.0):
+        """Fetch the latest game state (shared memory first, file
+        protocol fallback). Caches it in self._last for the accessors."""
         st = shared_state()
         if st is not None:
             self._last = st
@@ -119,6 +124,7 @@ class TAS:
         return min(poll, 0.03) if getattr(self, "_shm_ok", False) else poll
 
     def _ensure(self):
+        """Return the last known state, fetching once if empty."""
         if not self._last:
             try:
                 self.state()
@@ -128,27 +134,35 @@ class TAS:
 
     @property
     def _p(self):
+        """The 'player' sub-dict of the last state ({} if absent)."""
         return self._ensure().get("player") or {}
 
     def pos(self):
+        """Player tile position as (x, y)."""
         return self._p.get("x"), self._p.get("y")
 
     def scene(self):
+        """Current scene class name (e.g. 'Scene_Map', 'Scene_Title')."""
         return self._ensure().get("scene")
 
     def map_id(self):
+        """Current map id, or None outside a map scene."""
         return self._ensure().get("map_id")
 
     def direction(self):
+        """Player facing direction (RPG Maker int: 2/4/6/8)."""
         return self._p.get("d")
 
     def moving(self):
+        """True while the player sprite is mid-move."""
         return self._p.get("moving")
 
     def frame(self):
+        """Rendered-frame counter (Graphics.update ticks)."""
         return self._ensure().get("frame")
 
     def fps(self):
+        """Game-reported rendered fps (0/None if unknown)."""
         return self._ensure().get("fps")
 
     def input_n(self):
@@ -174,6 +188,7 @@ class TAS:
         return self._ensure().get("dlg") or {}
 
     def in_dialog(self):
+        """True while a message window is open or showing text."""
         d = self.dlg()
         return bool(d.get("open") or d.get("showing"))
 
@@ -191,19 +206,24 @@ class TAS:
         return self._ensure().get("cmd") or {}
 
     def cmd_index(self):
+        """Cursor index of the command window, or None."""
         return self.cmd().get("i")
 
     def gold(self):
+        """Party gold."""
         return self._ensure().get("gold")
 
     def steps(self):
+        """Step counter."""
         return self._ensure().get("steps")
 
     def var(self, i):
+        """Value of game variable `i` (None if out of range)."""
         vs = self._ensure().get("vars") or []
         return vs[i] if i < len(vs) else None
 
     def switch(self, i):
+        """Value of game switch `i`; accepts int or numeric string."""
         sw = self._ensure().get("switches") or []
         i = int(i)
         return bool(sw[i]) if i < len(sw) else False
@@ -217,21 +237,26 @@ class TAS:
         return None
 
     def switches_on(self):
+        """List of ids of all switches currently ON."""
         sw = self._ensure().get("switches") or []
         return [i for i, v in enumerate(sw) if v]
 
     def vars_set(self):
+        """Dict of {id: value} for variables that aren't 0/None/False."""
         vs = self._ensure().get("vars") or []
         return {i: v for i, v in enumerate(vs) if v not in (None, 0, False)}
 
     # ---------- names ----------
     def var_name(self, i):
+        """English (or Japanese fallback) name of variable `i`."""
         return _names().get(("var", i), f"var{i}")
 
     def switch_name(self, i):
+        """English (or Japanese fallback) name of switch `i`."""
         return _names().get(("sw", i), f"sw{i}")
 
     def map_name(self):
+        """English (or Japanese fallback) name of the current map."""
         return _names().get(("map", self.map_id()), "?")
 
     # ---------- waits ----------
@@ -252,42 +277,51 @@ class TAS:
         raise TimeoutError(f"wait {what} timed out")
 
     def wait_pos(self, x, y, timeout=30.0):
+        """Wait until the player stands on tile (x, y)."""
         return self.wait(lambda s: self._pos_of(s) == (x, y),
                          timeout, f"pos=({x},{y})")
 
     def wait_map(self, map_id, timeout=60.0):
+        """Wait until the current map id equals `map_id`."""
         return self.wait(lambda s: s.get("map_id") == map_id,
                          timeout, f"map={map_id}")
 
     def wait_scene(self, name, timeout=30.0):
+        """Wait until the scene class name equals `name`."""
         return self.wait(lambda s: s.get("scene") == name,
                          timeout, f"scene={name}")
 
     def wait_switch(self, i, value=True, timeout=60.0):
+        """Wait until switch `i` equals `value` (default: ON)."""
         return self.wait(lambda s: self._sw_of(s, i) == value,
                          timeout, f"switch[{i}]={value}")
 
     def wait_var(self, i, value, timeout=60.0):
+        """Wait until variable `i` equals `value`."""
         return self.wait(lambda s: self._var_of(s, i) == value,
                          timeout, f"var[{i}]={value}")
 
     def wait_frames(self, n, timeout=30.0):
+        """Wait until at least `n` rendered frames have elapsed."""
         st0 = self.state()
         f0 = st0.get("frame") or 0
         return self.wait(lambda s: (s.get("frame") or 0) - f0 >= n,
                          timeout, f"{n} frames")
 
     def wait_moving(self, flag=True, timeout=10.0):
+        """Wait until the player is (flag=True) or isn't moving."""
         return self.wait(lambda s: bool((s.get("player") or {}).get("moving")) == flag,
                          timeout, f"moving={flag}")
 
     def wait_dialog_open(self, timeout=30.0):
+        """Wait until a message window is open or showing text."""
         return self.wait(
             lambda s: bool(((s.get("dlg") or {}).get("open")) or
                            ((s.get("dlg") or {}).get("showing"))),
             timeout, "dialog open")
 
     def wait_dialog_closed(self, timeout=60.0):
+        """Wait until no message window is open/showing."""
         return self.wait(
             lambda s: not (((s.get("dlg") or {}).get("open")) or
                            ((s.get("dlg") or {}).get("showing"))),
@@ -300,11 +334,13 @@ class TAS:
                          timeout, "text ready")
 
     def wait_choice(self, timeout=30.0):
+        """Wait until the dialog shows a choice menu."""
         return self.wait(lambda s: bool((s.get("dlg") or {}).get("choice")),
                          timeout, "choice")
 
     # ---------- actions ----------
     def tap(self, key):
+        """Single key tap (press + release) after focusing the game."""
         self._log(f"tap {key}")
         self._focus()
         tap_key(key)
@@ -363,6 +399,7 @@ class TAS:
         snap0 = self._snap(st0)
 
         def changed(st):
+            """True when any watched field differs from the snapshot."""
             return self._snap(st) != snap0
 
         self._log(f"press {key} until change")
@@ -382,6 +419,7 @@ class TAS:
         released = [False]
 
         def release():
+            """Release the held key and close the Game handle (once)."""
             if not released[0]:
                 released[0] = True
                 key_up(direction)
@@ -389,23 +427,43 @@ class TAS:
                     g.close()
         return release
 
-    def walk(self, direction, tiles=1, bump_timeout=0.9, poll=0.05):
-        """Hold `direction` and count tile transitions; stops after
-        `tiles` tiles or when the position stops changing for
-        `bump_timeout` seconds (bump/obstacle/event).
+    _DIRS = {"up": (0, -1), "down": (0, 1),
+             "left": (-1, 0), "right": (1, 0)}
 
-        The key stays held across tiles — no release/re-press stutter.
-        Returns tiles actually moved.
+    def walk(self, direction, tiles=1, bump_timeout=0.9, poll=0.05):
+        """Hold `direction` until the player reaches the tile
+        `tiles` steps away from the starting position.
+
+        Target = start pos + direction*tiles, so movement is verified
+        against an absolute coordinate rather than a transition count
+        (immune to extra position changes from events/interactions).
+        Stops early when the player is blocked (`bump_timeout` without
+        a position change), the map/scene changes, or the state channel
+        stalls. The key stays held across tiles — no release/re-press
+        stutter. Returns tiles actually moved.
         """
-        self._log(f"walk {direction} x{tiles}")
+        d = str(direction).lower()
+        if d not in self._DIRS:
+            raise ValueError(f"walk: bad direction {direction!r}")
+        dx, dy = self._DIRS[d]
+
+        st0 = self.state()
+        x0, y0 = self._pos_of(st0)
+        map0, scene0 = st0.get("map_id"), st0.get("scene")
+        if x0 is None or y0 is None:
+            raise RuntimeError("walk: no player position in state")
+        target = (x0 + dx * tiles, y0 + dy * tiles)
+
+        self._log(f"walk {direction} x{tiles}: ({x0},{y0}) -> {target}")
         release = self._hold_dir(direction)
+        last = (x0, y0)
         moved = 0
-        last = None
         t_last = time.time()
         t_state = time.time()
         deadline = time.time() + tiles * 2.5 + 5.0
+        reached = False
         try:
-            while moved < tiles and time.time() < deadline:
+            while time.time() < deadline:
                 try:
                     st = self.state(timeout=1.5)
                 except Exception:
@@ -413,10 +471,19 @@ class TAS:
                 if st is not None:
                     t_state = time.time()
                     self._last = st
+                    if st.get("map_id") != map0 or st.get("scene") != scene0:
+                        self._log("walk: map/scene changed, aborting")
+                        break
                     p = self._pos_of(st)
+                    if p == target:
+                        reached = True
+                        break
                     if p != last:
-                        if last is not None:
-                            moved += 1
+                        # count progress along the walk axis only
+                        if d in ("left", "right"):
+                            moved += abs((p[0] or 0) - (last[0] or 0))
+                        else:
+                            moved += abs((p[1] or 0) - (last[1] or 0))
                         last = p
                         t_last = time.time()
                     elif time.time() - t_last > bump_timeout:
@@ -426,7 +493,8 @@ class TAS:
                 time.sleep(self._poll_delay(poll))
         finally:
             release()
-        self._log(f"walk {direction}: moved {moved}/{tiles}")
+        self._log(f"walk {direction}: moved {moved}, "
+                  f"{'reached' if reached else 'stopped at ' + str(last)}")
         return moved
 
     def bump(self, direction, timeout=15.0, bump_timeout=0.9, poll=0.05):
@@ -562,26 +630,31 @@ class TAS:
     # ---------- internals ----------
     @staticmethod
     def _dlg_open(s):
+        """True if state `s` shows an open or showing message window."""
         d = (s or {}).get("dlg") or {}
         return bool(d.get("open") or d.get("showing"))
 
     @staticmethod
     def _pos_of(s):
+        """Player tile position (x, y) from a raw state dict."""
         p = (s or {}).get("player") or {}
         return p.get("x"), p.get("y")
 
     @staticmethod
     def _sw_of(s, i):
+        """Switch `i` value from a raw state dict (False if absent)."""
         sw = (s or {}).get("switches") or []
         return bool(sw[i]) if i < len(sw) else False
 
     @staticmethod
     def _var_of(s, i):
+        """Variable `i` value from a raw state dict (None if absent)."""
         vs = (s or {}).get("vars") or []
         return vs[i] if i < len(vs) else None
 
     @staticmethod
     def _snap(st):
+        """Compact state signature for change detection."""
         p = (st or {}).get("player") or {}
         return (st.get("scene"), st.get("map_id"), p.get("x"), p.get("y"),
                 st.get("vars"), st.get("switches"),
@@ -616,6 +689,7 @@ def ensure_game(timeout=120):
 
 
 def tas():
+    """Return the shared default TAS instance (created on first call)."""
     global _default
     if _default is None:
         _default = TAS()

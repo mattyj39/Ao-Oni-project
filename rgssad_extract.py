@@ -19,14 +19,17 @@ DEFAULT_KEY = 0xDEADCAFE
 
 
 def u32(x: int) -> int:
+    """Mask to 32 bits (archive keys are uint32)."""
     return x & 0xFFFFFFFF
 
 
 def rot(key: int) -> int:
+    """Advance the XOR key: key = key*7 + 3 (mod 2^32)."""
     return u32(key * 7 + 3)
 
 
 def main() -> None:
+    """Extract every entry of the archive into <outdir>."""
     if len(sys.argv) < 3:
         print(f"usage: {sys.argv[0]} <archive.rgssad> <outdir>")
         sys.exit(1)

@@ -37,6 +37,7 @@ def _norm(o):
 
 
 def _norm_key(k):
+    """Convert a BStr dict key to plain str; pass others through."""
     return k.text() if isinstance(k, BStr) else k
 
 GAME_DIR = r"C:\Users\demon\Desktop\Giochi\aooni"
@@ -96,6 +97,11 @@ SHM_STALE = 2.0  # seq unchanged this long -> treat channel as dead
 
 
 def _shm_connect():
+    """Open and map the 'Local\\TAS_Shared' section once.
+
+    Returns the mapped base address, or None if the game hasn't created
+    the section (old script / game not running). Result is cached.
+    """
     if _shm["tried"]:
         return _shm["addr"]
     _shm["tried"] = True
@@ -202,10 +208,12 @@ def get_state(timeout=3.0):
 
 
 def get_game():
+    """Return a Game handle for the running Game.exe (raises if absent)."""
     return Game()
 
 
 def _pos(st):
+    """Player tile position (x, y) from a state dict."""
     p = (st or {}).get("player") or {}
     return p.get("x"), p.get("y")
 
@@ -245,6 +253,7 @@ def walk_to(direction, timeout=3.0):
     x0, y0 = _pos(st0)
 
     def moved(st):
+        """True once the player tile differs from the start tile."""
         x, y = _pos(st)
         return (x, y) != (x0, y0)
 
@@ -288,6 +297,7 @@ def _sweep_stale(max_age=300.0):
 
 
 def main():
+    """CLI entry point — dispatches on argv[1]; see module docstring."""
     args = sys.argv[1:]
     if not args:
         print(__doc__)
@@ -353,6 +363,7 @@ def main():
                      st0.get("gold"), st0.get("steps"))
 
             def changed(st):
+                """True when any watched field differs from snap0."""
                 return (st.get("scene"), st.get("map_id"),
                         (st.get("player") or {}).get("x"),
                         (st.get("player") or {}).get("y"),

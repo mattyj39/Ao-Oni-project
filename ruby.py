@@ -6,29 +6,42 @@ from instrument import Game
 
 
 class RubyMem:
+    """Typed memory readers over the game process (Ruby 1.8, 32-bit).
+
+    Wraps a Game handle; addresses are raw process virtual addresses.
+    """
+
     def __init__(self, exe_name="Game.exe"):
+        """Attach to the running Game.exe process."""
         self.g = Game(exe_name)
 
     def close(self):
+        """Release the process handle."""
         self.g.close()
 
     # ---- raw ----
     def u8(self, a):
+        """Read one unsigned byte at `a`."""
         return self.g.read(a, 1)[0]
 
     def u16(self, a):
+        """Read a little-endian uint16 at `a`."""
         return struct.unpack("<H", self.g.read(a, 2))[0]
 
     def u32(self, a):
+        """Read a little-endian uint32 (Ruby VALUE/pointer) at `a`."""
         return struct.unpack("<I", self.g.read(a, 4))[0]
 
     def i32(self, a):
+        """Read a little-endian int32 at `a`."""
         return struct.unpack("<i", self.g.read(a, 4))[0]
 
     def bytes(self, a, n):
+        """Read n raw bytes at `a`."""
         return self.g.read(a, n)
 
     def cstr(self, a, maxlen=256):
+        """Read a NUL-terminated C string at `a` (up to maxlen bytes)."""
         data = self.g.read(a, maxlen)
         return data.split(b"\x00")[0]
 
@@ -46,10 +59,13 @@ class RubyMem:
         return self.g._scan(needle, max_results)
 
     def find_bytes(self, needle: bytes, max_results=200):
+        """Find all addresses containing the byte pattern `needle`."""
         return self.g._scan(needle, max_results)
 
     # ---- ruby objects ----
     def dump(self, addr, n=8, base=None):
+        """Hex-dump n words starting at `addr`, flagging pointer-looking
+        values. `base` overrides the printed start address."""
         base = addr if base is None else base
         data = self.g.read(addr, n * 4)
         for i in range(n):

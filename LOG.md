@@ -112,6 +112,15 @@
       per-frame Marshal.dump.
 - [x] **`spam()`/`switch_by_name()`** in taslib for "tap c until
       switch N" loops; `switch()` accepts string ids.
+- [x] **`walk()` reworked to absolute target**: computes
+      `target = start_pos + direction*tiles` and holds the key until the
+      player reaches that tile (was: count position transitions). Still
+      bump-safe; now also aborts if map_id/scene changes mid-walk.
+- [x] **Docstrings everywhere**: every function/method in tas.py,
+      taslib.py, tas_gui.py, instrument.py, marshal_load.py,
+      marshal_dump.py, rgssad_extract.py, rgssad_repack.py,
+      rxdata_dump.py, ruby.py, build_tas_scripts.py documented
+      (run_tas.py intentionally left as-is).
 
 ## Todo / next
 

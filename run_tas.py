@@ -81,6 +81,20 @@ def main():
     tas.walk(direction="left", tiles=3)
     tas.hold_until("down", lambda s: s.get("map_id") == 13,
                    timeout=300, what="map 13")
+    tas.walk(direction="left", tiles=2)
+    tas.hold_until("down", lambda s: s.get("map_id") == 4,
+                   timeout=300, what="map 4")
+    tas.hold_until("right", lambda s: s.get("map_id") == 10,
+                   timeout=300, what="map 10")
+    tas.walk(direction="right", tiles=3)
+    tas.tap("up")
+    tas.wait_dialog_open()
+    tas.skip_dialog()
+    tas.wait_map(1)
+    tas.walk(direction="up", tiles=2)
+    tas.walk(direction="left", tiles=10)
+    tas.walk(direction="up", tiles=5)
+    tas.tap("left")
 
     st = tas.state()
     print(">>> DONE: scene=%s map=%s pos=%s" % (
