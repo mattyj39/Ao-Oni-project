@@ -200,13 +200,27 @@ class TAS:
         """True if the player may move during the current message."""
         return bool((self._ensure().get("player") or {}).get("msgmove"))
 
+    def can_move(self):
+        """True unless movement is locked (map interpreter running,
+        forced move route, or message window showing). Transient
+        mid-step `moving?` is NOT counted — see moving(). None if the
+        field is unavailable (old build)."""
+        return (self._ensure().get("player") or {}).get("can_move")
+
     def cmd(self):
         """Command-window cursor state {'i': index, 'items': [...]} —
         title menu and other Window_Command scenes. {} when absent."""
         return self._ensure().get("cmd") or {}
 
     def cmd_index(self):
-        """Cursor index of the command window, or None."""
+        """Cursor index of the command window, or None.
+
+        Unlike the other accessors this polls live state — the cursor
+        moves between calls, so the cached snapshot would go stale."""
+        try:
+            self.state()
+        except Exception:
+            pass
         return self.cmd().get("i")
 
     def gold(self):
@@ -245,6 +259,80 @@ class TAS:
         """Dict of {id: value} for variables that aren't 0/None/False."""
         vs = self._ensure().get("vars") or []
         return {i: v for i, v in enumerate(vs) if v not in (None, 0, False)}
+
+    def events(self):
+        """Live list of map-event dicts (empty outside a map scene).
+
+        Each entry: id, name, x, y, d, moving, opacity, through,
+        erased, run (script currently executing), attack (contact
+        damage on), trigger/move_type/move_freq/graphic of the active
+        page, and battler {enemy_id, hp, dead} when attached.
+        Requires the TASv8+ game build."""
+        return list(self._ensure().get("events") or [])
+
+    def timer(self):
+        """RPG Maker system timer in seconds (None if not running)."""
+        return self._ensure().get("timer")
+
+    # ---------- Ao Oni ----------
+    # The oni is a map-event marker (names '青'/'青鬼'/'ao', graphic
+    # 'ao*') moved by parallel events via move routes + teleports.
+    # Relevant switches: 48 青出現しない, 49 青出現, 89 青鬼ねずみ,
+    # 121 青２出現, 153 青３出現, 157/158 再び出現, 160 廃墟2階出現.
+    # Relevant vars: 1 青鬼パターン, 5 青ＩＤ, 6 乱数, 7 図書室補正
+    # (reused as oni state on some maps), 11 最終遭遇時刻,
+    # 15 時間 (sec since last encounter), 27 別館廊下青鬼位置,
+    # 33 青２ＩＤ, 42 時間180 (re-appearance threshold), 43 乱数2.
+    _ONI_NAMES = ("青鬼", "青", "ao")
+
+    def oni_events(self, st=None):
+        """Map events that look like the Ao Oni: name/graphic match,
+        a battler attachment, or contact attack enabled.
+
+        Each returned dict is the raw event entry plus 'dist' —
+        Manhattan distance to the player (None if unknown)."""
+        s = st if st is not None else self._ensure()
+        px, py = self._pos_of(s)
+        out = []
+        for ev in s.get("events") or []:
+            name = str(ev.get("name") or "")
+            gfx = str(ev.get("graphic") or "")
+            hit = (name in self._ONI_NAMES or name.startswith("ao")
+                   or gfx.startswith("ao") or ev.get("battler") is not None
+                   or ev.get("attack"))
+            if not hit:
+                continue
+            e = dict(ev)
+            if px is not None and py is not None and \
+                    ev.get("x") is not None and ev.get("y") is not None:
+                e["dist"] = abs(ev["x"] - px) + abs(ev["y"] - py)
+            out.append(e)
+        return out
+
+    def oni(self, st=None):
+        """The Ao Oni candidate closest to the player, or None."""
+        cands = self.oni_events(st)
+        if not cands:
+            return None
+        return min(cands, key=lambda e: e.get("dist") or 1 << 30)
+
+    def oni_active(self, st=None):
+        """True when an Ao Oni candidate is present AND showing a
+        sprite (non-empty graphic), has contact attack on, a live
+        battler, or is mid-move — i.e. not just an invisible marker."""
+        o = self.oni(st)
+        if o is None:
+            return False
+        b = o.get("battler") or {}
+        return bool(o.get("graphic") or o.get("attack") or o.get("moving")
+                    or (b and not b.get("dead")))
+
+    def oni_clock(self):
+        """Oni persistence clock: seconds since the last encounter
+        (var15 時間 = playtime - var11), the re-appearance threshold
+        (var42 時間180), and the last-encounter playtime (var11)."""
+        return {"elapsed": self.var(15), "threshold": self.var(42),
+                "last": self.var(11)}
 
     # ---------- names ----------
     def var_name(self, i):
@@ -543,27 +631,56 @@ class TAS:
         finally:
             key_up(key)
 
-    def spam(self, key, pred, interval=0.4, timeout=60.0):
+    def spam(self, key, pred, interval=0.0, timeout=60.0,
+             max_taps=None, what="condition", diag_every=50):
         """Tap `key` every `interval` seconds until pred(state) holds.
 
         Blind-repeat primitive for "press c until X happens" loops
-        (dialog advances, object interactions). Returns True on success.
+        (dialog advances, object interactions). Returns True on success,
+        False on timeout/max_taps — CHECK THE RETURN VALUE; callers that
+        ignore it will continue as if the interaction succeeded.
+
+        Every `diag_every` taps a compact status line is logged (pos,
+        dialog, event, can_move) so a non-triggering spam is diagnosable.
         """
         t0 = time.time()
         n = 0
+        fails = 0
         while time.time() - t0 < timeout:
+            if max_taps is not None and n >= max_taps:
+                break
             try:
-                st = self.state(timeout=1.5)
+                # 0.5s: shared-memory path returns instantly anyway, but
+                # the file-protocol fallback needs ~2 input ticks (~50ms+)
+                # — a too-small timeout makes spam tap BLIND (pred never
+                # evaluated) whenever the shm channel hiccups.
+                st = self.state(timeout=0.5)
+                fails = 0
             except Exception:
                 st = None
+                fails += 1
+                if fails >= 10:
+                    self._log(f"spam {key} ({what}): state channel dead "
+                              f"({fails} failures) — aborting after {n} taps")
+                    return False
             if st is not None and pred(st):
-                self._log(f"spam {key}: ok after {n} taps")
+                self._log(f"spam {key} ({what}): ok after {n} taps")
                 return True
+            if st is not None and diag_every and n and n % diag_every == 0:
+                p = st.get("player") or {}
+                d = st.get("dlg") or {}
+                self._log(
+                    f"spam {key} #{n}: pos=({p.get('x')},{p.get('y')}) "
+                    f"dir={p.get('d')} can_move={p.get('can_move')} "
+                    f"dlg={'open' if (d.get('open') or d.get('showing')) else '-'} "
+                    f"ev={self.event_running()}")
             self._focus()
             tap_key(key)
             n += 1
             time.sleep(interval)
-        self._log(f"spam {key}: TIMEOUT after {n} taps")
+        self._log(f"spam {key} ({what}): "
+                  f"{'max_taps' if max_taps and n >= max_taps else 'TIMEOUT'} "
+                  f"after {n} taps ({time.time()-t0:.1f}s)")
         return False
 
     def hold_until(self, key, pred, timeout=30.0, what="condition",

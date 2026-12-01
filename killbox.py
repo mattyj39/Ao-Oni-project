@@ -1,0 +1,129 @@
+"""Emergency kill-switch for Ao Oni TAS runs.
+
+A tiny always-on-top window that stays alive while a TAS script fires
+keystrokes. One click releases every held key and force-kills Game.exe,
+so a runaway/wedged run can't leave the game (or your keyboard) stuck.
+
+Usage: run in a separate terminal before/alongside a TAS script:
+    python killbox.py
+"""
+import os
+import subprocess
+import sys
+import tkinter as tk
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+
+from instrument import find_pid, key_up  # noqa: E402
+
+# every key taslib/instrument can hold — released before killing so a
+# stuck key_down doesn't leak into other apps after Game.exe dies
+HELD_KEYS = ["up", "down", "left", "right", "q", "x", "z", "c",
+             "enter", "space", "shift", "ctrl", "alt"] + \
+            [f"f{i}" for i in range(1, 13)]
+
+
+def release_all():
+    """Best-effort release of every key the TAS might be holding."""
+    for k in HELD_KEYS:
+        try:
+            key_up(k)
+        except Exception:
+            pass
+
+
+def kill_game():
+    """taskkill /F every Game.exe process; returns count killed."""
+    pids = find_pid("Game.exe")
+    for pid in pids:
+        subprocess.run(["taskkill", "/PID", str(pid), "/F"],
+                       capture_output=True)
+    return len(pids)
+
+
+def kill_tas():
+    """Kill python processes running TAS scripts (run_*.py, tas_gui.py,
+    tas.py ...), excluding this killbox itself. Returns count killed."""
+    import json
+    ps = ("Get-CimInstance Win32_Process -Filter \"Name like 'python%'\" "
+          "| Select-Object ProcessId,CommandLine | ConvertTo-Json")
+    exe = r"C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe"
+    if not os.path.exists(exe):
+        exe = "powershell"
+    try:
+        out = subprocess.run(
+            [exe, "-NoProfile", "-Command", ps],
+            capture_output=True, text=True, timeout=15).stdout
+        procs = json.loads(out) if out.strip() else []
+        if isinstance(procs, dict):
+            procs = [procs]
+    except Exception:
+        return 0
+    me = os.getpid()
+    n = 0
+    for p in procs:
+        pid = p.get("ProcessId")
+        cmd = (p.get("CommandLine") or "").lower()
+        if pid and pid != me and "run_" in cmd:
+            subprocess.run(["taskkill", "/PID", str(pid), "/F"],
+                           capture_output=True)
+            n += 1
+    return n
+
+
+def main():
+    root = tk.Tk()
+    root.title("TAS KILLBOX")
+    root.attributes("-topmost", True)
+    root.resizable(False, False)
+
+    tk.Label(root, text="Ao Oni TAS — emergency stop",
+             font=("Consolas", 10, "bold")).pack(padx=12, pady=(10, 4))
+    tk.Label(root, text="Clicking steals game focus (stops held keys)\n"
+                        "then kills Game.exe",
+             font=("Consolas", 8), justify="left").pack(padx=12)
+
+    status = tk.Label(root, text="", font=("Consolas", 8), fg="gray")
+    status.pack(padx=12, pady=(6, 0))
+
+    def refresh():
+        pids = find_pid("Game.exe")
+        status.config(
+            text=f"Game.exe: {'pid ' + ', '.join(map(str, pids)) if pids else 'not running'}",
+            fg="darkgreen" if pids else "gray")
+        root.after(1000, refresh)
+
+    def on_kill():
+        n = kill_game()
+        release_all()
+        status.config(text=f"killed {n} game process(es)", fg="red")
+
+    def on_kill_tas():
+        n = kill_tas()
+        release_all()  # a killed script can't send its own key_ups
+        status.config(text=f"killed {n} tas process(es)", fg="red")
+
+    def on_release():
+        release_all()
+        status.config(text="keys released", fg="darkorange")
+
+    row = tk.Frame(root)
+    row.pack(padx=12, pady=10)
+    tk.Button(row, text="KILL GAME", width=12, bg="#c03030",
+              fg="white", font=("Consolas", 10, "bold"),
+              command=on_kill).pack(side="left", padx=4)
+    tk.Button(row, text="KILL TAS", width=12, bg="#c03030",
+              fg="white", font=("Consolas", 10, "bold"),
+              command=on_kill_tas).pack(side="left", padx=4)
+    tk.Button(row, text="release keys", width=12,
+              command=on_release).pack(side="left", padx=4)
+    tk.Button(row, text="close", width=8,
+              command=root.destroy).pack(side="left", padx=4)
+
+    refresh()
+    root.mainloop()
+
+
+if __name__ == "__main__":
+    main()

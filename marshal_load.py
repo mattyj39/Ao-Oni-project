@@ -229,16 +229,17 @@ class Reader:
         n = self.long() * 2
         data = self.read(n)
         v = int.from_bytes(data, "little", signed=False)
-        return -v if sign == ord("-") else v
+        return self.link_object(-v if sign == ord("-") else v)
 
     @_reg(ord("f"))
     def _float(self):
         """Type 'f': float (ASCII text, or 8-byte big-endian fallback)."""
         data = self.bytes_seq()
         try:
-            return float(_decode(data))
+            v = float(_decode(data))
         except ValueError:
-            return struct.unpack(">d", data[:8])[0] if len(data) >= 8 else 0.0
+            v = struct.unpack(">d", data[:8])[0] if len(data) >= 8 else 0.0
+        return self.link_object(v)
 
     @_reg(ord('"'))
     def _string(self):
@@ -260,9 +261,11 @@ class Reader:
 
     @_reg(ord("@"))
     def _obj_link(self):
-        """Type '@': object back-reference (1-indexed)."""
+        """Type '@': object back-reference (0-indexed into objects)."""
         idx = self.long()
-        return self.objects[idx - 1]
+        if idx < 0 or idx >= len(self.objects):
+            raise MarshalError(f"object link out of range: {idx}")
+        return self.objects[idx]
 
     @_reg(ord("["))
     def _array(self):

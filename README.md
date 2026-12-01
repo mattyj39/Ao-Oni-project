@@ -43,7 +43,11 @@ Two independent channels into the running game:
    constants / first per-key error), `map_id`, `map_name`, `player`
    (x, y, rx, ry, direction, moving, msgmove), `gold`, `steps`,
    `vars` ($game_variables @data), `switches` ($game_switches @data),
-   `actors` (id/name/hp/maxhp/sp per party member), `dlg` (dialog
+   `actors` (id/name/hp/maxhp/sp per party member), `events` (every map
+   event: id/name/x/y/d/moving/opacity/through/erased/run/attack +
+   active page trigger/move_type/graphic + battler hp — the oni is a
+   map-event marker, see `taslib.oni_events()`), `timer` (RPG Maker
+   system timer, seconds), `dlg` (dialog
    state: open/showing/wait/text/choice/cancel/idx/mid/num/skip),
    `event` (map interpreter running), `tl`/`dlgerr` (build marker /
    dialog-block error).
@@ -79,7 +83,8 @@ Two independent channels into the running game:
 | `tas.py` | CLI: `find cap state tap down up click walk hold mem ...`; `get_state()` token protocol |
 | `tas_gui.py` | Tkinter live dashboard (NOACTIVATE window): scene/frame/map/player/gold/vars/switches translated to English + state-verified key buttons |
 | `taslib.py` | **TAS scripting API** — `TAS` class: state queries, `wait_*` predicates, `walk`/`tap`/`tap_until`/`press`/`hold`, `seq()`, English names |
-| `translations.json` | 260 JP→EN entries for variable/switch/map names |
+| `killbox.py` | always-on-top panic window: kill Game.exe / TAS python procs, release held keys |
+| `translations.json` | 263 JP→EN entries for variable/switch/map names |
 | `extracted/` | all 417 files unpacked from `Game.rgssad` |
 | `dumps/` | readable dumps of every `.rxdata` + `_map_index.txt` |
 | `scripts/` | 103 zlib-inflated Ruby scripts + `_index.txt` |
@@ -139,6 +144,26 @@ python tas.py mem scan 1234 # memory scan (fallback channel)
 python tas_gui.py           # live dashboard
 python -c "from taslib import TAS; TAS().walk('right',3)"
 ```
+
+## Git / repo usage
+
+Repo: `github.com/mattyj39/Ao-Oni-project`, branch `main`.
+
+- **Tracked**: all tooling (`*.py`), `translations.json`, `LOG.md`,
+  `README.md`, `artifacts/` (built `Scripts_tas*.rxdata` +
+  `Game_tas*.rgssad`), `extracted/` + `dumps/` + `scripts/` (unpacked
+  game data), `game_original/` (pristine game backup). `__pycache__`
+  and `.idea/` are tracked too — ignore them in diffs.
+- **Not tracked / local-only**: the live game install at
+  `Desktop\Giochi\aooni\` — never commit anything from there.
+- **Workflow**: edit → `python -m py_compile <file>` sanity check →
+  update `LOG.md` (chronological `[x]` entries) → commit → push.
+  Commit messages are short imperative summaries.
+- **Deploying a new TAS build**: bump the `tl` marker in
+  `build_tas_scripts.py`, rebuild `artifacts/Scripts_tas_vN.rxdata`,
+  repack into `artifacts/Game_tas_vN.rgssad`, copy over the live
+  `Game.rgssad`, restart `Game.exe`, verify `python tas.py state`
+  shows the new `tl` value. Commit the new artifacts afterwards.
 
 ## Status / next steps
 

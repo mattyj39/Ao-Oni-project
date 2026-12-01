@@ -116,11 +116,47 @@
       `target = start_pos + direction*tiles` and holds the key until the
       player reaches that tile (was: count position transitions). Still
       bump-safe; now also aborts if map_id/scene changes mid-walk.
+- [x] **`player.can_move` dump field**: this build's Game_Player has no
+      `movable?` — replicated the input gate from `Game_Player#update`
+      instead (`map_interpreter.running? || @move_route_forcing ||
+      message_window_showing`; transient `moving?` excluded). tl marker
+      TASv7; `TAS.can_move()` accessor + GUI pos-line display.
+- [x] **`killbox.py`**: always-on-top emergency-stop window — KILL GAME
+      (taskkill Game.exe), KILL TAS (taskkills python procs running
+      tas*/run_* scripts), release-keys, live pid status. Launch
+      alongside any run: `python killbox.py`.
 - [x] **Docstrings everywhere**: every function/method in tas.py,
       taslib.py, tas_gui.py, instrument.py, marshal_load.py,
       marshal_dump.py, rgssad_extract.py, rgssad_repack.py,
       rxdata_dump.py, ruby.py, build_tas_scripts.py documented
       (run_tas.py intentionally left as-is).
+- [x] **Oni state dump (TASv8)**: `build_state` now dumps `events` (every
+      map event: id/name/x/y/d/moving/opacity/through/erased/run/attack/
+      page trigger+move_type+graphic/battler hp) + `timer` (system timer).
+      taslib: `events()`, `timer()`, `oni_events()/oni()/oni_active()`
+      (name/graphic/battler/attack heuristics, dist-to-player),
+      `oni_clock()` (var15 elapsed-since-encounter, var42 threshold,
+      var11 last-encounter). Oni = map-event marker moved by parallel
+      events; presence = switch 49 青出現 (+48/121/153/157/158/160).
+      Deployed `artifacts/Game_tas_v8.rgssad`; live-verified on map 10
+      (oni marker id=6 detected via `oni_events()`).
+- [x] **GUI oni/clock line**: `oni:` label shows nearest candidate
+      (pos/dir/dist/flags + `+N more`), `clk:` encounter clock
+      (elapsed/thr/last + Ao appears switch), `timer=` in misc line.
+      `cmd_index()` now refreshes state before reading (was a cached
+      one-shot snapshot — cursor index never updated when polled).
+- [x] **marshal_load '@'-link fix**: Ruby's object-link table is
+      **0-indexed** (`num_entries++` post-increment in `w_remember`),
+      reader used `objects[idx-1]` → every back-reference resolved to
+      the *previous* object. Also added missing `link_object` for
+      floats/bignums (Ruby memoizes them; desyncs later indices).
+      Invisible until TASv8: `events` reuses string literals across 9
+      dicts → first `'@'` link resolved to an event dict used as a
+      hash key → `TypeError` → all state reads returned None (GUI
+      stall). Verified: all dump files parse; Scripts.rxdata has zero
+      `'@'` links so rxdata parsing unaffected.
+- [x] **GUI translation pass**: last hardcoded Japanese label
+      (`青出現=`) now goes through `_t()` → "Ao appears=".
 
 ## Todo / next
 

@@ -108,7 +108,7 @@ module TASDump
 
   def self.build_state
     s = {}
-    s['tl'] = 'TASv5'
+    s['tl'] = 'TASv8'
       s['frame'] = $tas_n
       s['in'] = $tas_in
       s['fps'] = $tas_fps
@@ -144,6 +144,18 @@ module TASDump
           s['player']['msgmove'] = pl.messaging_moving ? true : false
         rescue
         end
+        begin
+          # Game_Player has no movable? in this build; replicate the
+          # input gate from Game_Player#update: interpreter running,
+          # forced move route, or message window showing. Transient
+          # moving? is excluded (already exposed as player.moving).
+          interp = $game_system.map_interpreter.running? ? true : false
+          forcing = pl.instance_variable_get(:@move_route_forcing) ? true : false
+          msgw = $game_temp && $game_temp.message_window_showing ? true : false
+          s['player']['can_move'] = !(interp || forcing || msgw)
+        rescue
+          s['player']['can_move'] = nil
+        end
         gp = $game_party
         begin
           s['gold'] = gp.gold
@@ -166,6 +178,55 @@ module TASDump
             begin; h['sp'] = a.sp; rescue; end
             s['actors'] << h
           end
+        rescue
+        end
+        begin
+          evs = []
+          $game_map.events.each_value do |ev|
+            h = {}
+            begin; h['id'] = ev.id; rescue; end
+            begin
+              h['name'] = ev.instance_variable_get(:@event).name
+            rescue
+            end
+            begin; h['x'] = ev.x; rescue; end
+            begin; h['y'] = ev.y; rescue; end
+            begin; h['d'] = ev.direction; rescue; end
+            begin; h['moving'] = ev.moving? ? true : false; rescue; end
+            begin; h['opacity'] = ev.opacity; rescue; end
+            begin; h['through'] = ev.through ? true : false; rescue; end
+            begin; h['erased'] = ev.instance_variable_get(:@erased) ? true : false; rescue; end
+            begin; h['run'] = ev.starting ? true : false; rescue; end
+            begin; h['attack'] = ev.collision_attack ? true : false; rescue; end
+            begin
+              b = ev.battler
+              if b != nil
+                hb = {}
+                begin; hb['enemy_id'] = ev.enemy_id; rescue; end
+                begin; hb['hp'] = b.hp; rescue; end
+                begin; hb['dead'] = b.dead? ? true : false; rescue; end
+                h['battler'] = hb
+              end
+            rescue
+            end
+            begin
+              pg = ev.instance_variable_get(:@page)
+              if pg != nil
+                h['trigger'] = pg.trigger
+                h['move_type'] = pg.move_type
+                h['move_freq'] = pg.move_frequency
+                begin; h['graphic'] = pg.graphic.character_name; rescue; end
+              end
+            rescue
+            end
+            evs << h
+          end
+          s['events'] = evs
+        rescue
+        end
+        begin
+          s['timer'] = $game_system.timer_working ?
+            ($game_system.timer / Graphics.frame_rate.to_f) : nil
         rescue
         end
       end

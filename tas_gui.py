@@ -105,6 +105,8 @@ class App:
         self.lbl_dlg.pack(anchor="w")
         self.lbl_cmd = tk.Label(top, text="", font=("Consolas", 9))
         self.lbl_cmd.pack(anchor="w")
+        self.lbl_oni = tk.Label(top, text="oni: -", font=("Consolas", 9, "bold"))
+        self.lbl_oni.pack(anchor="w")
         self.lbl_actors = tk.Label(top, text="actors: -", font=("Consolas", 9))
         self.lbl_actors.pack(anchor="w")
 
@@ -296,6 +298,42 @@ class App:
         return f"dlg: {state}{txt}{tail}{evs}"
 
     # ---- rendering ----
+    def _oni_text(self, s):
+        """One-line Ao Oni status: nearest candidate's pos/dir/dist,
+        active flags, and the encounter clock (var15/42/11)."""
+        cands = self.tas.oni_events(s)
+        if not cands:
+            oni_txt = "oni: -"
+        else:
+            o = min(cands, key=lambda e: e.get("dist") or 1 << 30)
+            b = o.get("battler") or {}
+            flags = []
+            if o.get("graphic"):
+                flags.append(f"gfx={o['graphic']}")
+            if o.get("attack"):
+                flags.append("atk")
+            if o.get("run"):
+                flags.append("run")
+            if o.get("erased"):
+                flags.append("erased")
+            if b:
+                flags.append(f"btlr eid={b.get('enemy_id')} "
+                             f"hp={b.get('hp')}{'/dead' if b.get('dead') else ''}")
+            oni_txt = (f"oni: id={o.get('id')} ({o.get('x')},{o.get('y')}) "
+                       f"d={o.get('d')} dist={o.get('dist', '-')} "
+                       f"mv={o.get('moving')} {' '.join(flags)}"
+                       f"{'  +' + str(len(cands) - 1) + ' more' if len(cands) > 1 else ''}")
+        vs = s.get("vars") or []
+
+        def v(i):
+            """Variable i from the raw state (None if out of range)."""
+            return vs[i] if i < len(vs) else None
+
+        sw = s.get("switches") or []
+        sw49 = bool(sw[49]) if len(sw) > 49 else False
+        clk = f"elapsed={v(15)} thr={v(42)} last={v(11)}"
+        return f"{oni_txt}   clk: {clk}   {_t('青出現')}={int(sw49)}"
+
     def _fps(self, s):
         """Game-reported fps; fall back to frame-counter deltas."""
         f = s.get("fps")
@@ -327,9 +365,13 @@ class App:
             self.lbl_pos.config(
                 text=(f"pos: x={p.get('x')} y={p.get('y')} "
                       f"rx={p.get('rx')} ry={p.get('ry')} "
-                      f"dir={p.get('d')} moving={p.get('moving')}"))
+                      f"dir={p.get('d')} moving={p.get('moving')} "
+                      f"can_move={p.get('can_move')}"))
+            tmr = s.get("timer")
+            tmr_txt = f"{tmr:.0f}s" if isinstance(tmr, (int, float)) else "-"
             self.lbl_misc.config(
-                text=(f"gold={s.get('gold')} steps={s.get('steps')}"))
+                text=(f"gold={s.get('gold')} steps={s.get('steps')} "
+                      f"timer={tmr_txt}"))
         else:
             self.lbl_map.config(text="map: (no game map)")
             self.lbl_pos.config(text="pos: -")
@@ -354,6 +396,8 @@ class App:
             self.lbl_cmd.config(text="menu: " + " | ".join(parts))
         else:
             self.lbl_cmd.config(text="")
+
+        self.lbl_oni.config(text=self._oni_text(s))
 
         actors = s.get("actors") or []
         if actors:
