@@ -157,6 +157,13 @@
       `'@'` links so rxdata parsing unaffected.
 - [x] **GUI translation pass**: last hardcoded Japanese label
       (`青出現=`) now goes through `_t()` → "Ao appears=".
+- [x] **Oni var/switch accessors** in taslib: `_ONI_VARS`/`_ONI_SWITCHES`
+      role→id maps (pattern/id/rand/lib_fix/last_encounter/elapsed/
+      annex_pos/id2/threshold/rand2; disabled/appears/rat/appears2/
+      appears3/reappear/ruins2f) + `oni_var()`, `oni_vars()`,
+      `oni_switch()`, `oni_switches()`, `oni_present()` (sw49),
+      `oni_reappearing()` (sw157|158). `oni_clock()` now reads via
+      `oni_var()`.
 
 ## Todo / next
 

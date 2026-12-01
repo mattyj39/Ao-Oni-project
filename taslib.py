@@ -277,13 +277,23 @@ class TAS:
     # ---------- Ao Oni ----------
     # The oni is a map-event marker (names '青'/'青鬼'/'ao', graphic
     # 'ao*') moved by parallel events via move routes + teleports.
-    # Relevant switches: 48 青出現しない, 49 青出現, 89 青鬼ねずみ,
+    # Switches: 48 青出現しない, 49 青出現, 89 青鬼ねずみ,
     # 121 青２出現, 153 青３出現, 157/158 再び出現, 160 廃墟2階出現.
-    # Relevant vars: 1 青鬼パターン, 5 青ＩＤ, 6 乱数, 7 図書室補正
+    # Vars: 1 青鬼パターン, 5 青ＩＤ, 6 乱数, 7 図書室補正
     # (reused as oni state on some maps), 11 最終遭遇時刻,
     # 15 時間 (sec since last encounter), 27 別館廊下青鬼位置,
     # 33 青２ＩＤ, 42 時間180 (re-appearance threshold), 43 乱数2.
     _ONI_NAMES = ("青鬼", "青", "ao")
+    _ONI_VARS = {
+        "pattern": 1, "id": 5, "rand": 6, "lib_fix": 7,
+        "last_encounter": 11, "elapsed": 15, "annex_pos": 27,
+        "id2": 33, "threshold": 42, "rand2": 43,
+    }
+    _ONI_SWITCHES = {
+        "disabled": 48, "appears": 49, "rat": 89,
+        "appears2": 121, "appears3": 153,
+        "reappear": (157, 158), "ruins2f": 160,
+    }
 
     def oni_events(self, st=None):
         """Map events that look like the Ao Oni: name/graphic match,
@@ -331,8 +341,45 @@ class TAS:
         """Oni persistence clock: seconds since the last encounter
         (var15 時間 = playtime - var11), the re-appearance threshold
         (var42 時間180), and the last-encounter playtime (var11)."""
-        return {"elapsed": self.var(15), "threshold": self.var(42),
-                "last": self.var(11)}
+        return {"elapsed": self.oni_var("elapsed"),
+                "threshold": self.oni_var("threshold"),
+                "last": self.oni_var("last_encounter")}
+
+    def oni_var(self, key):
+        """Oni-related variable by role name (see _ONI_VARS):
+        pattern, id, rand, lib_fix, last_encounter, elapsed,
+        annex_pos, id2, threshold, rand2. None if unknown/out of range."""
+        i = self._ONI_VARS.get(key)
+        return self.var(i) if i is not None else None
+
+    def oni_vars(self):
+        """{role: value} for every oni-related variable."""
+        return {k: self.var(i) for k, i in self._ONI_VARS.items()}
+
+    def oni_switch(self, key):
+        """Oni-related switch by role name (see _ONI_SWITCHES):
+        disabled, appears, rat, appears2, appears3, reappear, ruins2f.
+        Roles mapping to several ids (reappear = 157|158) are OR-ed."""
+        ids = self._ONI_SWITCHES.get(key)
+        if ids is None:
+            return False
+        if isinstance(ids, int):
+            ids = (ids,)
+        return any(self.switch(i) for i in ids)
+
+    def oni_switches(self):
+        """{role: bool} for every oni-related switch."""
+        return {k: self.oni_switch(k) for k in self._ONI_SWITCHES}
+
+    def oni_present(self):
+        """True while switch 49 青出現 is on — the master 'oni is
+        spawned' flag (complemented by 48 青出現しない)."""
+        return self.oni_switch("appears")
+
+    def oni_reappearing(self):
+        """True while a 再び出現 switch (157 or 158) is on — the oni
+        re-spawns after a map change / timed absence."""
+        return self.oni_switch("reappear")
 
     # ---------- names ----------
     def var_name(self, i):
