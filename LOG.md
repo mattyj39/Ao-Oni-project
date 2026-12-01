@@ -163,7 +163,8 @@
       appears3/reappear/ruins2f) + `oni_var()`, `oni_vars()`,
       `oni_switch()`, `oni_switches()`, `oni_present()` (sw49),
       `oni_reappearing()` (sw157|158). `oni_clock()` now reads via
-      `oni_var()`.
+      `oni_var()`. `oni_pos()` returns `Pos(x, y)` namedtuple (module
+      level, also unpackable) or None — short path to oni tile pos.
 
 ## Todo / next
 

@@ -20,6 +20,7 @@ import json
 import os
 import subprocess
 import time
+from collections import namedtuple
 
 from tas import (get_state, shared_state, press_until, tap_key, key_down,
                  key_up, engine_key, GAME_DIR)
@@ -28,6 +29,8 @@ from marshal_load import load_file, BStr
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 GAME_EXE = os.path.join(GAME_DIR, "Game.exe")
+
+Pos = namedtuple("Pos", "x y")  # tile position with .x/.y access
 _NAMES = None
 
 
@@ -380,6 +383,14 @@ class TAS:
         """True while a 再び出現 switch (157 or 158) is on — the oni
         re-spawns after a map change / timed absence."""
         return self.oni_switch("reappear")
+
+    def oni_pos(self, st=None):
+        """Oni tile position as Pos(x, y), or None when there is no
+        oni candidate on the current map."""
+        o = self.oni(st)
+        if o is None or o.get("x") is None or o.get("y") is None:
+            return None
+        return Pos(o["x"], o["y"])
 
     # ---------- names ----------
     def var_name(self, i):
