@@ -636,11 +636,13 @@ class TAS:
         # settle first: after map transitions/events the player can
         # still be mid-step — capturing st0 now would offset the
         # target by the residual motion
+        t_settle = time.time()
         try:
             self.wait(lambda s: self.can_move() and not self.moving(),
                       timeout=2.0, what="settle", poll=0.05)
         except Exception:
             pass
+        settle_t = time.time() - t_settle
 
         st0 = self.state()
         x0, y0 = self._pos_of(st0)
@@ -649,7 +651,8 @@ class TAS:
             raise RuntimeError("walk: no player position in state")
         target = (x0 + dx * tiles, y0 + dy * tiles)
 
-        self._log(f"walk {direction} x{tiles}: ({x0},{y0}) -> {target}")
+        self._log(f"walk {direction} x{tiles}: ({x0},{y0}) -> {target}"
+                  + (f" [settle {settle_t:.2f}s]" if settle_t > 0.05 else ""))
         release = self._hold_dir(direction)
         stop_wd = threading.Event()
         wd = threading.Thread(
@@ -672,13 +675,17 @@ class TAS:
                     t_state = time.time()
                     self._last = st
                     if st.get("map_id") != map0 or st.get("scene") != scene0:
-                        self._log("walk: map/scene changed, aborting")
+                        self._log(f"walk: map/scene changed "
+                                  f"({map0}/{scene0} -> "
+                                  f"{st.get('map_id')}/{st.get('scene')}), "
+                                  f"aborting at {self._pos_of(st)}")
                         break
                     p = self._pos_of(st)
                     if p == target:
                         reached = True
                         break
                     if p != last:
+                        self._log(f"walk {direction}: {last} -> {p}")
                         # count progress along the walk axis only
                         if d in ("left", "right"):
                             moved += abs((p[0] or 0) - (last[0] or 0))
@@ -711,6 +718,7 @@ class TAS:
             st = shared_state()
             if st is not None and (st.get("map_id") != map0
                                    or st.get("scene") != scene0):
+                self._log("watchdog: map/scene changed, key released")
                 release()
                 return
             time.sleep(0.005)
