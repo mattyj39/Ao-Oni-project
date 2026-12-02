@@ -318,6 +318,8 @@ def vk_of(name: str) -> int:
 
 def focus_window(hwnd):
     """Best-effort foreground focus (works around foreground-lock)."""
+    if user32.GetForegroundWindow() == hwnd:
+        return True  # already focused — skip the 50ms settle sleep
     fore = user32.GetForegroundWindow()
     cur = kernel32.GetCurrentThreadId()
     ftid = user32.GetWindowThreadProcessId(fore, None)

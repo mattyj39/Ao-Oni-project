@@ -108,7 +108,7 @@ module TASDump
 
   def self.build_state
     s = {}
-    s['tl'] = 'TASv11'
+    s['tl'] = 'TASv12'
       s['frame'] = $tas_n
       s['in'] = $tas_in
       s['fps'] = $tas_fps
@@ -416,6 +416,33 @@ module Input
     end
   end
 end
+# ---- post-transfer input mask (TASv12) ----
+# Scene_Map#update runs transfer_player and the first
+# $game_player.update on the new map inside the SAME frame, reusing
+# the Input.update snapshot taken while the direction key was still
+# held — a phantom +1 step into the new room that no external key
+# release can prevent. Mask player-initiated move_* calls for a few
+# updates after each transfer; forced move routes are exempt.
+class Scene_Map
+  alias_method :tas_transfer_orig, :transfer_player
+  def transfer_player
+    $tas_mask_input = 3
+    tas_transfer_orig
+  end
+end
+module TASInputMask
+  def update
+    $tas_mask_input -= 1 if $tas_mask_input.to_i > 0
+    super
+  end
+  [:move_up, :move_down, :move_left, :move_right].each do |mm|
+    define_method(mm) do |*a|
+      return if $tas_mask_input.to_i > 0 && !@move_route_forcing
+      super(*a)
+    end
+  end
+end
+Game_Player.send(:prepend, TASInputMask)
 # ==== end TAS ====
 '''
 

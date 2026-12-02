@@ -25,7 +25,7 @@ from collections import namedtuple
 
 from tas import (get_state, shared_state, press_until, tap_key, key_down,
                  key_up, engine_key, GAME_DIR)
-from instrument import Game, focus_window
+from instrument import Game, focus_window, user32
 from marshal_load import load_file, BStr
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -608,7 +608,10 @@ class TAS:
         g = None
         try:
             g = Game()
-            focus_window(g.hwnd)
+            # focus_window sleeps 50ms — skip it when already foreground
+            # (it was adding a stall to every walk)
+            if user32.GetForegroundWindow() != g.hwnd:
+                focus_window(g.hwnd)
         except Exception:
             pass
         key_down(direction)
