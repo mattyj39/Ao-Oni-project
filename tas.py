@@ -199,6 +199,18 @@ _vdir4 = [0]
 _vdir8 = [0]
 
 
+def _vtas_ok():
+    """True when the running build understands the virtual-input cmd
+    block (TASv15+). Without this gate, writes to a TASv14- game are
+    silently ignored while suppressing OS-key fallbacks."""
+    st = shared_state()
+    tl = (st or {}).get("tl") or ""
+    try:
+        return int(str(tl).lstrip("TASv")) >= 15
+    except (TypeError, ValueError):
+        return False
+
+
 def _keynames():
     """TAS_KEYS label order — bit positions for the hold mask."""
     st = shared_state()
@@ -221,9 +233,11 @@ def _vmask(labels):
 
 
 def vwrite(hold_mask=None, dir4=None, dir8=None):
-    """Write the virtual-input command block into shared memory."""
+    """Write the virtual-input command block into shared memory.
+    Returns False when the channel or TASv15+ build is absent so
+    callers can fall back to OS key events."""
     addr = _shm_connect()
-    if not addr:
+    if not addr or not _vtas_ok():
         return False
     if hold_mask is None:
         hold_mask = _vmask(_vheld[0])
@@ -253,10 +267,13 @@ def vrelease(name):
 
 
 def vtap(name, hold=0.06):
-    """Virtual tap: hold ~`hold` seconds (a few frames at 40fps)."""
-    vpress(name)
-    time.sleep(hold)
-    vrelease(name)
+    """Virtual tap: hold ~`hold` seconds (a few frames at 40fps).
+    Falls back to an OS key tap when virtual input isn't live."""
+    if vpress(name):
+        time.sleep(hold)
+        vrelease(name)
+    else:
+        tap_key(name, hold_ms=int(hold * 1000))
     return True
 
 
