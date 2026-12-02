@@ -222,6 +222,19 @@
       exempt). Also `focus_window()` early-returns when already
       foreground — removes unconditional 50ms sleep per walk/press.
       Built+deployed `artifacts/Game_tas_v12.rgssad`.
+- [x] **Detection-latency investigation (TASv13)**: user reported
+      ~0.6-0.7s waits at map/dialog/oni checks. Added `+Nf` frame
+      delta to `wait()` logs → showed only 3-8 frames elapse during
+      ~0.65s map waits = game blocked inside synchronous map load,
+      not channel lag. TASv13 instruments `push_state` with `tickms`
+      → measured ≤3ms/frame (typically <1ms) vs 25ms frame budget
+      at the 40fps cap → per-frame dump exonerated. `Dir.glob` now
+      runs once/frame (Input.update's tick skips it). Stale
+      `tas_req`/`tas_state.marshal.*` debris (piles up when Python
+      polls while game is paused/closed) cleaned. Conclusion:
+      remaining latency is engine-side event processing; fps swings
+      19-40 observed are game hitches, not instrumentation.
+      Built+deployed `artifacts/Game_tas_v13.rgssad`.
 
 ## Todo / next
 
