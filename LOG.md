@@ -183,6 +183,13 @@
       Built+deployed `artifacts/Game_tas_v9.rgssad`.
       `num_input()` no-arg path now refreshes state (same stale-cache
       fix as `cmd_index()`) — GUI passes fresh `st` so unaffected.
+- [x] **All accessors self-refresh**: `_ensure()` now calls
+      `state()` on every invocation (shm ~0.03 ms, falls back to
+      last-known on channel failure) — pos/map/var/switch/dlg/events/
+      oni_*/num_input etc. are all live when polled in a loop.
+      `cmd_index()`/`num_input()` manual refresh removed (redundant).
+      Hot paths unaffected: walk/spam/tap_until use `_pos_of`/`_sw_of`/
+      `_var_of` on the passed state, not accessors.
 
 ## Todo / next
 

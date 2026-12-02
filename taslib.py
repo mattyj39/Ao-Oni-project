@@ -127,12 +127,14 @@ class TAS:
         return min(poll, 0.03) if getattr(self, "_shm_ok", False) else poll
 
     def _ensure(self):
-        """Return the last known state, fetching once if empty."""
-        if not self._last:
-            try:
-                self.state()
-            except Exception:
-                pass
+        """Return live state: fetch fresh every call (shared-memory
+        reads are ~free), falling back to the last known state when
+        the channel is down. All accessors built on this self-refresh,
+        so polling them in a loop sees current values."""
+        try:
+            self.state()
+        except Exception:
+            pass
         return self._last or {}
 
     @property
@@ -200,16 +202,9 @@ class TAS:
 
         Fields: value (whole number), index (digit cursor, 0 = leftmost),
         digits (width), var (target $game_variables id), seq (zero-
-        padded digit string). Requires the TASv9+ build.
-
-        Like cmd_index(), the no-arg path polls live state — the
-        digits change between calls, so the cached snapshot would
-        go stale."""
+        padded digit string). Requires the TASv9+ build. Self-refreshes
+        via _ensure() — safe to poll in a loop."""
         if st is None:
-            try:
-                self.state()
-            except Exception:
-                pass
             st = self._ensure()
         d = (st.get("dlg") or {})
         if not d.get("num"):
@@ -244,12 +239,8 @@ class TAS:
     def cmd_index(self):
         """Cursor index of the command window, or None.
 
-        Unlike the other accessors this polls live state — the cursor
-        moves between calls, so the cached snapshot would go stale."""
-        try:
-            self.state()
-        except Exception:
-            pass
+        Unlike snapshot readers this is meant to be polled — _ensure()
+        self-refreshes, so the cursor index is always current."""
         return self.cmd().get("i")
 
     def gold(self):
