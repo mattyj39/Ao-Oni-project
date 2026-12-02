@@ -211,6 +211,17 @@
       `state()`) or `can_move=False` — kills the per-walk ~0.2s stutter;
       `last` updates on target reach (verify false-positive fixed).
       Built+deployed `artifacts/Game_tas_v11.rgssad`.
+- [x] **Phantom post-transfer step root-caused (TASv12)**: still
+      happened on v11 — Scene_Map#update's inner loop runs
+      `transfer_player` + first `$game_player.update` on the new map
+      in the SAME frame, reusing the `Input.update` snapshot taken
+      while the key was held. Unwinnable externally → game-side fix:
+      `Scene_Map#transfer_player` aliased to set `$tas_mask_input=3`;
+      `Game_Player` prepended `TASInputMask` swallows
+      move_up/down/left/right while masked (`@move_route_forcing`
+      exempt). Also `focus_window()` early-returns when already
+      foreground — removes unconditional 50ms sleep per walk/press.
+      Built+deployed `artifacts/Game_tas_v12.rgssad`.
 
 ## Todo / next
 
