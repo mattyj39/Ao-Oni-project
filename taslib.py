@@ -629,6 +629,15 @@ class TAS:
             raise ValueError(f"walk: bad direction {direction!r}")
         dx, dy = self._DIRS[d]
 
+        # settle first: after map transitions/events the player can
+        # still be mid-step — capturing st0 now would offset the
+        # target by the residual motion
+        try:
+            self.wait(lambda s: self.can_move() and not self.moving(),
+                      timeout=2.0, what="settle", poll=0.05)
+        except Exception:
+            pass
+
         st0 = self.state()
         x0, y0 = self._pos_of(st0)
         map0, scene0 = st0.get("map_id"), st0.get("scene")
@@ -675,8 +684,19 @@ class TAS:
                 time.sleep(self._poll_delay(poll))
         finally:
             release()
+        # verify after release: an in-flight step can carry the player
+        # one tile past the target before key-up lands
+        end = last
+        try:
+            time.sleep(0.15)
+            st_end = self.state(timeout=1.0)
+            if st_end is not None and st_end.get("map_id") == map0 \
+                    and st_end.get("scene") == scene0:
+                end = self._pos_of(st_end)
+        except Exception:
+            pass
         self._log(f"walk {direction}: moved {moved+1}, "
-                  f"{'reached' if reached else 'stopped at ' + str(last)}")
+                  f"{'reached' if reached and end == target else 'stopped at ' + str(end)}")
         return moved
 
     def bump(self, direction, timeout=15.0, bump_timeout=0.9, poll=0.05):
