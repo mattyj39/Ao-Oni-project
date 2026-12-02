@@ -635,13 +635,28 @@ class TAS:
 
         # settle first: after map transitions/events the player can
         # still be mid-step — capturing st0 now would offset the
-        # target by the residual motion
+        # target by the residual motion. Logs state transitions while
+        # waiting (diagnostic for post-transfer drift).
         t_settle = time.time()
-        try:
-            self.wait(lambda s: self.can_move() and not self.moving(),
-                      timeout=2.0, what="settle", poll=0.05)
-        except Exception:
-            pass
+        last_sig = None
+        while time.time() - t_settle < 2.0:
+            try:
+                st = self.state(timeout=1.0)
+            except Exception:
+                st = None
+            if st is not None:
+                pl = st.get("player") or {}
+                sig = (self._pos_of(st), pl.get("can_move"),
+                       pl.get("moving"), pl.get("rx"), pl.get("ry"),
+                       pl.get("d"))
+                if sig != last_sig:
+                    self._log(f"settle: pos={sig[0]} can_move={sig[1]} "
+                              f"moving={sig[2]} rx={sig[3]} ry={sig[4]} "
+                              f"d={sig[5]}")
+                    last_sig = sig
+                if sig[1] is not False and not sig[2]:
+                    break
+            time.sleep(0.05)
         settle_t = time.time() - t_settle
 
         st0 = self.state()
