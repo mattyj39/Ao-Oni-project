@@ -975,7 +975,12 @@ class TAS:
             self._focus()
             vtap(key)
             n += 1
-            time.sleep(interval)
+            # Virtual trigger? edges need the key UP for >=1 input_tick
+            # (~25ms @40fps) or vprev never resets and consecutive taps
+            # collapse into one held key — trigger? fires only on the
+            # taps that happen to straddle a frame boundary. Enforce a
+            # minimum release gap regardless of `interval`.
+            time.sleep(max(interval, 0.04))
         self._log(f"spam {key} ({what}): "
                   f"{'max_taps' if max_taps and n >= max_taps else 'TIMEOUT'} "
                   f"after {n} taps ({time.time()-t0:.1f}s)")

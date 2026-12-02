@@ -192,9 +192,8 @@ def seg_library(tas: TAS):
     tas.walk(direction="left", tiles=10)
     tas.walk(direction="up", tiles=5)
     tas.turn("left")
-    # object pages arm only while switch 49 (oni-appears) is OFF —
-    # presses before that are no-ops. Soft-wait so a wrong guess
-    # can't deadlock the segment.
+    # object pages arm only while switch 49 (oni-appears) is OFF.
+    # Soft-wait so a wrong guess can't deadlock the segment.
     try:
         tas.wait(lambda s: not tas.switch(49), timeout=20,
                  what="switch49 clear")
