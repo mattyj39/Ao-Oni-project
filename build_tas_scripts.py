@@ -95,6 +95,7 @@ module TASDump
   def self.push_state
     a = $tas_shm_addr
     return if a.nil? || a == 0 || $tas_shm_mcpi.nil?
+    t0 = Time.now
     data = Marshal.dump(build_state)
     ln = data.size
     return if ln > SHM_MAXPAY
@@ -104,12 +105,14 @@ module TASDump
     mc.call(a + 16, data, ln)
     mc.call(a, [SHM_MAGIC, seq + 2, ln, 0].pack('V4'), 16)
     $tas_shm_seq = seq + 2
+    $tas_tick_ms = (Time.now - t0) * 1000
   end
 
   def self.build_state
     s = {}
-    s['tl'] = 'TASv12'
+    s['tl'] = 'TASv13'
       s['frame'] = $tas_n
+      s['tickms'] = $tas_tick_ms || 0
       s['in'] = $tas_in
       s['fps'] = $tas_fps
       s['trig'] = $tas_trig
@@ -337,7 +340,7 @@ module TASDump
     s
   end
 
-  def self.tick
+  def self.tick(do_req = true)
     if $tas_frame_dirty
       $tas_frame_dirty = false
       begin
@@ -351,7 +354,7 @@ module TASDump
       end
     end
     begin
-      reqs = Dir.glob(REQ + '/*')
+      reqs = do_req ? Dir.glob(REQ + '/*') : []
     rescue
       reqs = []
     end
@@ -412,7 +415,7 @@ module Input
     def update
       tas_input_orig
       TASDump.input_tick
-      TASDump.tick
+      TASDump.tick(false)
     end
   end
 end
