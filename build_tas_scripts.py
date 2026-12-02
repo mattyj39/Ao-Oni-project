@@ -430,19 +430,27 @@ class Scene_Map
     tas_transfer_orig
   end
 end
-module TASInputMask
-  def update
-    $tas_mask_input -= 1 if $tas_mask_input.to_i > 0
-    super
-  end
+# Ruby 1.8 (RMXP) has no Module#prepend — use alias_method chains.
+# move_* live on Game_Character; guard with is_a?(Game_Player) so NPCs
+# are unaffected by the mask.
+class Game_Character
   [:move_up, :move_down, :move_left, :move_right].each do |mm|
-    define_method(mm) do |*a|
-      return if $tas_mask_input.to_i > 0 && !@move_route_forcing
-      super(*a)
+    orig = "tas_mask_#{mm}"
+    alias_method(orig, mm)
+    define_method(mm) do |*args|
+      masked = is_a?(Game_Player) && $tas_mask_input.to_i > 0 &&
+               !@move_route_forcing
+      send(orig, *args) unless masked
     end
   end
 end
-Game_Player.send(:prepend, TASInputMask)
+class Game_Player
+  alias_method :tas_gp_update_orig, :update
+  def update
+    $tas_mask_input -= 1 if $tas_mask_input.to_i > 0
+    tas_gp_update_orig
+  end
+end
 # ==== end TAS ====
 '''
 
