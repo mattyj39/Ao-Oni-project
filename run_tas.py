@@ -17,6 +17,7 @@ Usage:
   python run_tas.py --from library_key   # run library_key..bathroom
   python run_tas.py --only plate         # just one segment
   python run_tas.py --only plate --boot none   # game already in-game
+  python run_tas.py --boot load --slot 2       # load File2 specifically
 """
 
 import os
@@ -83,9 +84,24 @@ def new_game(tas: TAS):
     _done(tas, "new_game")
 
 
-def load_game(tas: TAS):
-    """Scene_Title -> load -> in-game. Loads the highlighted save —
-    make sure the bookmark you want is the selected slot."""
+def _select_save_slot(tas: TAS, target: int):
+    """Move the Scene_File cursor to slot `target` (0-3) using
+    save_file() feedback — shortest up/down path, verified per step."""
+    for _ in range(8):
+        fv = tas.save_file()
+        cur = fv.get("index")
+        if cur is None or cur == target:
+            return
+        diff = (target - cur) % 4
+        tas.tap("down" if diff <= 2 else "up")
+        sleep(0.15)
+    print(f">>> WARN: could not reach save slot {target + 1}", flush=True)
+
+
+def load_game(tas: TAS, slot: int = None):
+    """Scene_Title -> load -> in-game. `slot` is 1-4 (File1-4); the
+    cursor is navigated there before confirming. None = whatever the
+    scene pre-selects (newest save)."""
     # 1. boot -> title
     tas.wait_scene("Scene_Title", timeout=120)
     print(">>> at title")
@@ -101,6 +117,10 @@ def load_game(tas: TAS):
     tas.tap("c")
     print(">>> title confirm")
     tas.wait_scene("Scene_Load", timeout=60)
+    if slot is not None:
+        _select_save_slot(tas, slot - 1)
+        print(f">>> save slot {slot} selected: {tas.save_file()}",
+              flush=True)
     tas.tap("c")
     tas.wait(lambda _: tas.can_move(), timeout=180, what="Loading")
     _done(tas, "load_game")
@@ -283,10 +303,11 @@ SEGMENTS = [
 
 
 def _parse(argv):
-    """Parse CLI args -> (boot, segment names to run)."""
+    """Parse CLI args -> (boot, segment names, save slot or None)."""
     boot = "new"
     only = None
     start = None
+    slot = None
     i = 0
     while i < len(argv):
         a = argv[i]
@@ -303,7 +324,12 @@ def _parse(argv):
         elif a == "--from" and i + 1 < len(argv):
             start = argv[i + 1]
             i += 1
+        elif a == "--slot" and i + 1 < len(argv):
+            slot = int(argv[i + 1])
+            i += 1
         i += 1
+    if slot is not None and not 1 <= slot <= 4:
+        raise SystemExit("--slot must be 1-4")
     names = [n for n, _, _ in SEGMENTS]
     if only:
         sel = [only] if only in names else (_ for _ in ()).throw(
@@ -314,18 +340,18 @@ def _parse(argv):
         sel = names[names.index(start):]
     else:
         sel = names
-    return boot, sel
+    return boot, sel, slot
 
 
 def main(argv=None):
-    boot, sel = _parse(sys.argv[1:] if argv is None else argv)
+    boot, sel, slot = _parse(sys.argv[1:] if argv is None else argv)
     ensure_game()
     tas = TAS()
 
     if boot == "new":
         new_game(tas)
     elif boot == "load":
-        load_game(tas)
+        load_game(tas, slot)
     elif boot != "none":
         raise SystemExit(f"unknown boot '{boot}' (new|load|none)")
 

@@ -196,6 +196,9 @@
       mtime}]}` from the Window_SaveFile ivars. taslib `save_file()`;
       GUI input line appends `file=N/4 [h:mm per slot]`.
       Built+deployed `artifacts/Game_tas_v10.rgssad`.
+      `run_tas.py --slot N` (1-4): `_select_save_slot()` navigates the
+      Scene_File cursor via `save_file()` feedback (shortest up/down
+      path, verified per step) before confirming the load.
 
 ## Todo / next
 
