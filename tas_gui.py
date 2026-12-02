@@ -265,8 +265,7 @@ class App:
             pass
         self.root.after(50, self.drain)
 
-    @staticmethod
-    def _dlg_text(s):
+    def _dlg_text(self, s):
         """One-line summary of the dialog/message-window state."""
         d = s.get("dlg") or {}
         ev = s.get("event")
@@ -279,7 +278,7 @@ class App:
             state = "WAIT(v)"
         elif d.get("num"):
             ni = self.tas.num_input(s)
-            if ni:
+            if ni and ni.get("value") is not None:
                 cur = ni.get("index")
                 marks = "".join(
                     ("[" + c + "]") if i == cur else c
