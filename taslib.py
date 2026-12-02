@@ -836,6 +836,37 @@ class TAS:
         self._log(f"bump {direction}: moved {moved} then blocked")
         return moved
 
+    # RMXP facing ints: 2=down 4=left 6=right 8=up
+    _FACE_D = {"down": 2, "left": 4, "right": 6, "up": 8}
+
+    def turn(self, direction, timeout=2.0, poll=0.08):
+        """Tap `direction` until the player faces that way.
+
+        RMXP has no turn-in-place: each tap either rotates the player
+        (when the way is blocked) or steps one tile (when clear), so
+        this can displace the player by up to one tile — check pos()
+        afterwards if that matters. Returns True once player.d
+        matches, False on timeout.
+        """
+        dname = str(direction).lower()
+        want = self._FACE_D.get(dname)
+        if want is None:
+            raise ValueError(f"turn: bad direction {direction!r}")
+        if self.direction() == want:
+            self._log(f"turn {dname}: already facing")
+            return True
+        deadline = time.time() + timeout
+        while time.time() < deadline:
+            self.tap(dname)
+            t0 = time.time()
+            while time.time() - t0 < 0.4:
+                if self.direction() == want:
+                    self._log(f"turn {dname}: ok")
+                    return True
+                time.sleep(poll)
+        self._log(f"turn {dname}: timeout")
+        return False
+
     def hold(self, key, seconds):
         """Hold a key for a fixed duration (e.g. q to fast-skip)."""
         self._log(f"hold {key} {seconds}s")

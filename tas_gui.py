@@ -371,7 +371,7 @@ class App:
         scene = s.get("scene", "?") if hasattr(s, "get") else "?"
         self.lbl_scene.config(
             text=f"scene: {scene}   frame: {s.get('frame', '-')}"
-                 f"   fps: {self._fps(s)}")
+                 f"   fps: {self._fps(s)}   tas: {s.get('tl', '-')}")
 
         if "map_id" in s:
             self.lbl_map.config(
