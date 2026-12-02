@@ -733,6 +733,15 @@ class TAS:
                                   f"{st.get('map_id')}/{st.get('scene')}), "
                                   f"aborting at {self._pos_of(st)}")
                         break
+                    pl = st.get("player") or {}
+                    if pl.get("can_move") is False:
+                        # event/dialog/cutscene took control — further
+                        # walking is impossible; don't sit out the
+                        # bump timeout while the caller's wait sees
+                        # the dialog open anyway.
+                        self._log("walk: movement locked, aborting at "
+                                  f"{self._pos_of(st)}")
+                        break
                     p = self._pos_of(st)
                     if p == target:
                         last = p
@@ -908,6 +917,7 @@ class TAS:
         t0 = time.time()
         n = 0
         fails = 0
+        gated_since = None
         while time.time() - t0 < timeout:
             if max_taps is not None and n >= max_taps:
                 break
@@ -934,6 +944,26 @@ class TAS:
             if st is not None and (st.get("player") or {}).get("moving"):
                 time.sleep(0.02)
                 continue
+            # same for a busy interpreter: presses during event scripts
+            # (approach cutscenes, object movement) are eaten. Still tap
+            # when a window is actually waiting for input (wait/choice/
+            # number), and heartbeat every ~0.5s of continuous gating in
+            # case a wait state isn't reflected in the dlg flags.
+            if st is not None and st.get("event"):
+                d = st.get("dlg") or {}
+                if not (d.get("wait") or d.get("choice") or d.get("num")):
+                    now = time.time()
+                    if gated_since is None:
+                        gated_since = now
+                    elif now - gated_since < 0.5:
+                        time.sleep(0.02)
+                        continue
+                    else:
+                        gated_since = now  # heartbeat tap; restart window
+                else:
+                    gated_since = None
+            else:
+                gated_since = None
             if st is not None and diag_every and n and n % diag_every == 0:
                 p = st.get("player") or {}
                 d = st.get("dlg") or {}
