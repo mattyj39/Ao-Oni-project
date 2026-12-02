@@ -199,6 +199,18 @@
       `run_tas.py --slot N` (1-4): `_select_save_slot()` navigates the
       Scene_File cursor via `save_file()` feedback (shortest up/down
       path, verified per step) before confirming the load.
+- [x] **walk() transfer-drift fix (TASv11)**: settle trace showed the
+      +1 tile after door transfers is a fresh input step — the injected
+      key-up sits in the input queue across the map-load CPU spike and
+      the new map samples stale 'pressed' on its first movable frame
+      (commits the moment `can_move` unlocks). Fixes: state dumps
+      `transferring` ($game_temp.player_transferring, set by
+      command_201 pre-swap); `_map_watchdog` releases on it ~10+ frames
+      early + re-sends key_up for 300ms; settle now scoped to recent
+      map changes (<90 frames, tracked via `_map_change_frame` in
+      `state()`) or `can_move=False` — kills the per-walk ~0.2s stutter;
+      `last` updates on target reach (verify false-positive fixed).
+      Built+deployed `artifacts/Game_tas_v11.rgssad`.
 
 ## Todo / next
 
