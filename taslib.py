@@ -19,6 +19,7 @@ Example:
 import json
 import os
 import subprocess
+import threading
 import time
 from collections import namedtuple
 
@@ -599,14 +600,17 @@ class TAS:
             pass
         key_down(direction)
         released = [False]
+        rel_lock = threading.Lock()
 
         def release():
             """Release the held key and close the Game handle (once)."""
-            if not released[0]:
+            with rel_lock:
+                if released[0]:
+                    return
                 released[0] = True
-                key_up(direction)
-                if g is not None:
-                    g.close()
+            key_up(direction)
+            if g is not None:
+                g.close()
         return release
 
     _DIRS = {"up": (0, -1), "down": (0, 1),
@@ -647,6 +651,11 @@ class TAS:
 
         self._log(f"walk {direction} x{tiles}: ({x0},{y0}) -> {target}")
         release = self._hold_dir(direction)
+        stop_wd = threading.Event()
+        wd = threading.Thread(
+            target=self._map_watchdog,
+            args=(map0, scene0, release, stop_wd), daemon=True)
+        wd.start()
         last = (x0, y0)
         moved = 0
         t_last = time.time()
@@ -683,21 +692,49 @@ class TAS:
                     break  # state channel stalled; don't walk blind
                 time.sleep(self._poll_delay(poll))
         finally:
+            stop_wd.set()
             release()
-        # verify after release: an in-flight step can carry the player
-        # one tile past the target before key-up lands
-        end = last
-        try:
-            time.sleep(0.15)
-            st_end = self.state(timeout=1.0)
-            if st_end is not None and st_end.get("map_id") == map0 \
-                    and st_end.get("scene") == scene0:
-                end = self._pos_of(st_end)
-        except Exception:
-            pass
         self._log(f"walk {direction}: moved {moved+1}, "
-                  f"{'reached' if reached and end == target else 'stopped at ' + str(end)}")
+                  f"{'reached' if reached else 'stopped at ' + str(last)}")
+        self._verify_walk_end(direction, map0, scene0, last)
         return moved
+
+    def _map_watchdog(self, map0, scene0, release, stop):
+        """Release a held direction the instant map/scene changes.
+
+        The main walk loop polls at ~30ms; a map transfer can complete
+        and the new map start sampling input while the key is still
+        down, costing an extra step in the next room. shared_state()
+        reads are ~free, so poll at 5ms and release near-frame-fast.
+        No-op on the file protocol (shared_state returns None)."""
+        while not stop.is_set():
+            st = shared_state()
+            if st is not None and (st.get("map_id") != map0
+                                   or st.get("scene") != scene0):
+                release()
+                return
+            time.sleep(0.005)
+
+    def _verify_walk_end(self, direction, map0, scene0, last):
+        """Background check ~0.15s after release: an in-flight step can
+        carry the player past the target before key-up lands. Runs in
+        a thread so the failsafe doesn't stall the next walk; logs
+        only when the settled position differs from what the loop saw.
+        """
+        def check():
+            try:
+                time.sleep(0.15)
+                st_end = self.state(timeout=1.0)
+                if st_end is None or st_end.get("map_id") != map0 \
+                        or st_end.get("scene") != scene0:
+                    return
+                end = self._pos_of(st_end)
+                if end != last:
+                    self._log(f"walk {direction}: settled at {end} "
+                              f"(loop saw {last})")
+            except Exception:
+                pass
+        threading.Thread(target=check, daemon=True).start()
 
     def bump(self, direction, timeout=15.0, bump_timeout=0.9, poll=0.05):
         """Hold `direction` until the player is blocked — i.e. walk into
