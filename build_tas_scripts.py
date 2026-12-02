@@ -30,6 +30,11 @@ $tas_frame_dirty = false
 $tas_shm_addr = nil
 $tas_shm_seq = 0
 $tas_shm_mcpi = nil
+$tas_vk = nil
+$tas_vt = nil
+$tas_vprev = 0
+$tas_vdir4 = 0
+$tas_vdir8 = 0
 TAS_KEYS = []
 begin
   Input.constants.each do |c|
@@ -75,6 +80,35 @@ module TASDump
       end
     end
     $tas_down = dn
+    cmd_read
+  end
+  CMD_OFF = 4 * 1024 * 1024
+  CMD_MAGIC = 0x4D434154
+  def self.cmd_read
+    a = $tas_shm_addr
+    return if a.nil? || a == 0 || $tas_shm_mcpi.nil?
+    begin
+      buf = "\0" * 24
+      $tas_shm_mcpi.call(buf, a + CMD_OFF, 24)
+      magic, _seq, lo, hi, d4, d8 = buf.unpack('V6')
+      return unless magic == CMD_MAGIC
+      hold = lo + hi * 4294967296
+      edge = hold & ~$tas_vprev
+      $tas_vprev = hold
+      keys = {}
+      trigs = {}
+      TAS_KEYS.each_with_index do |(label, kc), i|
+        next if i >= 64
+        bit = 1 << i
+        keys[kc] = true if hold & bit != 0
+        trigs[kc] = true if edge & bit != 0
+      end
+      $tas_vk = keys
+      $tas_vt = trigs
+      $tas_vdir4 = d4 if d4 >= 0 && d4 <= 8
+      $tas_vdir8 = d8 if d8 >= 0 && d8 <= 9
+    rescue
+    end
   end
   def self.shm_setup
     k32 = Win32API.new('kernel32', 'CreateFileMappingA', 'IIIIIP', 'I')
@@ -107,7 +141,7 @@ module TASDump
 
   def self.build_state
     s = {}
-    s['tl'] = 'TASv14'
+    s['tl'] = 'TASv15'
       s['frame'] = $tas_n
       s['tickms'] = $tas_tick_ms || 0
       s['in'] = $tas_in
@@ -377,6 +411,22 @@ module Input
     def update
       tas_input_orig
       TASDump.input_tick
+    end
+    alias_method :tas_in_press_o, :press?
+    def press?(kc)
+      tas_in_press_o(kc) || ($tas_vk && $tas_vk[kc] ? true : false)
+    end
+    alias_method :tas_in_trig_o, :trigger?
+    def trigger?(kc)
+      tas_in_trig_o(kc) || ($tas_vt && $tas_vt[kc] ? true : false)
+    end
+    alias_method :tas_in_dir4_o, :dir4
+    def dir4
+      ($tas_vdir4 && $tas_vdir4 != 0) ? $tas_vdir4 : tas_in_dir4_o
+    end
+    alias_method :tas_in_dir8_o, :dir8
+    def dir8
+      ($tas_vdir8 && $tas_vdir8 != 0) ? $tas_vdir8 : tas_in_dir8_o
     end
   end
 end

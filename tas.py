@@ -183,6 +183,103 @@ def wait_state(timeout=2.0):
     return None
 
 
+# ---------- virtual input (Python -> game, TASv15+) ----------
+# The game reads a 24-byte command block at shm offset 4MiB once per
+# Input.update and ORs it into Input.press?/trigger?/dir4/dir8 — input
+# injected directly, no OS key events, immune to focus/timing races.
+# Layout: <IIIIII> = magic, seq, hold_lo, hold_hi, dir4, dir8
+# hold is a u64 bitmask over the 'keynames' order in the state dump.
+CMD_OFF = 4 * 1024 * 1024
+_CMD_MAGIC = 0x4D434154
+_CMD = struct.Struct("<IIIIII")
+_vseq = [0]
+_vkeynames = [None]
+_vheld = [set()]   # engine labels currently held
+_vdir4 = [0]
+_vdir8 = [0]
+
+
+def _keynames():
+    """TAS_KEYS label order — bit positions for the hold mask."""
+    st = shared_state()
+    kn = (st or {}).get("keynames")
+    if kn:
+        _vkeynames[0] = list(kn)
+    return _vkeynames[0] or []
+
+
+def _vmask(labels):
+    """u64 hold-mask for a set of engine key labels."""
+    kn = _keynames()
+    m = 0
+    for lbl in labels:
+        try:
+            m |= 1 << kn.index(lbl)
+        except ValueError:
+            pass
+    return m
+
+
+def vwrite(hold_mask=None, dir4=None, dir8=None):
+    """Write the virtual-input command block into shared memory."""
+    addr = _shm_connect()
+    if not addr:
+        return False
+    if hold_mask is None:
+        hold_mask = _vmask(_vheld[0])
+    d4 = _vdir4[0] if dir4 is None else dir4
+    d8 = _vdir8[0] if dir8 is None else dir8
+    _vseq[0] += 1
+    buf = _CMD.pack(_CMD_MAGIC, _vseq[0],
+                    hold_mask & 0xFFFFFFFF, (hold_mask >> 32) & 0xFFFFFFFF,
+                    d4, d8)
+    try:
+        ctypes.memmove(addr + CMD_OFF, buf, 24)
+        return True
+    except Exception:
+        return False
+
+
+def vpress(name):
+    """Virtually hold an engine key (label) until vrelease."""
+    _vheld[0].add(engine_key(name))
+    return vwrite()
+
+
+def vrelease(name):
+    """Release a virtually-held key."""
+    _vheld[0].discard(engine_key(name))
+    return vwrite()
+
+
+def vtap(name, hold=0.06):
+    """Virtual tap: hold ~`hold` seconds (a few frames at 40fps)."""
+    vpress(name)
+    time.sleep(hold)
+    vrelease(name)
+    return True
+
+
+def vdir4(d):
+    """Set virtual dir4 (0/2/4/6/8 = none/down/left/right/up)."""
+    _vdir4[0] = int(d)
+    return vwrite()
+
+
+def vdir8(d):
+    """Set virtual dir8 (0-9 numpad layout)."""
+    _vdir8[0] = int(d)
+    return vwrite()
+
+
+def vclear():
+    """Release everything virtual (keys + directions)."""
+    _vheld[0].clear()
+    _vdir4[0] = 0
+    _vdir8[0] = 0
+    return vwrite()
+
+
 def get_game():
     """Return a Game handle for the running Game.exe (raises if absent)."""
     return Game()

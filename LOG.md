@@ -249,6 +249,19 @@
       before the game's shm_setup meant shm never engaged all
       session; now retries until the section appears.
       Built+deployed `artifacts/Game_tas_v14.rgssad`.
+- [x] **Virtual input channel (TASv15)**: direct in-game input
+      injection, bypassing OS key events entirely. Game reads a
+      24-byte cmd block at shm offset 4MiB each `input_tick`
+      (magic/seq/hold_mask u64/dir4/dir8); mask bits index
+      TAS_KEYS order (= state `keynames`). `Input.press?/trigger?/
+      dir4/dir8` alias-wrapped to OR virtual state; trigger? gets
+      edge semantics via mask diff. Python: `vwrite/vpress/vrelease/
+      vtap/vdir4/vdir8/vclear` in tas.py; taslib migrated — `tap`,
+      `tap_until`, `spam`, `hold_until` use virtual keys, `walk`'s
+      `_hold_dir` uses virtual dir4 (OS key_down only as fallback
+      when shm is down). Deterministic frame-exact input, no
+      focus/timing races.
+      Built+deployed `artifacts/Game_tas_v15.rgssad`.
 
 ## Todo / next
 

@@ -24,7 +24,8 @@ import time
 from collections import namedtuple
 
 from tas import (shared_state, press_until, tap_key, key_down,
-                 key_up, engine_key, GAME_DIR)
+                 key_up, engine_key, GAME_DIR,
+                 vtap, vpress, vrelease, vdir4, vclear)
 from instrument import Game, focus_window, user32
 from marshal_load import load_file, BStr
 
@@ -537,10 +538,10 @@ class TAS:
 
     # ---------- actions ----------
     def tap(self, key):
-        """Single key tap (press + release) after focusing the game."""
+        """Single key tap (virtual press + release) after focusing."""
         self._log(f"tap {key}")
         self._focus()
-        tap_key(key)
+        vtap(key)
         time.sleep(0.05)
 
     def tap_until(self, key, pred, timeout=8.0, max_retries=3, poll=0.1):
@@ -563,7 +564,7 @@ class TAS:
             last = st0
             self._log(f"tap {key}#{attempt}")
             self._focus()
-            tap_key(key)
+            vtap(key)
             t0 = time.time()
             seen = None
             ok = False
@@ -615,23 +616,32 @@ class TAS:
                 focus_window(g.hwnd)
         except Exception:
             pass
-        key_down(direction)
+        # virtual dir4 when the channel is up, OS key as fallback
+        d4 = self._VDIR4.get(str(direction).lower())
+        use_v = d4 is not None and vdir4(d4)
+        if not use_v:
+            key_down(direction)
         released = [False]
         rel_lock = threading.Lock()
 
         def release():
-            """Release the held key and close the Game handle (once)."""
+            """Release the held direction and close the Game handle."""
             with rel_lock:
                 if released[0]:
                     return
                 released[0] = True
-            key_up(direction)
+            if use_v:
+                vdir4(0)
+            else:
+                key_up(direction)
             if g is not None:
                 g.close()
         return release
 
     _DIRS = {"up": (0, -1), "down": (0, 1),
              "left": (-1, 0), "right": (1, 0)}
+    # dir4 ints match RMXP facing values: 2=down 4=left 6=right 8=up
+    _VDIR4 = {"up": 8, "down": 2, "left": 4, "right": 6}
 
     def walk(self, direction, tiles=1, bump_timeout=0.9, poll=0.05):
         """Hold `direction` until the player reaches the tile
@@ -922,7 +932,7 @@ class TAS:
                     f"dlg={'open' if (d.get('open') or d.get('showing')) else '-'} "
                     f"ev={self.event_running()}")
             self._focus()
-            tap_key(key)
+            vtap(key)
             n += 1
             time.sleep(interval)
         self._log(f"spam {key} ({what}): "
@@ -945,11 +955,16 @@ class TAS:
         except Exception:
             pass
         self._log(f"hold {key} until {what}")
-        key_down(key)
+        use_v = vpress(key)
+        if not use_v:
+            key_down(key)
         try:
             return self.wait(pred, timeout=timeout, what=what, poll=poll)
         finally:
-            key_up(key)
+            if use_v:
+                vrelease(key)
+            else:
+                key_up(key)
             if g is not None:
                 g.close()
 
