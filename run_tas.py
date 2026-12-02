@@ -151,7 +151,7 @@ def seg_plate(tas: TAS):
     tas.wait_map(13)
     tas.walk(direction="up", tiles=2)
     tas.walk(direction="right", tiles=2)
-    tas.tap("up")
+    tas.walk(direction="up", tiles=1)
     _done(tas, "plate")
 
 
@@ -164,7 +164,7 @@ def seg_library_key(tas: TAS):
                     what="switch16 chair-right", max_taps=200):
         print(">>> WARN: chair-right interaction never triggered")
     tas.walk(direction="right", tiles=1)
-    tas.tap("up")
+    tas.turn("up")
     tas.tap("c")
     tas.wait_dialog_open()
     tas.skip_dialog()
@@ -177,7 +177,7 @@ def seg_library_key(tas: TAS):
     tas.walk(direction="right", tiles=3)
     tas.wait_map(10)
     tas.walk(direction="right", tiles=3)
-    tas.tap("up")
+    tas.walk(direction="up", tiles=1)
     tas.wait_dialog_open()
     tas.skip_dialog()
     tas.wait_map(1)
@@ -191,43 +191,54 @@ def seg_library(tas: TAS):
     tas.walk(direction="up", tiles=2)
     tas.walk(direction="left", tiles=10)
     tas.walk(direction="up", tiles=5)
-    tas.tap("left")
-    tas.spam("c", lambda _: tas.in_dialog())
+    tas.turn("left")
+    # object pages arm only while switch 49 (oni-appears) is OFF —
+    # presses before that are no-ops. Soft-wait so a wrong guess
+    # can't deadlock the segment.
+    try:
+        tas.wait(lambda s: not tas.switch(49), timeout=20,
+                 what="switch49 clear")
+    except TimeoutError:
+        pass
+    tas.spam("c", lambda _: tas.in_dialog(), diag_every=5,
+             what="map1 object")
     tas.skip_dialog()
     tas.wait(lambda s: tas.can_move(), timeout=60)
     tas.walk(direction="down", tiles=5)
     tas.walk(direction="right", tiles=10)
     tas.walk(direction="down", tiles=2)
-    tas.wait(lambda _: tas.oni_distance() == 2, timeout=60,
+    tas.wait(lambda _: tas.oni_distance() == 1, timeout=60,
              what="oni close")
     tas.walk(direction="down", tiles=1)
     tas.wait_map(10)
     tas.walk(direction="left", tiles=3)
-    tas.wait(lambda _: tas.oni_distance() == 2, timeout=60,
+    tas.wait(lambda _: tas.oni_distance() == 1, timeout=60,
              what="oni close")
     tas.walk(direction="left", tiles=1)
     tas.wait_map(4)
     tas.walk(direction="left", tiles=10)
-    tas.wait(lambda _: tas.oni_distance() == 3, timeout=60,
+    tas.wait(lambda _: tas.oni_distance() == 5, timeout=60,
              what="oni close")
     tas.walk(direction="left", tiles=1)
     tas.wait_map(9)
-    _done(tas, "library")
-
-
-def seg_bathroom(tas: TAS):
     """map 9 -> map 15 -> map 9: bathtub interaction."""
     _expect_map(tas, 9)
     tas.walk(direction="left", tiles=6)
     tas.tap("up")
     tas.wait_map(15)
     tas.walk(direction="left", tiles=4)
-    tas.spam("c", lambda _: tas.in_dialog(), timeout=60, what="bathtub")
+    try:
+        tas.wait(lambda s: not tas.switch(49), timeout=20,
+                 what="switch49 clear")
+    except TimeoutError:
+        pass
+    tas.spam("c", lambda _: tas.in_dialog(), timeout=60, what="bathtub",
+             diag_every=5)
     tas.skip_dialog()
     tas.walk(direction="right", tiles=4)
     tas.walk(direction="down", tiles=1)
     tas.wait_map(9)
-    _done(tas, "bathroom")
+    _done(tas, "library")
 
 
 def seg_doorknob(tas: TAS):
@@ -276,7 +287,7 @@ def seg_doorknob(tas: TAS):
     _done(tas, "doorknob")
 
 
-def seq_piano(tas: TAS, cheat: bool = False):
+def seg_piano(tas: TAS, cheat: bool = False):
     _expect_map(tas, 8)
     tas.walk(direction="right", tiles=8)
     tas.walk(direction="up", tiles=7)
@@ -296,9 +307,8 @@ SEGMENTS = [
     ("plate", seg_plate, "map 10 -> map 6 (plate + hall)"),
     ("library_key", seg_library_key, "map 6 -> map 1 (chair + transit)"),
     ("library", seg_library, "map 1 -> map 9 (door + oni dodge)"),
-    ("bathroom", seg_bathroom, "map 9 -> map 15 -> map 9 (bathtub)"),
     ("doorknob", seg_doorknob, "map 9 -> map 26 -> map 8 (doorknob)"),
-    ("piano", seq_piano, "map 8 -> map 13 (piano puzzle)")
+    ("piano", seg_piano, "map 8 -> map 13 (piano puzzle)")
 ]
 
 
