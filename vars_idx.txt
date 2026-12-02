@@ -1,0 +1,47 @@
+1 青鬼パターン -> Ao Oni pattern
+2 物置明かり -> Storage light
+3 トイレ補正 -> Toilet fix
+4 主人公ＩＤ -> Protagonist ID
+5 青ＩＤ -> Ao ID
+6 乱数 -> Random
+7 図書室補正 -> Library fix
+8 入力 -> Input
+9 index
+10 fadein
+11 最終遭遇時刻 -> Last encounter time
+12 暗号入力 -> Cipher input
+13 引数mapID -> Arg mapID
+14 台所補正 -> Kitchen fix
+15 時間 -> Time
+16 ピアノ鍵盤パターン -> Piano keys pattern
+17 物置補正 -> Storage fix
+18 ２F補正 -> 2F fix
+19 子供部屋補正 -> Kids' room fix
+20 地下牢明かり -> Dungeon light
+21 地下室補正 -> Basement fix
+22 いす位置 -> Chair position
+23 door
+24 別館物置明かり -> Annex storage light
+25 enemyID
+26 像位置 -> Statue position
+27 別館廊下青鬼位置 -> Annex hall Ao pos
+28 別館→明かり -> Annex->light
+29 別館←明かり -> Annex<-light
+30 箱の位置 -> Box position
+31 別館暗号パターン -> Annex cipher pattern
+32 別館地下明かり -> Annex basement light
+33 青２ＩＤ -> Ao2 ID
+34 絵のボタン -> Painting button
+35 教会のボタン -> Church button
+36 廃墟地下牢明かり -> Ruins dungeon light
+37 廃墟右下明かり -> Ruins BR light
+38 廃墟2階椅子位置 -> Ruins 2F chair pos
+39 おまけ -> Bonus
+40 ピアノ補正 -> Piano fix
+41 牢補正 -> Cell fix
+42 時間180 -> Time 180
+43 乱数2 -> Random 2
+44 jmu
+45 h
+46 m
+47 s
