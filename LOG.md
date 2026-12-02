@@ -165,6 +165,15 @@
       `oni_reappearing()` (sw157|158). `oni_clock()` now reads via
       `oni_var()`. `oni_pos()` returns `Pos(x, y)` namedtuple (module
       level, also unpackable) or None — short path to oni tile pos.
+      `oni_distance()` (user-added) = Manhattan dist to player.
+- [x] **run_tas.py segmented**: boot functions `new_game()`/`load_game()`
+      + 4 segments (`plate` 10→6, `library_key` 6→1, `library` 1→9,
+      `bathroom` 9→15→9) in `SEGMENTS` registry. CLI: `--list`,
+      `--from NAME`, `--only NAME`, `--boot new|load|none` — test a
+      single section by loading a save manually then
+      `--only <seg> --boot none`. Each segment hard-waits its start
+      map (`_expect_map`, 20 s → TimeoutError) and logs end state
+      (`_done`: scene/map/pos/gold) for audit.
 
 ## Todo / next
 

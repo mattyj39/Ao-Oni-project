@@ -1,10 +1,22 @@
-"""First full TAS run for Ao Oni.
+"""Ao Oni TAS run — segmented.
 
-Sequence: launch/find game -> Scene_Title -> c -> Scene_Map ->
-hold q (skip) -> Scene_Name -> up -> c -> hold q -> map 10
-(first playable moment).
+Boot options (--boot):
+  new    title -> new game -> name entry -> map 10   (default)
+  load   title -> load -> in-game (top save slot)
+  none   assume the game is already running in-game
 
-Usage: python run_tas.py
+Segments (post-boot), in order:
+  plate         map 10 -> map 6   (plate + hall transit)
+  library_key   map 6  -> map 1   (chair/switch16 + transit)
+  library       map 1  -> map 9   (door + oni-distance dodging)
+  bathroom      map 9  -> map 15 -> map 9
+
+Usage:
+  python run_tas.py                      # boot new + all segments
+  python run_tas.py --list               # show segments
+  python run_tas.py --from library_key   # run library_key..bathroom
+  python run_tas.py --only plate         # just one segment
+  python run_tas.py --only plate --boot none   # game already in-game
 """
 
 import os
@@ -18,10 +30,25 @@ sys.path.insert(0, HERE)
 from taslib import TAS, ensure_game  # noqa: E402
 
 
-def main():
-    g = ensure_game()
-    tas = TAS()
+def _expect_map(tas: TAS, mid: int, timeout=20.0):
+    """Segment precondition: hard-wait for start map `mid`. Raises
+    TimeoutError if the game isn't in the expected state (e.g. wrong
+    save loaded) instead of drifting through the segment."""
+    tas.wait_map(mid, timeout=timeout)
 
+
+def _done(tas: TAS, name: str):
+    """Log end-of-segment state for audit/replay."""
+    st = tas.state()
+    print(f">>> {name} DONE: scene={st.get('scene')} "
+          f"map={st.get('map_id')} pos={tas.pos()} "
+          f"gold={st.get('gold')}", flush=True)
+
+
+# ---------- boot ----------
+
+def new_game(tas: TAS):
+    """Scene_Title -> new game -> skip opening -> name entry -> map 10."""
     # 1. boot -> title
     tas.wait_scene("Scene_Title", timeout=120)
     print(">>> at title")
@@ -53,16 +80,48 @@ def main():
     tas.hold_until("q", lambda s: s.get("map_id") == 10,
                    timeout=300, what="map 10")
     tas.wait(lambda _: tas.can_move())
+    _done(tas, "new_game")
+
+
+def load_game(tas: TAS):
+    """Scene_Title -> load -> in-game. Loads the highlighted save —
+    make sure the bookmark you want is the selected slot."""
+    # 1. boot -> title
+    tas.wait_scene("Scene_Title", timeout=120)
+    print(">>> at title")
+
+    # 2. confirm (load game)
+    while True:
+        if tas.cmd_index() == 0:
+            tas.tap("down")
+        elif tas.cmd_index() == 2:
+            tas.tap("up")
+        else:
+            break
+    tas.tap("c")
+    print(">>> title confirm")
+    tas.wait_scene("Scene_Load", timeout=60)
+    tas.tap("c")
+    tas.wait(lambda _: tas.can_move(), timeout=180, what="Loading")
+    _done(tas, "load_game")
+
+
+# ---------- segments ----------
+
+def seg_plate(tas: TAS):
+    """map 10 -> map 6: grab the plate, cross the hall."""
+    _expect_map(tas, 10)
+    tas.wait(lambda s: tas.can_move())
     tas.walk("right", 8)
     tas.wait_map(11)
     tas.walk(direction="up", tiles=6)
     tas.walk(direction="right", tiles=2)
-    tas.spam("c", lambda _: tas.in_dialog(), interval=0.025)
+    tas.spam("c", lambda _: tas.in_dialog(), timeout=60, what="plate")
     tas.skip_dialog()
-    # 6. plate found
+    # plate found
     tas.walk(direction="left", tiles=2)
     tas.walk(direction="down", tiles=6)
-    tas.hold_until("left", lambda s: tas.in_dialog(),
+    tas.hold_until("left", lambda _: tas.in_dialog(),
                    timeout=180, what="map 4")
     tas.skip_dialog()
     tas.wait_dialog_open()
@@ -73,11 +132,15 @@ def main():
     tas.walk(direction="up", tiles=2)
     tas.walk(direction="right", tiles=2)
     tas.tap("up")
-    # 7. library key
-    tas.wait_map(6)
+    _done(tas, "plate")
+
+
+def seg_library_key(tas: TAS):
+    """map 6 -> map 1: chair puzzle (switch16) + transit to library."""
+    _expect_map(tas, 6)
     tas.walk(direction="up", tiles=7)
     tas.walk(direction="right", tiles=2)
-    if not tas.spam("c", lambda s: tas.switch(16), timeout=60,
+    if not tas.spam("c", lambda _: tas.switch(16), timeout=60,
                     what="switch16 chair-right", max_taps=200):
         print(">>> WARN: chair-right interaction never triggered")
     tas.walk(direction="right", tiles=1)
@@ -97,22 +160,118 @@ def main():
     tas.tap("up")
     tas.wait_dialog_open()
     tas.skip_dialog()
-    # 8. library
     tas.wait_map(1)
+    _done(tas, "library_key")
+
+
+def seg_library(tas: TAS):
+    """map 1 -> map 9: library door + oni-distance dodging."""
+    _expect_map(tas, 1)
     tas.wait(lambda s: tas.can_move(), timeout=60)
     tas.walk(direction="up", tiles=2)
     tas.walk(direction="left", tiles=10)
     tas.walk(direction="up", tiles=5)
     tas.tap("left")
-    tas.spam("c", lambda s: tas.in_dialog())
+    tas.spam("c", lambda _: tas.in_dialog())
     tas.skip_dialog()
     tas.wait(lambda s: tas.can_move(), timeout=60)
     tas.walk(direction="down", tiles=5)
     tas.walk(direction="right", tiles=10)
     tas.walk(direction="down", tiles=2)
+    tas.wait(lambda _: tas.oni_distance() == 2, timeout=60,
+             what="oni close")
+    tas.walk(direction="down", tiles=1)
+    tas.wait_map(10)
+    tas.walk(direction="left", tiles=3)
+    tas.wait(lambda _: tas.oni_distance() == 2, timeout=60,
+             what="oni close")
+    tas.walk(direction="left", tiles=1)
+    tas.wait_map(4)
+    tas.walk(direction="left", tiles=10)
+    tas.wait(lambda _: tas.oni_distance() == 5, timeout=60,
+             what="oni close")
+    tas.walk(direction="left", tiles=1)
+    tas.wait_map(9)
+    _done(tas, "library")
+
+
+def seg_bathroom(tas: TAS):
+    """map 9 -> map 15 -> map 9: bathtub interaction."""
+    _expect_map(tas, 9)
+    tas.walk(direction="left", tiles=6)
+    tas.tap("up")
+    tas.wait_map(15)
+    tas.walk(direction="left", tiles=4)
+    tas.spam("c", lambda _: tas.in_dialog(), timeout=60, what="bathtub")
+    tas.skip_dialog()
+    tas.walk(direction="right", tiles=4)
+    tas.walk(direction="down", tiles=1)
+    tas.wait_map(9)
+    _done(tas, "bathroom")
+
+
+SEGMENTS = [
+    ("plate", seg_plate, "map 10 -> map 6 (plate + hall)"),
+    ("library_key", seg_library_key, "map 6 -> map 1 (chair + transit)"),
+    ("library", seg_library, "map 1 -> map 9 (door + oni dodge)"),
+    ("bathroom", seg_bathroom, "map 9 -> map 15 -> map 9 (bathtub)"),
+]
+
+
+def _parse(argv):
+    """Parse CLI args -> (boot, segment names to run)."""
+    boot = "new"
+    only = None
+    start = None
+    i = 0
+    while i < len(argv):
+        a = argv[i]
+        if a == "--list":
+            for n, _, d in SEGMENTS:
+                print(f"  {n:14s} {d}")
+            sys.exit(0)
+        elif a == "--boot" and i + 1 < len(argv):
+            boot = argv[i + 1]
+            i += 1
+        elif a == "--only" and i + 1 < len(argv):
+            only = argv[i + 1]
+            i += 1
+        elif a == "--from" and i + 1 < len(argv):
+            start = argv[i + 1]
+            i += 1
+        i += 1
+    names = [n for n, _, _ in SEGMENTS]
+    if only:
+        sel = [only] if only in names else (_ for _ in ()).throw(
+            SystemExit(f"unknown segment '{only}' — try --list"))
+    elif start:
+        if start not in names:
+            raise SystemExit(f"unknown segment '{start}' — try --list")
+        sel = names[names.index(start):]
+    else:
+        sel = names
+    return boot, sel
+
+
+def main(argv=None):
+    boot, sel = _parse(sys.argv[1:] if argv is None else argv)
+    ensure_game()
+    tas = TAS()
+
+    if boot == "new":
+        new_game(tas)
+    elif boot == "load":
+        load_game(tas)
+    elif boot != "none":
+        raise SystemExit(f"unknown boot '{boot}' (new|load|none)")
+
+    for name in sel:
+        fn = dict((n, f) for n, f, _ in SEGMENTS)[name]
+        print(f">>> segment {name}", flush=True)
+        fn(tas)
 
     st = tas.state()
-    print(">>> DONE: scene=%s map=%s pos=%s" % (
+    print(">>> ALL DONE: scene=%s map=%s pos=%s" % (
         st.get("scene"), st.get("map_id"), tas.pos()))
 
 

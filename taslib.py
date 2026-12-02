@@ -392,6 +392,14 @@ class TAS:
             return None
         return Pos(o["x"], o["y"])
 
+    def oni_distance(self, st=None):
+        """Oni tile distance as Pos(x, y), or None when there is no
+        oni candidate on the current map."""
+        o = self.oni(st)
+        if o is None or o.get("x") is None or o.get("y") is None:
+            return None
+        return abs(self.pos()[0]-o["x"])+abs(self.pos()[1]-o["y"])
+
     # ---------- names ----------
     def var_name(self, i):
         """English (or Japanese fallback) name of variable `i`."""
@@ -639,7 +647,7 @@ class TAS:
                 time.sleep(self._poll_delay(poll))
         finally:
             release()
-        self._log(f"walk {direction}: moved {moved}, "
+        self._log(f"walk {direction}: moved {moved+1}, "
                   f"{'reached' if reached else 'stopped at ' + str(last)}")
         return moved
 
