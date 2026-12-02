@@ -655,14 +655,13 @@ class TAS:
         if x0 is None or y0 is None:
             raise RuntimeError("walk: no player position in state")
 
-        # settle only when needed: a recent map change (post-transfer
-        # drift) or locked movement. Otherwise the ~0.2s step-animation
-        # tail would stall every walk — tile pos commits at move start,
-        # so a mid-animation baseline is already correct.
+        # settle only when movement is locked (dialog/cutscene/
+        # interpreter). Post-transfer drift is handled game-side by
+        # the TASv12 input mask, and tile pos commits at move start,
+        # so a mid-animation baseline is already correct — no settle
+        # needed on normal walks.
         pl = st0.get("player") or {}
-        recent_map = self._map_change_frame is not None and \
-            (st0.get("frame") or 0) - self._map_change_frame < 90
-        if pl.get("can_move") is False or recent_map:
+        if pl.get("can_move") is False:
             t_settle = time.time()
             last_sig = None
             while time.time() - t_settle < 2.0:
