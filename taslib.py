@@ -755,6 +755,11 @@ class TAS:
         finally:
             stop_wd.set()
             release()
+        # tile pos commits at move start; the step-animation tail keeps
+        # player.moving true ~8 frames and action presses during it are
+        # eaten by check_event_trigger — wait for idle so the next
+        # interaction isn't swallowed.
+        self.wait_moving(False, timeout=1.0)
         self._log(f"walk {direction}: moved {moved+1}, "
                   f"{'reached' if reached else 'stopped at ' + str(last)}")
         self._verify_walk_end(direction, map0, scene0, last)
@@ -923,6 +928,12 @@ class TAS:
             if st is not None and pred(st):
                 self._log(f"spam {key} ({what}): ok after {n} taps")
                 return True
+            # don't fire taps while the player is mid-step — the engine
+            # ignores check_event_trigger until moving clears, so those
+            # presses are pure waste (and can skip dialog text later).
+            if st is not None and (st.get("player") or {}).get("moving"):
+                time.sleep(0.02)
+                continue
             if st is not None and diag_every and n and n % diag_every == 0:
                 p = st.get("player") or {}
                 d = st.get("dlg") or {}
