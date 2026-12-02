@@ -181,6 +181,8 @@
       `num_input(st=None)` -> {value,index,digits,var,seq};
       GUI dlg line shows `NUMINPUT [d]1[2]3 idx=1/4 var=N`.
       Built+deployed `artifacts/Game_tas_v9.rgssad`.
+      `num_input()` no-arg path now refreshes state (same stale-cache
+      fix as `cmd_index()`) — GUI passes fresh `st` so unaffected.
 
 ## Todo / next
 

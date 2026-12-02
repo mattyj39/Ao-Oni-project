@@ -200,8 +200,18 @@ class TAS:
 
         Fields: value (whole number), index (digit cursor, 0 = leftmost),
         digits (width), var (target $game_variables id), seq (zero-
-        padded digit string). Requires the TASv9+ build."""
-        d = ((st if st is not None else self._ensure()).get("dlg") or {})
+        padded digit string). Requires the TASv9+ build.
+
+        Like cmd_index(), the no-arg path polls live state — the
+        digits change between calls, so the cached snapshot would
+        go stale."""
+        if st is None:
+            try:
+                self.state()
+            except Exception:
+                pass
+            st = self._ensure()
+        d = (st.get("dlg") or {})
         if not d.get("num"):
             return {}
         val = d.get("numval")
