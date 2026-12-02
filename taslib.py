@@ -23,7 +23,7 @@ import threading
 import time
 from collections import namedtuple
 
-from tas import (get_state, shared_state, press_until, tap_key, key_down,
+from tas import (shared_state, press_until, tap_key, key_down,
                  key_up, engine_key, GAME_DIR)
 from instrument import Game, focus_window, user32
 from marshal_load import load_file, BStr
@@ -107,21 +107,14 @@ class TAS:
             self._game = None
 
     def state(self, timeout=2.0):
-        """Fetch the latest game state (shared memory first, file
-        protocol fallback). Caches it in self._last for the accessors."""
+        """Fetch the latest state via shared memory. Returns None when
+        the channel is stale — keep polling; self._last retains the
+        last good state for the accessors. `timeout` kept for compat."""
         st = shared_state()
+        self._shm_ok = st is not None
         if st is not None:
-            self._shm_ok = True
-        else:
-            self._shm_ok = False
-            try:
-                st = get_state(timeout=timeout)
-            except Exception:
-                # likely unfocused/paused — refocus and retry once
-                self._focus()
-                st = get_state(timeout=timeout)
-        self._last = st
-        self._track_map(st)
+            self._last = st
+            self._track_map(st)
         return st
 
     def _track_map(self, st):

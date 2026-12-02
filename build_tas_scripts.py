@@ -44,9 +44,6 @@ rescue
 end
 module TASDump
   DIR = 'C:/Users/demon/Desktop/Giochi/aooni'
-  REQ = DIR + '/tas_req'
-  OUT = DIR + '/tas_state.marshal'
-  ERR = DIR + '/tas_error.txt'
   SHM_NAME = 'Local\\TAS_Shared'
   SHM_SIZE = 8 * 1024 * 1024
   SHM_MAGIC = 0x5F534154
@@ -110,7 +107,7 @@ module TASDump
 
   def self.build_state
     s = {}
-    s['tl'] = 'TASv13'
+    s['tl'] = 'TASv14'
       s['frame'] = $tas_n
       s['tickms'] = $tas_tick_ms || 0
       s['in'] = $tas_in
@@ -340,7 +337,7 @@ module TASDump
     s
   end
 
-  def self.tick(do_req = true)
+  def self.tick
     if $tas_frame_dirty
       $tas_frame_dirty = false
       begin
@@ -351,41 +348,6 @@ module TASDump
           File.open(DIR + '/tas_shm.txt', 'w') {|f| f.write('push err ' + e.class.to_s + ': ' + e.message)}
         rescue
         end
-      end
-    end
-    begin
-      reqs = do_req ? Dir.glob(REQ + '/*') : []
-    rescue
-      reqs = []
-    end
-    return if reqs.empty?
-    toks = []
-    reqs.each do |rp|
-      tok = File.basename(rp)
-      tok = 'x' if tok.empty? || tok.length > 64 || tok =~ /[^A-Za-z0-9_-]/
-      begin
-        File.delete(rp)
-      rescue
-      end
-      toks << tok
-    end
-    begin
-      data = Marshal.dump(build_state)
-      toks.each do |tok|
-        begin
-          File.open(OUT + '.' + tok, 'wb') {|f| f.write(data)}
-        rescue
-        end
-      end
-    rescue => e
-      begin
-        toks.each do |tok|
-          begin
-            File.open(ERR + '.' + tok, 'w') {|f| f.write(e.class.to_s + ': ' + e.message + "\n" + e.backtrace.join("\n"))}
-          rescue
-          end
-        end
-      rescue
       end
     end
   end
@@ -415,7 +377,6 @@ module Input
     def update
       tas_input_orig
       TASDump.input_tick
-      TASDump.tick(false)
     end
   end
 end

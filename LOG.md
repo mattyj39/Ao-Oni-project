@@ -235,6 +235,20 @@
       remaining latency is engine-side event processing; fps swings
       19-40 observed are game hitches, not instrumentation.
       Built+deployed `artifacts/Game_tas_v13.rgssad`.
+- [x] **File protocol removed entirely (TASv14)**: the marshal
+      req/response channel (tas_req → tas_state.marshal.*) is gone —
+      shm-only now. Rationale: a >2s shm stall means the game isn't
+      ticking anyway, and the fallback made things worse (blocking
+      get_state timeouts per poll + req-file storms + AV churn).
+      Python: `get_state`/`_sweep_stale` deleted; `state()` returns
+      None on stale (accessors keep last-good via `_last`); new
+      `wait_state()` helper; `_poll_state` in GUI caches last-good.
+      Game: `tick` is push-only (no Dir.glob at all), Input.update
+      hook keeps only `input_tick`. Also fixed latent bug:
+      `_shm_connect` cached failure permanently — Python starting
+      before the game's shm_setup meant shm never engaged all
+      session; now retries until the section appears.
+      Built+deployed `artifacts/Game_tas_v14.rgssad`.
 
 ## Todo / next
 

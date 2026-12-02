@@ -41,9 +41,6 @@ def _norm_key(k):
     return k.text() if isinstance(k, BStr) else k
 
 GAME_DIR = r"C:\Users\demon\Desktop\Giochi\aooni"
-REQ_DIR = os.path.join(GAME_DIR, "tas_req")
-STATE_FILE = os.path.join(GAME_DIR, "tas_state.marshal")
-ERR_FILE = os.path.join(GAME_DIR, "tas_error.txt")
 
 # user-facing key name -> engine symbol tracked in the state dump.
 # Verified on this install (custom key config, no NUMBER*/ESC constants):
@@ -116,11 +113,16 @@ def _shm_connect():
                                       ctypes.c_size_t]
         h = k32.OpenFileMappingW(FILE_MAP_ALL_ACCESS, False, SHM_NAME)
         if not h:
+            # game hasn't created the section yet — retry next call
+            _shm["tried"] = False
             return None
         addr = k32.MapViewOfFile(h, FILE_MAP_ALL_ACCESS, 0, 0, 0)
         _shm["addr"] = addr or None
+        if not addr:
+            _shm["tried"] = False
     except Exception:
         _shm["addr"] = None
+        _shm["tried"] = False
     return _shm["addr"]
 
 
@@ -129,7 +131,8 @@ def shared_state(retries=100):
 
     Returns None when the channel is unavailable (old script, game not
     running) or the seq hasn't advanced within SHM_STALE seconds (paused
-    or dead game) — callers should fall back to the file protocol.
+    or dead game). There is no file-protocol fallback — a stale channel
+    means the game isn't ticking, so callers should just keep polling.
     """
     addr = _shm_connect()
     if not addr:
@@ -166,45 +169,18 @@ def shared_state(retries=100):
     return None
 
 
-def get_state(timeout=3.0):
-    """Ask the injected script for a state dump; returns parsed object.
+def wait_state(timeout=2.0):
+    """Poll shared_state() until a fresh state arrives or timeout.
 
-    Token protocol: we create tas_req/<token>; the game replies with
-    tas_state.marshal.<token> (or tas_error.txt.<token>), so concurrent
-    pollers each get their own dump.
-    """
-    import uuid
-    from marshal_load import load_file
-    os.makedirs(REQ_DIR, exist_ok=True)
-    tok = uuid.uuid4().hex[:12]
-    req_path = os.path.join(REQ_DIR, tok)
-    state_path = STATE_FILE + "." + tok
-    err_path = ERR_FILE + "." + tok
-    try:
-        os.remove(state_path)
-        os.remove(err_path)
-    except OSError:
-        pass
-    open(req_path, "w").close()
-    deadline = time.time() + timeout
-    while time.time() < deadline:
-        if os.path.exists(state_path):
-            try:
-                obj = _norm(load_file(state_path))
-            except Exception:
-                time.sleep(0.05)  # file may still be flushing; retry
-                continue
-            try:
-                os.remove(state_path)
-            except OSError:
-                pass
-            _sweep_stale()
-            return obj
-        if os.path.exists(err_path):
-            with open(err_path, encoding="utf-8", errors="replace") as f:
-                raise RuntimeError("game-side error:\n" + f.read())
-        time.sleep(0.03)
-    raise TimeoutError("no state dump received (not in map scene?)")
+    Returns the state dict, or None. Replaces the old blocking
+    get_state() file-protocol fallback — shm-only now."""
+    t0 = time.time()
+    while time.time() - t0 < timeout:
+        st = shared_state()
+        if st is not None:
+            return st
+        time.sleep(0.05)
+    return None
 
 
 def get_game():
@@ -231,10 +207,7 @@ def press_until(name, changed, timeout=4.0, min_hold=0.0, poll=0.08):
     last, ok = None, False
     try:
         while time.time() - t0 < timeout:
-            try:
-                st = get_state(timeout=1.0)
-            except Exception:
-                st = None
+            st = shared_state()
             if st is not None:
                 last = st
                 if time.time() - t0 >= min_hold and changed(st):
@@ -249,7 +222,9 @@ def press_until(name, changed, timeout=4.0, min_hold=0.0, poll=0.08):
 
 def walk_to(direction, timeout=3.0):
     """Hold direction until player tile position changes once."""
-    st0 = get_state(timeout=2.0)
+    st0 = wait_state(2.0)
+    if st0 is None:
+        return None, False
     x0, y0 = _pos(st0)
 
     def moved(st):
@@ -276,26 +251,6 @@ def walk(direction, tiles=1):
     return moved, last
 
 
-_LAST_SWEEP = [0.0]
-
-
-def _sweep_stale(max_age=300.0):
-    """Delete leftover tas_state.marshal.*/tas_error.txt.* reply files."""
-    now = time.time()
-    if now - _LAST_SWEEP[0] < 30:
-        return
-    _LAST_SWEEP[0] = now
-    import glob
-    for pat in (STATE_FILE + ".*", ERR_FILE + ".*",
-                os.path.join(REQ_DIR, "*")):
-        for p in glob.glob(pat):
-            try:
-                if now - os.path.getmtime(p) > max_age:
-                    os.remove(p)
-            except OSError:
-                pass
-
-
 def main():
     """CLI entry point — dispatches on argv[1]; see module docstring."""
     args = sys.argv[1:]
@@ -306,7 +261,11 @@ def main():
 
     if cmd == "state":
         from rxdata_dump import fmt_value
-        print(fmt_value(get_state()))
+        st = wait_state(2.0)
+        if st is None:
+            print("no state (game not running / channel dead)")
+        else:
+            print(fmt_value(st))
         return
 
     if cmd == "find":
@@ -355,7 +314,10 @@ def main():
             # hold <key> [timeout] — press until any visible state change
             key = args[1]
             timeout = float(args[2]) if len(args) > 2 else 3.0
-            st0 = get_state(timeout=2.0)
+            st0 = wait_state(2.0)
+            if st0 is None:
+                print("no state (game not running / channel dead)")
+                return
             snap0 = (st0.get("scene"), st0.get("map_id"),
                      (st0.get("player") or {}).get("x"),
                      (st0.get("player") or {}).get("y"),

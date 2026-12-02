@@ -21,17 +21,25 @@ import tkinter as tk
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
-from tas import get_state, shared_state, _norm, walk_to  # noqa: E402
+from tas import shared_state, _norm, walk_to  # noqa: E402
 from taslib import TAS  # noqa: E402
 from instrument import (Game, tap_key, key_down, key_up, focus_window,  # noqa: E402
                         find_pid)
 from marshal_load import load_file, BStr  # noqa: E402
 
 
+_LAST_ST = [None]
+
+
 def _poll_state(timeout=0.0):
-    """Shared-memory fast path with file-protocol fallback."""
+    """Shared-memory state; last good state when the channel is stale
+    (keeps the dashboard frozen instead of erroring). `timeout` kept
+    for call-site compat — shm-only now, never blocks."""
     st = shared_state()
-    return st if st is not None else get_state(timeout=timeout)
+    if st is not None:
+        _LAST_ST[0] = st
+        return st
+    return _LAST_ST[0]
 
 
 def _name(v):
@@ -238,6 +246,9 @@ class App:
         while True:
             try:
                 st = _poll_state(timeout=2.0)
+                if st is None:
+                    time.sleep(0.2)  # game not up yet / channel dead
+                    continue
                 # keep only the newest state — stale renders are useless
                 while True:
                     try:
