@@ -74,7 +74,7 @@ def load_names():
 
 
 class App:
-    POLL_SEC = 0.0
+    POLL_SEC = 0.1  # ~10 Hz — shm reads are ~0.03 ms, faster just floods the queue
 
     def __init__(self, root):
         """Build the dashboard UI and start the state-poll thread."""
@@ -238,6 +238,12 @@ class App:
         while True:
             try:
                 st = _poll_state(timeout=2.0)
+                # keep only the newest state — stale renders are useless
+                while True:
+                    try:
+                        self.q.get_nowait()
+                    except queue.Empty:
+                        break
                 self.q.put(("ok", st))
                 n += 1
                 if n % 40 == 0:
