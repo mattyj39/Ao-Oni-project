@@ -457,17 +457,25 @@ class TAS:
 
     # ---------- waits ----------
     def wait(self, pred, timeout=30.0, what="condition", poll=0.12):
-        """Poll state until pred(state) is true. Returns final state."""
+        """Poll state until pred(state) is true. Returns final state.
+        The ok log includes frames elapsed — distinguishes game-side
+        processing time (+Nf) from channel lag (~0f)."""
         t0 = time.time()
         last = None
+        f0 = None
         while time.time() - t0 < timeout:
             try:
                 last = self.state(timeout=1.5)
             except Exception:
                 last = None
-            if last is not None and pred(last):
-                self._log(f"wait {what}: ok ({time.time()-t0:.2f}s)")
-                return last
+            if last is not None:
+                if f0 is None:
+                    f0 = last.get("frame")
+                if pred(last):
+                    df = (last.get("frame") or 0) - (f0 or 0)
+                    self._log(f"wait {what}: ok "
+                              f"({time.time()-t0:.2f}s, +{df}f)")
+                    return last
             time.sleep(self._poll_delay(poll))
         self._log(f"wait {what}: TIMEOUT after {timeout}s")
         raise TimeoutError(f"wait {what} timed out")
