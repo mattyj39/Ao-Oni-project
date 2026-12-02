@@ -66,7 +66,6 @@ def new_game(tas: TAS):
 
     # 3. opening cutscene (Scene_Map) -> skip with q -> name entry
     tas.wait_scene("Scene_Map", timeout=60)
-    print(">>> cutscene started, skipping with q")
     tas.hold_until("q", lambda s: s.get("scene") == "Scene_Name",
                    timeout=180, what="Scene_Name")
     print(">>> name entry")
@@ -77,6 +76,7 @@ def new_game(tas: TAS):
     print(">>> name confirm")
 
     # 5. back to cutscene -> skip -> first playable map
+    print(">>> cutscene started, skipping with q")
     tas.hold_until("q", lambda s: s.get("map_id") == 10,
                    timeout=300, what="map 10")
     tas.wait(lambda _: tas.can_move())
@@ -210,11 +210,67 @@ def seg_bathroom(tas: TAS):
     _done(tas, "bathroom")
 
 
+def seg_doorknob(tas: TAS):
+    _expect_map(tas, 9)
+    tas.walk(direction="right", tiles=7)
+    tas.wait_map(4)
+    tas.walk(direction="right", tiles=7)
+    tas.walk(direction="up", tiles=1)
+    tas.wait_map(13)
+    tas.walk(direction="up", tiles=1)
+    tas.walk(direction="left", tiles=1)
+    tas.walk(direction="down", tiles=9)
+    tas.walk(direction="right", tiles=4)
+    tas.walk(direction="up", tiles=1)
+    tas.wait_map(20)
+    tas.walk(direction="up", tiles=7)
+    tas.wait_map(26)
+    tas.walk(direction="left", tiles=1)
+    tas.walk(direction="up", tiles=8)
+    tas.wait_dialog_open()
+    tas.skip_dialog()
+    tas.wait(lambda _: tas.can_move(), timeout=60, what="cutscene")
+    tas.tap("up")
+    tas.tap("x")
+    tas.wait_scene("Scene_Menu")
+    tas.tap("c")
+    tas.wait_scene("Scene_Item")
+    tas.tap("right")
+    tas.tap("c")
+    tas.wait_dialog_open()
+    tas.skip_dialog()
+    tas.walk(direction="right", tiles=1)
+    tas.walk(direction="down", tiles=9)
+    tas.wait_map(20)
+    tas.walk(direction="down", tiles=4)
+    tas.walk(direction="left", tiles=1)
+    tas.wait_dialog_open()
+    tas.skip_dialog()
+    tas.wait_map(19)
+    tas.walk(direction="left", tiles=5)
+    tas.walk(direction="down", tiles=3)
+    tas.tap("left")
+    tas.spam("c", lambda _: tas.switch(13), timeout=60, what="bed moved")
+    tas.walk(direction="left", tiles=1)
+    tas.wait_map(8)
+    _done(tas, "doorknob")
+
+
+def seq_piano(tas: TAS):
+    _expect_map(tas, 8)
+    tas.walk(direction="right", tiles=8)
+    tas.walk(direction="up", tiles=7)
+    tas.spam("c", lambda _: tas.switch(22), timeout=60, what="piano room shelf")
+    tas.spam("c", lambda _: not tas.can_move(), timeout=60, what="piano room safe")
+    _done(tas, "piano")
+
+
 SEGMENTS = [
     ("plate", seg_plate, "map 10 -> map 6 (plate + hall)"),
     ("library_key", seg_library_key, "map 6 -> map 1 (chair + transit)"),
     ("library", seg_library, "map 1 -> map 9 (door + oni dodge)"),
     ("bathroom", seg_bathroom, "map 9 -> map 15 -> map 9 (bathtub)"),
+    ("doorknob", seg_doorknob, "map 9 -> map 26 -> map 8 (doorknob)")
 ]
 
 

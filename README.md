@@ -50,7 +50,9 @@ Two independent channels into the running game:
    system timer, seconds), `dlg` (dialog
    state: open/showing/wait/text/choice/cancel/idx/mid/num/skip),
    `event` (map interpreter running), `tl`/`dlgerr` (build marker /
-   dialog-block error).
+   dialog-block error). While a number-input (combination) prompt is
+   up, `dlg` also carries `numval`/`numidx`/`numdigits`/`numvar` —
+   see `taslib.num_input()`.
 
    Dialog fields come from `$game_temp` + the live `Window_Message`
    ivars (`@contents_showing`, `@pause` sprite = ▼ wait indicator,

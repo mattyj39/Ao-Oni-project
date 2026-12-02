@@ -195,6 +195,22 @@ class TAS:
         d = self.dlg()
         return bool(d.get("open") or d.get("showing"))
 
+    def num_input(self, st=None):
+        """Number-input (combination entry) window state, or {}.
+
+        Fields: value (whole number), index (digit cursor, 0 = leftmost),
+        digits (width), var (target $game_variables id), seq (zero-
+        padded digit string). Requires the TASv9+ build."""
+        d = ((st if st is not None else self._ensure()).get("dlg") or {})
+        if not d.get("num"):
+            return {}
+        val = d.get("numval")
+        digs = d.get("numdigits") or 0
+        seq = (f"{val:0{digs}d}" if isinstance(val, int) and digs
+               else str(val))
+        return {"value": val, "index": d.get("numidx"),
+                "digits": digs, "var": d.get("numvar"), "seq": seq}
+
     def event_running(self):
         """True while the map interpreter is running an event."""
         return bool(self._ensure().get("event"))

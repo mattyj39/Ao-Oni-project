@@ -108,7 +108,7 @@ module TASDump
 
   def self.build_state
     s = {}
-    s['tl'] = 'TASv8'
+    s['tl'] = 'TASv9'
       s['frame'] = $tas_n
       s['in'] = $tas_in
       s['fps'] = $tas_fps
@@ -251,7 +251,17 @@ module TASDump
             p = mw.instance_variable_get(:@pause)
             d['wait'] = p != nil && p.visible ? true : false
             d['mid'] = mw.instance_variable_get(:@mid_stop) ? true : false
-            d['num'] = mw.instance_variable_get(:@input_number_window) != nil
+            nw = mw.instance_variable_get(:@input_number_window)
+            d['num'] = nw != nil
+            if nw != nil
+              begin
+                d['numval'] = nw.instance_variable_get(:@number)
+                d['numidx'] = nw.instance_variable_get(:@index)
+                d['numdigits'] = nw.instance_variable_get(:@digits_max)
+                d['numvar'] = gt.num_input_variable_id
+              rescue
+              end
+            end
             begin
               d['idx'] = mw.index if d['choice']
             rescue

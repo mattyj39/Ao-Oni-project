@@ -278,7 +278,17 @@ class App:
         elif d.get("wait"):
             state = "WAIT(v)"
         elif d.get("num"):
-            state = "NUMINPUT"
+            ni = self.tas.num_input(s)
+            if ni:
+                cur = ni.get("index")
+                marks = "".join(
+                    ("[" + c + "]") if i == cur else c
+                    for i, c in enumerate(ni.get("seq") or ""))
+                state = (f"NUMINPUT {marks or ni.get('value')} "
+                         f"idx={cur}/{ni.get('digits')} "
+                         f"var={ni.get('var')}")
+            else:
+                state = "NUMINPUT"
         else:
             state = "typing"
         t = d.get("text")

@@ -174,6 +174,13 @@
       `--only <seg> --boot none`. Each segment hard-waits its start
       map (`_expect_map`, 20 s → TimeoutError) and logs end state
       (`_done`: scene/map/pos/gold) for audit.
+- [x] **Number-input (combination) dump (TASv9)**: dlg gains
+      `numval`/`numidx`/`numdigits`/`numvar` from
+      `Window_Message#@input_number_window` (Window_InputNumber:
+      left/right = digit cursor, up/down = digit value). taslib
+      `num_input(st=None)` -> {value,index,digits,var,seq};
+      GUI dlg line shows `NUMINPUT [d]1[2]3 idx=1/4 var=N`.
+      Built+deployed `artifacts/Game_tas_v9.rgssad`.
 
 ## Todo / next
 
