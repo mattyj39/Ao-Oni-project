@@ -141,7 +141,7 @@ module TASDump
 
   def self.build_state
     s = {}
-    s['tl'] = 'TASv15'
+    s['tl'] = 'TASv16'
       s['frame'] = $tas_n
       s['tickms'] = $tas_tick_ms || 0
       s['in'] = $tas_in
@@ -427,6 +427,22 @@ module Input
     alias_method :tas_in_dir8_o, :dir8
     def dir8
       ($tas_vdir8 && $tas_vdir8 != 0) ? $tas_vdir8 : tas_in_dir8_o
+    end
+    # Menu cursors (Window_Selectable#update_cursor, Scene_File) move
+    # on Input.repeat? — not covered by press?/trigger? overrides.
+    # Emulate engine repeat: fire on first held frame, then every 6
+    # frames after a 20-frame delay (~0.5s at 40fps).
+    alias_method :tas_in_rep_o, :repeat?
+    def repeat?(kc)
+      if $tas_vk && $tas_vk[kc]
+        $tas_vrep ||= {}
+        n = ($tas_vrep[kc] || 0) + 1
+        $tas_vrep[kc] = n
+        (n == 1 || (n > 20 && (n - 20) % 6 == 0)) ? true : false
+      else
+        $tas_vrep[kc] = 0 if $tas_vrep
+        tas_in_rep_o(kc)
+      end
     end
   end
 end
