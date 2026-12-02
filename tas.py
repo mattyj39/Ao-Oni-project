@@ -232,6 +232,22 @@ def _vmask(labels):
     return m
 
 
+# direction key label -> dir4 int (2=down 4=left 6=right 8=up).
+# Held direction keys must drive dir4: movement reads Input.dir4,
+# which does NOT consult Input.press? — virtual dir taps/holds would
+# otherwise never move the player.
+_DIR4_OF = {"UP": 8, "DOWN": 2, "LEFT": 4, "RIGHT": 6}
+_DIR_PRIORITY = ("UP", "DOWN", "LEFT", "RIGHT")
+
+
+def _dir4_from_held():
+    """dir4 implied by currently-held virtual direction keys."""
+    for lbl in _DIR_PRIORITY:
+        if lbl in _vheld[0]:
+            return _DIR4_OF[lbl]
+    return 0
+
+
 def vwrite(hold_mask=None, dir4=None, dir8=None):
     """Write the virtual-input command block into shared memory.
     Returns False when the channel or TASv15+ build is absent so
@@ -241,7 +257,10 @@ def vwrite(hold_mask=None, dir4=None, dir8=None):
         return False
     if hold_mask is None:
         hold_mask = _vmask(_vheld[0])
+    # explicit vdir4 wins; otherwise derive from held direction keys
     d4 = _vdir4[0] if dir4 is None else dir4
+    if not d4:
+        d4 = _dir4_from_held()
     d8 = _vdir8[0] if dir8 is None else dir8
     _vseq[0] += 1
     buf = _CMD.pack(_CMD_MAGIC, _vseq[0],
