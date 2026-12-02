@@ -42,6 +42,31 @@ def _poll_state(timeout=0.0):
     return _LAST_ST[0]
 
 
+def _noactivate(root):
+    """WS_EX_NOACTIVATE: clicking the GUI never steals foreground focus.
+
+    RGSSXP pauses the whole game loop when its window loses focus, so a
+    focus-stealing dashboard freezes the very data it displays. With this
+    style clicks still reach the widgets but the game stays foreground
+    and keeps ticking. Keyboard focus is sacrificed (monitoring GUI)."""
+    try:
+        user32 = ctypes.windll.user32
+        GWL_EXSTYLE = -20
+        WS_EX_NOACTIVATE = 0x08000000
+        # winfo_id may be a child HWND on some Tk builds — walk up and
+        # set the style on every ancestor to be safe.
+        hwnd = root.winfo_id()
+        for _ in range(4):
+            if not hwnd:
+                break
+            ex = user32.GetWindowLongW(hwnd, GWL_EXSTYLE)
+            user32.SetWindowLongW(hwnd, GWL_EXSTYLE,
+                                  ex | WS_EX_NOACTIVATE)
+            hwnd = user32.GetParent(hwnd)
+    except Exception:
+        pass
+
+
 def _name(v):
     """Return the text of a BStr, or str() of anything else."""
     if isinstance(v, BStr):
@@ -89,6 +114,7 @@ class App:
         self.root = root
         root.title("Ao Oni TAS")
         root.attributes("-topmost", True)
+        _noactivate(root)
 
         self.var_names, self.sw_names = load_names()
         self.q = queue.Queue()
