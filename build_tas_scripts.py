@@ -108,7 +108,7 @@ module TASDump
 
   def self.build_state
     s = {}
-    s['tl'] = 'TASv9'
+    s['tl'] = 'TASv10'
       s['frame'] = $tas_n
       s['in'] = $tas_in
       s['fps'] = $tas_fps
@@ -304,6 +304,28 @@ module TASDump
           rescue
           end
           s['cmd'] = c unless c.empty?
+        end
+      rescue
+      end
+      begin
+        if defined?(Scene_File) && $scene.is_a?(Scene_File)
+          fv = {}
+          fv['index'] = $scene.instance_variable_get(:@file_index)
+          wins = $scene.instance_variable_get(:@savefile_windows) || []
+          fv['slots'] = wins.map do |w|
+            sl = {}
+            sl['exists'] = w.instance_variable_get(:@file_exist) ? true : false
+            begin
+              sl['sec'] = w.instance_variable_get(:@total_sec)
+            rescue
+            end
+            begin
+              sl['mtime'] = w.instance_variable_get(:@time_stamp).to_i
+            rescue
+            end
+            sl
+          end
+          s['file'] = fv
         end
       rescue
       end

@@ -216,6 +216,17 @@ class TAS:
         return {"value": val, "index": d.get("numidx"),
                 "digits": digs, "var": d.get("numvar"), "seq": seq}
 
+    def save_file(self, st=None):
+        """Scene_File (load/save screen) cursor + slot info, or {}.
+
+        {'index': 0-3, 'slots': [{'exists', 'sec', 'mtime'}]} —
+        index is the highlighted slot (up/down wraps 0-3), sec is the
+        save's playtime in seconds, mtime the file's mtime epoch.
+        Works for both Scene_Load and Scene_Save. TASv10+ build."""
+        if st is None:
+            st = self._ensure()
+        return st.get("file") or {}
+
     def event_running(self):
         """True while the map interpreter is running an event."""
         return bool(self._ensure().get("event"))

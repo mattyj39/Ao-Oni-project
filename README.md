@@ -52,7 +52,9 @@ Two independent channels into the running game:
    `event` (map interpreter running), `tl`/`dlgerr` (build marker /
    dialog-block error). While a number-input (combination) prompt is
    up, `dlg` also carries `numval`/`numidx`/`numdigits`/`numvar` —
-   see `taslib.num_input()`.
+   see `taslib.num_input()`. On the load/save screens, `file` carries
+   the slot cursor `index` (0-3) and per-slot `exists`/`sec`/`mtime` —
+   see `taslib.save_file()`.
 
    Dialog fields come from `$game_temp` + the live `Window_Message`
    ivars (`@contents_showing`, `@pause` sprite = ▼ wait indicator,

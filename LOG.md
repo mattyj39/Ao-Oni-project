@@ -190,6 +190,12 @@
       `cmd_index()`/`num_input()` manual refresh removed (redundant).
       Hot paths unaffected: walk/spam/tap_until use `_pos_of`/`_sw_of`/
       `_var_of` on the passed state, not accessors.
+- [x] **Scene_File cursor dump (TASv10)**: when `$scene` is a
+      Scene_File (Scene_Load/Scene_Save), state gains `file` =
+      `{index: @file_index 0-3, slots: [{exists, sec(playtime),
+      mtime}]}` from the Window_SaveFile ivars. taslib `save_file()`;
+      GUI input line appends `file=N/4 [h:mm per slot]`.
+      Built+deployed `artifacts/Game_tas_v10.rgssad`.
 
 ## Todo / next
 

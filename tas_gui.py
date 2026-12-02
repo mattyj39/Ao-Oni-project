@@ -398,8 +398,21 @@ class App:
             last = f"{lk}@in{lv}"
         else:
             last = "-"
+        fv = s.get("file") or {}
+        ftxt = ""
+        if fv:
+            slots = []
+            for i, sl in enumerate(fv.get("slots") or []):
+                if sl.get("exists"):
+                    sec = sl.get("sec") or 0
+                    slots.append(f"{i + 1}:{int(sec // 3600)}:"
+                                 f"{int(sec % 3600 // 60):02d}")
+                else:
+                    slots.append(f"{i + 1}:-")
+            ftxt = (f"  file={(fv.get('index') or 0) + 1}/4 "
+                    f"[{' '.join(slots)}]")
         self.lbl_input.config(
-            text=f"input: down={s.get('down') or []}  last={last}")
+            text=f"input: down={s.get('down') or []}  last={last}{ftxt}")
         self.lbl_dlg.config(text=self._dlg_text(s))
 
         cmd = s.get("cmd") or {}

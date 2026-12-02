@@ -188,7 +188,7 @@ def seg_library(tas: TAS):
     tas.walk(direction="left", tiles=1)
     tas.wait_map(4)
     tas.walk(direction="left", tiles=10)
-    tas.wait(lambda _: tas.oni_distance() == 5, timeout=60,
+    tas.wait(lambda _: tas.oni_distance() == 3, timeout=60,
              what="oni close")
     tas.walk(direction="left", tiles=1)
     tas.wait_map(9)
@@ -256,12 +256,19 @@ def seg_doorknob(tas: TAS):
     _done(tas, "doorknob")
 
 
-def seq_piano(tas: TAS):
+def seq_piano(tas: TAS, cheat: bool = False):
     _expect_map(tas, 8)
     tas.walk(direction="right", tiles=8)
     tas.walk(direction="up", tiles=7)
     tas.spam("c", lambda _: tas.switch(22), timeout=60, what="piano room shelf")
-    tas.spam("c", lambda _: not tas.can_move(), timeout=60, what="piano room safe")
+    tas.spam("c", lambda _: tas.in_dialog(), timeout=60, what="piano room safe")
+    if cheat:
+        pass
+    else:
+        # code 1: 9761
+        while True:
+            print(tas.num_input())
+            sleep(0.5)
     _done(tas, "piano")
 
 
@@ -270,7 +277,8 @@ SEGMENTS = [
     ("library_key", seg_library_key, "map 6 -> map 1 (chair + transit)"),
     ("library", seg_library, "map 1 -> map 9 (door + oni dodge)"),
     ("bathroom", seg_bathroom, "map 9 -> map 15 -> map 9 (bathtub)"),
-    ("doorknob", seg_doorknob, "map 9 -> map 26 -> map 8 (doorknob)")
+    ("doorknob", seg_doorknob, "map 9 -> map 26 -> map 8 (doorknob)"),
+    ("piano", seq_piano, "map 8 -> map 13 (piano puzzle)")
 ]
 
 
