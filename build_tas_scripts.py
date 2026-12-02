@@ -108,7 +108,7 @@ module TASDump
 
   def self.build_state
     s = {}
-    s['tl'] = 'TASv10'
+    s['tl'] = 'TASv11'
       s['frame'] = $tas_n
       s['in'] = $tas_in
       s['fps'] = $tas_fps
@@ -120,6 +120,11 @@ module TASDump
         s['scene'] = $scene.class.to_s
       rescue
         s['scene'] = '?'
+      end
+      begin
+        # set by command_201 before the map swap — earliest transfer signal
+        s['transferring'] = ($game_temp && $game_temp.player_transferring) ? 1 : 0
+      rescue
       end
       if $game_map != nil
         s['map_id'] = $game_map.instance_variable_get(:@map_id)

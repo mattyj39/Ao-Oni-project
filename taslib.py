@@ -76,6 +76,8 @@ class TAS:
         self.verbose = verbose
         self._last = {}
         self._game = None
+        self._map_id_seen = None
+        self._map_change_frame = None
         self._log("TAS ready")
 
     # ---------- logging ----------
@@ -109,18 +111,29 @@ class TAS:
         protocol fallback). Caches it in self._last for the accessors."""
         st = shared_state()
         if st is not None:
-            self._last = st
             self._shm_ok = True
-            return st
-        self._shm_ok = False
-        try:
-            st = get_state(timeout=timeout)
-        except Exception:
-            # likely unfocused/paused — refocus and retry once
-            self._focus()
-            st = get_state(timeout=timeout)
+        else:
+            self._shm_ok = False
+            try:
+                st = get_state(timeout=timeout)
+            except Exception:
+                # likely unfocused/paused — refocus and retry once
+                self._focus()
+                st = get_state(timeout=timeout)
         self._last = st
+        self._track_map(st)
         return st
+
+    def _track_map(self, st):
+        """Record the frame of the last map_id change (transfer drift
+        window for walk()'s settle)."""
+        st = st or {}
+        mid = st.get("map_id")
+        if mid != self._map_id_seen:
+            fr = st.get("frame")
+            if fr is not None:
+                self._map_change_frame = fr
+            self._map_id_seen = mid
 
     def _poll_delay(self, poll):
         """Shared-memory reads are ~free, so poll tighter when live;
@@ -633,37 +646,48 @@ class TAS:
             raise ValueError(f"walk: bad direction {direction!r}")
         dx, dy = self._DIRS[d]
 
-        # settle first: after map transitions/events the player can
-        # still be mid-step — capturing st0 now would offset the
-        # target by the residual motion. Logs state transitions while
-        # waiting (diagnostic for post-transfer drift).
-        t_settle = time.time()
-        last_sig = None
-        while time.time() - t_settle < 2.0:
-            try:
-                st = self.state(timeout=1.0)
-            except Exception:
-                st = None
-            if st is not None:
-                pl = st.get("player") or {}
-                sig = (self._pos_of(st), pl.get("can_move"),
-                       pl.get("moving"), pl.get("rx"), pl.get("ry"),
-                       pl.get("d"))
-                if sig != last_sig:
-                    self._log(f"settle: pos={sig[0]} can_move={sig[1]} "
-                              f"moving={sig[2]} rx={sig[3]} ry={sig[4]} "
-                              f"d={sig[5]}")
-                    last_sig = sig
-                if sig[1] is not False and not sig[2]:
-                    break
-            time.sleep(0.05)
-        settle_t = time.time() - t_settle
-
         st0 = self.state()
         x0, y0 = self._pos_of(st0)
         map0, scene0 = st0.get("map_id"), st0.get("scene")
         if x0 is None or y0 is None:
             raise RuntimeError("walk: no player position in state")
+
+        # settle only when needed: a recent map change (post-transfer
+        # drift) or locked movement. Otherwise the ~0.2s step-animation
+        # tail would stall every walk — tile pos commits at move start,
+        # so a mid-animation baseline is already correct.
+        pl = st0.get("player") or {}
+        recent_map = self._map_change_frame is not None and \
+            (st0.get("frame") or 0) - self._map_change_frame < 90
+        if pl.get("can_move") is False or recent_map:
+            t_settle = time.time()
+            last_sig = None
+            while time.time() - t_settle < 2.0:
+                try:
+                    st = self.state(timeout=1.0)
+                except Exception:
+                    st = None
+                if st is not None:
+                    pl = st.get("player") or {}
+                    sig = (self._pos_of(st), pl.get("can_move"),
+                           pl.get("moving"), pl.get("rx"), pl.get("ry"),
+                           pl.get("d"))
+                    if sig != last_sig:
+                        self._log(f"settle: pos={sig[0]} "
+                                  f"can_move={sig[1]} moving={sig[2]} "
+                                  f"rx={sig[3]} ry={sig[4]} d={sig[5]}")
+                        last_sig = sig
+                    if sig[1] is not False and not sig[2]:
+                        break
+                time.sleep(0.05)
+            settle_t = time.time() - t_settle
+            st0 = self.state()
+            x0, y0 = self._pos_of(st0)
+            map0, scene0 = st0.get("map_id"), st0.get("scene")
+            if x0 is None or y0 is None:
+                raise RuntimeError("walk: no player position in state")
+        else:
+            settle_t = 0.0
         target = (x0 + dx * tiles, y0 + dy * tiles)
 
         self._log(f"walk {direction} x{tiles}: ({x0},{y0}) -> {target}"
@@ -672,7 +696,8 @@ class TAS:
         stop_wd = threading.Event()
         wd = threading.Thread(
             target=self._map_watchdog,
-            args=(map0, scene0, release, stop_wd), daemon=True)
+            args=(map0, scene0, release, stop_wd, direction),
+            daemon=True)
         wd.start()
         last = (x0, y0)
         moved = 0
@@ -697,6 +722,7 @@ class TAS:
                         break
                     p = self._pos_of(st)
                     if p == target:
+                        last = p
                         reached = True
                         break
                     if p != last:
@@ -721,20 +747,33 @@ class TAS:
         self._verify_walk_end(direction, map0, scene0, last)
         return moved
 
-    def _map_watchdog(self, map0, scene0, release, stop):
-        """Release a held direction the instant map/scene changes.
+    def _map_watchdog(self, map0, scene0, release, stop, direction):
+        """Release a held direction the instant a transfer starts.
 
         The main walk loop polls at ~30ms; a map transfer can complete
         and the new map start sampling input while the key is still
-        down, costing an extra step in the next room. shared_state()
-        reads are ~free, so poll at 5ms and release near-frame-fast.
+        down, costing an extra step in the next room. Polls shared
+        memory at 5ms and releases on $game_temp.player_transferring
+        (set before the swap, giving maximum lead time) or on the
+        map/scene change itself. Re-sends key-up briefly afterwards:
+        an injected key-up can sit in the input queue across a heavy
+        map load and the new map may sample the stale 'pressed' state.
         No-op on the file protocol (shared_state returns None)."""
         while not stop.is_set():
             st = shared_state()
-            if st is not None and (st.get("map_id") != map0
+            if st is not None and (st.get("transferring")
+                                   or st.get("map_id") != map0
                                    or st.get("scene") != scene0):
-                self._log("watchdog: map/scene changed, key released")
+                self._log("watchdog: transfer/map change, key released")
                 release()
+                for _ in range(15):
+                    if stop.is_set():
+                        break
+                    time.sleep(0.02)
+                    try:
+                        key_up(direction)
+                    except Exception:
+                        pass
                 return
             time.sleep(0.005)
 
