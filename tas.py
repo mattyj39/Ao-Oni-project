@@ -319,7 +319,11 @@ def vtap(name, hold=0.06):
 VSET_OFF = CMD_OFF + 24
 _VSET_MAGIC = 0x56534554   # 'VSET'
 _VSET = struct.Struct("<IIIII")
-_vset_seq = [0]
+# Seed per-process: the game's $tas_vset_seq persists across Python
+# runs, so a fresh counter at 1 can collide with the last-applied
+# seq and the write is silently skipped. pid^time gives every
+# process a distinct seq space.
+_vset_seq = [((os.getpid() << 20) ^ int(time.time())) & 0xFFFFFFFF]
 
 
 def _vset_ok():

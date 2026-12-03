@@ -488,15 +488,31 @@ class TAS:
         vs = self._ensure().get("vars") or []
         return vs[i] if i < len(vs) else None
 
-    def set_var(self, i, value):
+    def set_var(self, i, value, timeout=1.5):
         """Set $game_variables[i] = value at runtime (TASv19+).
-        One-shot write applied on the next input tick; returns False
-        if the channel/build is unavailable."""
-        return vset_var(i, value)
+        Applies on the next input tick; polls until var(i) reads back
+        `value` (or `timeout`) — returns False if the channel/build is
+        unavailable or the game overwrote it immediately."""
+        if not vset_var(i, value):
+            return False
+        deadline = time.time() + timeout
+        while time.time() < deadline:
+            if self.var(i) == value:
+                return True
+            time.sleep(0.03)
+        return False
 
-    def set_switch(self, i, value=True):
-        """Set $game_switches[i] = bool(value) at runtime (TASv19+)."""
-        return vset_switch(i, value)
+    def set_switch(self, i, value=True, timeout=1.5):
+        """Set $game_switches[i] = bool(value) at runtime (TASv19+).
+        Same confirm-on-readback contract as set_var."""
+        if not vset_switch(i, value):
+            return False
+        deadline = time.time() + timeout
+        while time.time() < deadline:
+            if self.switch(i) == bool(value):
+                return True
+            time.sleep(0.03)
+        return False
 
     def switch(self, i):
         """Value of game switch `i`; accepts int or numeric string."""
