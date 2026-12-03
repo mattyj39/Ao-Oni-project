@@ -15,6 +15,8 @@ Usage:
   python run_tas.py                      # boot new + all segments
   python run_tas.py --list               # show segments
   python run_tas.py --from library_key   # run library_key..bathroom
+  python run_tas.py --from library_key --to library   # stop after library
+  python run_tas.py --to piano           # plate..piano (from the start)
   python run_tas.py --only plate         # just one segment
   python run_tas.py --only plate --boot none   # game already in-game
   python run_tas.py --boot load --slot 2       # load File2 specifically
@@ -216,7 +218,7 @@ def seg_library(tas: TAS):
     tas.walk(direction="left", tiles=1)
     tas.wait_map(4)
     tas.walk(direction="left", tiles=10)
-    tas.wait(lambda _: tas.oni_distance() == 5, timeout=60,
+    tas.wait(lambda _: tas.oni_distance() == 1, timeout=60,
              what="oni close")
     tas.walk(direction="left", tiles=1)
     tas.wait_map(9)
@@ -316,6 +318,7 @@ def _parse(argv):
     boot = "new"
     only = None
     start = None
+    end = None
     slot = None
     i = 0
     while i < len(argv):
@@ -333,6 +336,9 @@ def _parse(argv):
         elif a == "--from" and i + 1 < len(argv):
             start = argv[i + 1]
             i += 1
+        elif a == "--to" and i + 1 < len(argv):
+            end = argv[i + 1]
+            i += 1
         elif a == "--slot" and i + 1 < len(argv):
             slot = int(argv[i + 1])
             i += 1
@@ -349,6 +355,14 @@ def _parse(argv):
         sel = names[names.index(start):]
     else:
         sel = names
+    if end is not None:
+        if end not in names:
+            raise SystemExit(f"unknown segment '{end}' — try --list")
+        if end not in sel:
+            raise SystemExit(
+                f"--to '{end}' is not reachable from the selection "
+                f"(starts at '{sel[0]}')")
+        sel = sel[:sel.index(end) + 1]
     return boot, sel, slot
 
 
