@@ -116,9 +116,9 @@ def load_game(tas: TAS, slot: int = None):
             tas.tap("up")
         else:
             break
-    tas.tap("c")
+    tas.spam("c", lambda s: s.get("scene") == "Scene_Load",
+             timeout=60, what="load menu")
     print(">>> title confirm")
-    tas.wait_scene("Scene_Load", timeout=60)
     if slot is not None:
         _select_save_slot(tas, slot - 1)
         print(f">>> save slot {slot} selected: {tas.save_file()}",
@@ -218,7 +218,7 @@ def seg_library(tas: TAS):
     tas.walk(direction="left", tiles=1)
     tas.wait_map(4)
     tas.walk(direction="left", tiles=10)
-    tas.wait(lambda _: tas.oni_distance() == 1, timeout=60,
+    tas.wait(lambda _: tas.oni_distance() == 4, timeout=60,
              what="oni close")
     tas.walk(direction="left", tiles=1)
     tas.wait_map(9)
@@ -262,11 +262,11 @@ def seg_doorknob(tas: TAS):
     tas.wait_dialog_open()
     tas.skip_dialog()
     tas.wait(lambda _: tas.can_move(), timeout=60, what="cutscene")
-    tas.tap("up")
-    tas.tap("x")
-    tas.wait_scene("Scene_Menu")
-    tas.tap("c")
-    tas.wait_scene("Scene_Item")
+    tas.turn("up")
+    tas.spam("x", lambda s: s.get("scene") == "Scene_Menu",
+             timeout=20, what="menu")
+    tas.spam("c", lambda s: s.get("scene") == "Scene_Item",
+             timeout=20, what="items")
     tas.tap("right")
     tas.tap("c")
     tas.wait_dialog_open()
@@ -281,7 +281,7 @@ def seg_doorknob(tas: TAS):
     tas.wait_map(19)
     tas.walk(direction="left", tiles=5)
     tas.walk(direction="down", tiles=3)
-    tas.tap("left")
+    tas.turn("left")
     tas.spam("c", lambda _: tas.switch(13), timeout=60, what="bed moved")
     tas.walk(direction="left", tiles=1)
     tas.wait_map(8)
