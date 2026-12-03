@@ -225,17 +225,19 @@ class TAS:
         return {"value": val, "index": d.get("numidx"),
                 "digits": digs, "var": d.get("numvar"), "seq": seq}
 
-    def num_set(self, code, timeout=30.0, poll=0.06):
+    def num_set(self, code, timeout=30.0):
         """Enter `code` (digit string) into the open number-input window
         (safe dials, combination locks). Requires TASv18+ — earlier
         builds' virtual repeat? never fires inside
         Window_InputNumber (it calls repeat? multiple times per frame).
 
-        Walks the digit cursor left->right, then sets each digit with
-        whichever of up (+1) / down (-1, wraps) is fewer presses — one
-        tap = exactly one step, verified against the live `seq` after
-        every press. Returns True when the displayed number equals
-        `code`; the caller still has to confirm with C."""
+        Fast path: plans every cursor move and digit press from one
+        state snapshot, then fires them back-to-back (~90ms each —
+        hold+release each span >=1 input tick so every press is a
+        clean repeat? edge), and verifies the result once. On
+        mismatch falls back to the per-step verified loop, so a
+        dropped press self-heals. Returns True when the displayed
+        number equals `code`; the caller still has to confirm with C."""
         code = str(code)
         t0 = time.time()
         ni = self.num_input()
@@ -243,6 +245,42 @@ class TAS:
             return False
         digs = ni.get("digits") or len(code)
         code = code.zfill(digs)[-digs:]  # left-pad/truncate to width
+
+        # ---- fast path: batch all presses, verify once ----
+        seq = ni.get("seq") or ""
+        cur_idx = ni.get("index") or 0
+        ops = []
+        for pos in range(digs):
+            tgt = int(code[pos]) if code[pos].isdigit() else 0
+            cur = int(seq[pos]) if pos < len(seq) and seq[pos].isdigit() else 0
+            rd = (pos - cur_idx) % digs
+            ld = (cur_idx - pos) % digs
+            ops += ["right"] * rd if rd <= ld else ["left"] * ld
+            cur_idx = pos
+            up = (tgt - cur) % 10     # presses of "up"   (+1)
+            dn = (cur - tgt) % 10     # presses of "down" (-1)
+            ops += ["up"] * up if up <= dn else ["down"] * dn
+        self._focus()
+        for k in ops:
+            vtap(k, hold=0.045)
+            time.sleep(0.045)
+            if time.time() - t0 > timeout:
+                break
+        ni = self.num_input()
+        if ni and (ni.get("seq") or "") == code:
+            return True
+        # ---- fallback: verified per-step loop ----
+        return self._num_set_slow(code, max(1.0, timeout - (time.time() - t0)))
+
+    def _num_set_slow(self, code, timeout=30.0, poll=0.08):
+        """Per-step verified num_set fallback — taps once, re-reads
+        seq after every press. Slower but immune to dropped presses."""
+        t0 = time.time()
+        ni = self.num_input()
+        if not ni:
+            return False
+        digs = ni.get("digits") or len(code)
+        code = code.zfill(digs)[-digs:]
         for pos in range(digs):
             # --- move cursor to `pos` (left/right wrap) ---
             while True:
@@ -266,7 +304,7 @@ class TAS:
                 seq = ni.get("seq") or ""
                 ch = seq[pos] if pos < len(seq) else ""
                 cur = int(ch) if ch.isdigit() else 0
-                tgt = int(code[pos])
+                tgt = int(code[pos]) if code[pos].isdigit() else 0
                 if cur == tgt:
                     break
                 up = (tgt - cur) % 10     # presses of "up"
