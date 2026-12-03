@@ -24,7 +24,7 @@ sys.path.insert(0, HERE)
 from tas import shared_state, _norm, walk_to  # noqa: E402
 from taslib import TAS  # noqa: E402
 from instrument import (Game, tap_key, key_down, key_up, focus_window,  # noqa: E402
-                        find_pid)
+                        find_pid, user32)
 from marshal_load import load_file, BStr  # noqa: E402
 
 
@@ -170,7 +170,15 @@ class App:
     # ---- game access ----
     def ensure_game(self):
         """Return the Game handle, (re)creating it if needed; focuses
-        the window on first attach. None if the game isn't running."""
+        the window on first attach. None if the game isn't running.
+        A cached handle whose window is gone (game restarted) is
+        dropped and re-attached automatically."""
+        if self.game is not None and not user32.IsWindow(self.game.hwnd):
+            try:
+                self.game.close()
+            except Exception:
+                pass
+            self.game = None
         if self.game is None:
             try:
                 self.game = Game()

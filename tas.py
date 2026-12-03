@@ -139,7 +139,20 @@ def shared_state(retries=100):
         return None
     now = time.time()
     if _shm["seq"] >= 0 and now - _shm["mtime"] > SHM_STALE:
-        return None
+        # Channel looks dead — but probe the header once before giving
+        # up: the game may have restarted (seq restarts low) or simply
+        # resumed after a pause. Without this probe the early return
+        # makes staleness permanent — mtime could never refresh.
+        try:
+            magic, seq, ln, _r = _HDR.unpack(
+                ctypes.string_at(addr, 16))
+        except Exception:
+            return None
+        if (magic != SHM_MAGIC or (seq & 1) or ln <= 0
+                or ln > SHM_SIZE - 16 or seq == _shm["seq"]):
+            return None
+        _shm["seq"] = seq
+        _shm["mtime"] = time.time()
     for _ in range(retries):
         try:
             magic, seq, ln, _r = _HDR.unpack(

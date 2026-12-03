@@ -94,9 +94,10 @@ class TAS:
     # ---------- state ----------
     def _focus(self):
         """Best-effort focus of the game window (game pauses when
-        unfocused, which stalls the state channel)."""
+        unfocused, which stalls the state channel). A cached handle
+        whose window is gone (game restarted) is dropped and re-found."""
         try:
-            if self._game is None:
+            if self._game is None or not user32.IsWindow(self._game.hwnd):
                 self._game = Game()
             focus_window(self._game.hwnd)
         except Exception:
