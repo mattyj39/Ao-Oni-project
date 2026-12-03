@@ -231,13 +231,13 @@ class TAS:
         builds' virtual repeat? never fires inside
         Window_InputNumber (it calls repeat? multiple times per frame).
 
-        Fast path: plans every cursor move and digit press from one
-        state snapshot, then fires them back-to-back (~90ms each —
-        hold+release each span >=1 input tick so every press is a
-        clean repeat? edge), and verifies the result once. On
-        mismatch falls back to the per-step verified loop, so a
-        dropped press self-heals. Returns True when the displayed
-        number equals `code`; the caller still has to confirm with C."""
+        Per-position batching: each digit's cursor move and digit
+        presses fire together (~100ms per press), then seq/index is
+        verified once per position — a dropped press only costs a
+        top-up round for that digit. Falls back to the per-step
+        verified loop if a position won't settle. Returns True when
+        the displayed number equals `code`; the caller still has to
+        confirm with C."""
         code = str(code)
         t0 = time.time()
         ni = self.num_input()
@@ -245,32 +245,69 @@ class TAS:
             return False
         digs = ni.get("digits") or len(code)
         code = code.zfill(digs)[-digs:]  # left-pad/truncate to width
+        deadline = t0 + timeout
+        self._focus()
 
-        # ---- fast path: batch all presses, verify once ----
-        seq = ni.get("seq") or ""
-        cur_idx = ni.get("index") or 0
-        ops = []
+        # Per-position batch: fire a position's cursor+digit presses
+        # together (~100ms each), then verify once. A dropped press
+        # (frame hitch shrinking a hold below one input tick) only
+        # costs a top-up round for that position — never corrupts
+        # later digits. Falls back to the per-step loop if a
+        # position won't settle.
         for pos in range(digs):
             tgt = int(code[pos]) if code[pos].isdigit() else 0
-            cur = int(seq[pos]) if pos < len(seq) and seq[pos].isdigit() else 0
-            rd = (pos - cur_idx) % digs
-            ld = (cur_idx - pos) % digs
-            ops += ["right"] * rd if rd <= ld else ["left"] * ld
-            cur_idx = pos
+            if not self._num_cursor_to(pos, digs, deadline):
+                return self._num_set_slow(code, max(1.0, deadline - time.time()))
+            if not self._num_digit_to(pos, tgt, deadline):
+                return self._num_set_slow(code, max(1.0, deadline - time.time()))
+        return True
+
+    def _num_tap(self, key):
+        """One fast repeat?-edge press: 50ms hold + 50ms release —
+        each phase spans >=1 input tick at 40fps so the press always
+        registers as exactly one step."""
+        vtap(key, hold=0.05)
+        time.sleep(0.05)
+
+    def _num_cursor_to(self, pos, digs, deadline, rounds=6):
+        """Batch-tap the digit cursor to `pos`, verifying index after
+        each round of taps. True when index == pos."""
+        for _ in range(rounds):
+            ni = self.num_input()
+            if not ni:
+                return False
+            idx = ni.get("index") or 0
+            if idx == pos:
+                return True
+            rd = (pos - idx) % digs
+            ld = (idx - pos) % digs
+            key = "right" if rd <= ld else "left"
+            for _ in range(min(rd, ld)):
+                if time.time() > deadline:
+                    return False
+                self._num_tap(key)
+        return False
+
+    def _num_digit_to(self, pos, tgt, deadline, rounds=6):
+        """Batch-tap up/down until digit `pos` equals `tgt`,
+        verifying seq after each round. True on match."""
+        for _ in range(rounds):
+            ni = self.num_input()
+            if not ni:
+                return False
+            seq = ni.get("seq") or ""
+            ch = seq[pos] if pos < len(seq) else ""
+            cur = int(ch) if ch.isdigit() else 0
+            if cur == tgt:
+                return True
             up = (tgt - cur) % 10     # presses of "up"   (+1)
             dn = (cur - tgt) % 10     # presses of "down" (-1)
-            ops += ["up"] * up if up <= dn else ["down"] * dn
-        self._focus()
-        for k in ops:
-            vtap(k, hold=0.045)
-            time.sleep(0.045)
-            if time.time() - t0 > timeout:
-                break
-        ni = self.num_input()
-        if ni and (ni.get("seq") or "") == code:
-            return True
-        # ---- fallback: verified per-step loop ----
-        return self._num_set_slow(code, max(1.0, timeout - (time.time() - t0)))
+            key = "up" if up <= dn else "down"
+            for _ in range(min(up, dn)):
+                if time.time() > deadline:
+                    return False
+                self._num_tap(key)
+        return False
 
     def _num_set_slow(self, code, timeout=30.0, poll=0.08):
         """Per-step verified num_set fallback — taps once, re-reads
