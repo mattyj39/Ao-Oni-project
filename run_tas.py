@@ -20,8 +20,11 @@ Usage:
   python run_tas.py --only plate         # just one segment
   python run_tas.py --only plate --boot none   # game already in-game
   python run_tas.py --boot load --slot 2       # load File2 specifically
+  python run_tas.py --cheat on                 # pass cheat=True to segments
+  python run_tas.py --cheat off                # pass cheat=False
 """
 
+import inspect
 import os
 import sys
 import time
@@ -291,22 +294,59 @@ def seg_doorknob(tas: TAS):
     _done(tas, "doorknob")
 
 
-def seg_piano(tas: TAS, cheat: bool = False):
+def seg_piano(tas: TAS, cheat: bool = True):
     _expect_map(tas, 8)
     tas.walk(direction="right", tiles=8)
     tas.walk(direction="up", tiles=7)
     tas.spam("c", lambda _: tas.switch(22), timeout=60, what="piano room shelf")
     tas.spam("c", lambda _: tas.in_dialog(), timeout=60, what="piano room safe")
     if cheat:
-        pass
+        code: str = ["9761", "6392", "1416", "6799", "5156"][tas.var(16) - 1]
+        if not tas.num_set(code, timeout=30):
+            raise RuntimeError(f"num_set({code}) failed")
+        tas.tap_until("c", lambda _: not tas.in_dialog(), timeout=20)
     else:
-        print(tas.var(12))
-        # code 1: 9761 — num_set walks cursor + picks shortest
         # up/down direction per digit (TASv18 repeat? fix required)
+        # num_set walks cursor + picks shortest
+        # codes not in order of id, but fastest to slowest
+        # code 1: 9761 (9 taps)
         if not tas.num_set("9761", timeout=30):
             raise RuntimeError("num_set(9761) failed")
-        tas.spam("c", lambda _: not tas.in_dialog(), timeout=20, what="try code 1")
-        #if tas.var(12) != 0:
+        tas.tap_until("c", lambda _: not tas.in_dialog(), timeout=20)
+        if tas.var(12) == 0:
+            tas.tap_until("c", lambda _: tas.in_dialog(), timeout=20)
+            # code 2: 6799 (9 taps)
+            if not tas.num_set("6799", timeout=30):
+                raise RuntimeError("num_set(6799) failed")
+            tas.tap_until("c", lambda _: not tas.in_dialog(), timeout=20)
+            if tas.var(12) == 0:
+                tas.tap_until("c", lambda _: tas.in_dialog(), timeout=20)
+                # code 3: 1416 (10 taps)
+                if not tas.num_set("1416", timeout=30):
+                    raise RuntimeError("num_set(1416) failed")
+                tas.tap_until("c", lambda _: not tas.in_dialog(), timeout=20)
+                if tas.var(12) == 0:
+                    tas.tap_until("c", lambda _: tas.in_dialog(), timeout=20)
+                    # code 4: 6392 (10 taps)
+                    if not tas.num_set("6392", timeout=30):
+                        raise RuntimeError("num_set(6392) failed")
+                    tas.tap_until("c", lambda _: not tas.in_dialog(), timeout=20)
+                    if tas.var(12) == 0:
+                        tas.tap_until("c", lambda _: tas.in_dialog(), timeout=20)
+                        # code 5: 5156 (15 taps)
+                        if not tas.num_set("5156", timeout=30):
+                            raise RuntimeError("num_set(5156) failed")
+                        tas.tap_until("c", lambda _: not tas.in_dialog(), timeout=20)
+                        if tas.var(12) == 0:
+                            raise RuntimeError("no code worked")
+    tas.spam("c", lambda _: tas.in_dialog(), timeout=20, what="")
+    tas.skip_dialog()
+    tas.walk(direction="down", tiles=8)
+    tas.walk(direction="left", tiles=4)
+    tas.walk(direction="down", tiles=1)
+    tas.wait_dialog_open()
+    tas.skip_dialog()
+    tas.wait_map(13)
     _done(tas, "piano")
 
 
@@ -320,12 +360,14 @@ SEGMENTS = [
 
 
 def _parse(argv):
-    """Parse CLI args -> (boot, segment names, save slot or None)."""
+    """Parse CLI args -> (boot, segment names, save slot or None,
+    cheat flag or None)."""
     boot = "new"
     only = None
     start = None
     end = None
     slot = None
+    cheat = None
     i = 0
     while i < len(argv):
         a = argv[i]
@@ -348,6 +390,18 @@ def _parse(argv):
         elif a == "--slot" and i + 1 < len(argv):
             slot = int(argv[i + 1])
             i += 1
+        elif a == "--cheat" and i + 1 < len(argv):
+            v = argv[i + 1].lower()
+            if v in ("on", "true", "1", "yes"):
+                cheat = True
+            elif v in ("off", "false", "0", "no"):
+                cheat = False
+            else:
+                raise SystemExit(
+                    f"--cheat expects on|off, got '{argv[i + 1]}'")
+            i += 1
+        elif a == "--no-cheat":
+            cheat = False
         i += 1
     if slot is not None and not 1 <= slot <= 4:
         raise SystemExit("--slot must be 1-4")
@@ -369,11 +423,12 @@ def _parse(argv):
                 f"--to '{end}' is not reachable from the selection "
                 f"(starts at '{sel[0]}')")
         sel = sel[:sel.index(end) + 1]
-    return boot, sel, slot
+    return boot, sel, slot, cheat
 
 
 def main(argv=None):
-    boot, sel, slot = _parse(sys.argv[1:] if argv is None else argv)
+    boot, sel, slot, cheat = _parse(
+        sys.argv[1:] if argv is None else argv)
     ensure_game()
     tas = TAS()
 
@@ -384,14 +439,22 @@ def main(argv=None):
     elif boot != "none":
         raise SystemExit(f"unknown boot '{boot}' (new|load|none)")
 
+    start = time.time()
     for name in sel:
         fn = dict((n, f) for n, f, _ in SEGMENTS)[name]
         print(f">>> segment {name}", flush=True)
-        fn(tas)
+        # pass --cheat only to segments that declare a cheat param;
+        # others keep their own defaults when the flag is absent
+        if cheat is not None and "cheat" in inspect.signature(fn).parameters:
+            fn(tas, cheat=cheat)
+        else:
+            fn(tas)
+    dt = time.time() - start
 
     st = tas.state()
     print(">>> ALL DONE: scene=%s map=%s pos=%s" % (
         st.get("scene"), st.get("map_id"), tas.pos()))
+    print(f"Time elapsed: {dt:3f} s")
 
 
 if __name__ == "__main__":
