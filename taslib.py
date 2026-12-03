@@ -263,6 +263,90 @@ class TAS:
         self-refreshes, so the cursor index is always current."""
         return self.cmd().get("i")
 
+    def item_state(self):
+        """Scene_Item menu state, or {} outside the item scene.
+
+        {'iidx': list cursor, 'iact': list window active,
+         'imax': entry count, 'tidx': target cursor (-1 = whole party,
+         >=0 = actor index), 'tact': target window active,
+         'use': id of the item last chosen with C,
+         'list': [{id, nm, ty('i'/'w'/'a'), num, ce, sc, ok}],
+         'tactors': [{nm, hp, mhp}]}. TASv17+ build."""
+        return self._ensure().get("item") or {}
+
+    def item_find(self, item_id):
+        """Index of `item_id` in the Scene_Item list, or None."""
+        for i, e in enumerate(self.item_state().get("list") or []):
+            if e.get("id") == item_id:
+                return i
+        return None
+
+    def item_goto(self, idx, timeout=10.0, poll=0.08):
+        """Move the Scene_Item list cursor to entry `idx`.
+
+        The list is a 2-column grid: left/right step ±1 (column),
+        up/down step ±2 (row) with NO wraparound — down is blocked on
+        the last row, up on the first. Each tap is verified against the
+        live cursor, so a missed press just retries. Returns True when
+        the cursor reaches `idx`."""
+        deadline = time.time() + timeout
+        while time.time() < deadline:
+            it = self.item_state()
+            cur = it.get("iidx")
+            n = it.get("imax") or len(it.get("list") or [])
+            if cur == idx:
+                return True
+            if cur is None or not n or idx is None or not (0 <= idx < n):
+                return False
+            if cur % 2 != idx % 2:
+                # fix the column first (±1 keeps the row); both moves
+                # land on idx's parity, prefer right when legal
+                if cur < n - 1:
+                    self.tap("right")
+                elif cur > 0:
+                    self.tap("left")
+                else:
+                    return False
+            else:
+                rows = (n + 1) // 2
+                rcur, ridx = cur // 2, idx // 2
+                if ridx > rcur:
+                    self.tap("down")
+                elif ridx < rcur:
+                    self.tap("up")
+                else:
+                    return False
+            time.sleep(poll)
+        return False
+
+    def item_use(self, item_id, timeout=15.0):
+        """Select `item_id` in Scene_Item and press C.
+
+        When the item targets actors (scope >= 3) the target window
+        activates; this accepts the scene's preset cursor (-1 = whole
+        party for all-scope items, 0 = first actor otherwise) and
+        confirms. Returns True once C has been pressed on the item —
+        caller should then wait for Scene_Map/dialog as usual."""
+        idx = self.item_find(item_id)
+        if idx is None:
+            return False
+        if not self.item_goto(idx):
+            return False
+        self.tap("c")
+        # wait for the target window (or the scene to exit on items
+        # that run a common event directly)
+        deadline = time.time() + min(timeout, 5.0)
+        while time.time() < deadline:
+            it = self.item_state()
+            if not it:
+                return True  # scene already left Scene_Item
+            if it.get("tact"):
+                # preset cursor is correct for a solo party; confirm
+                self.tap("c")
+                return True
+            time.sleep(0.08)
+        return True
+
     def gold(self):
         """Party gold."""
         return self._ensure().get("gold")

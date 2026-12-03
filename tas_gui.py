@@ -139,6 +139,8 @@ class App:
         self.lbl_dlg.pack(anchor="w")
         self.lbl_cmd = tk.Label(top, text="", font=("Consolas", 9))
         self.lbl_cmd.pack(anchor="w")
+        self.lbl_item = tk.Label(top, text="", font=("Consolas", 9))
+        self.lbl_item.pack(anchor="w")
         self.lbl_oni = tk.Label(top, text="oni: -", font=("Consolas", 9, "bold"))
         self.lbl_oni.pack(anchor="w")
         self.lbl_actors = tk.Label(top, text="actors: -", font=("Consolas", 9))
@@ -469,6 +471,26 @@ class App:
             self.lbl_cmd.config(text="menu: " + " | ".join(parts))
         else:
             self.lbl_cmd.config(text="")
+
+        it = s.get("item") or {}
+        ilist = it.get("list") or []
+        if ilist:
+            iidx = it.get("iidx")
+            cur = ilist[iidx] if isinstance(iidx, int) and 0 <= iidx < len(ilist) else {}
+            parts = [(">" if i == iidx else " ") +
+                     f"{e.get('nm')}({e.get('id')})x{e.get('num')}"
+                     for i, e in enumerate(ilist)]
+            ttxt = ""
+            if it.get("tact"):
+                tidx = it.get("tidx")
+                tacts = it.get("tactors") or []
+                tnm = (tacts[tidx].get("nm") if isinstance(tidx, int)
+                       and 0 <= tidx < len(tacts) else "all")
+                ttxt = f"  -> target[{tidx}] {tnm}"
+            self.lbl_item.config(
+                text=f"items[{iidx}/{len(ilist)}]{ttxt}: " + " | ".join(parts))
+        else:
+            self.lbl_item.config(text="")
 
         self.lbl_oni.config(text=self._oni_text(s))
 

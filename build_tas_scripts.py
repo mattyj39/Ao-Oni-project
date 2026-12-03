@@ -141,7 +141,7 @@ module TASDump
 
   def self.build_state
     s = {}
-    s['tl'] = 'TASv16'
+    s['tl'] = 'TASv17'
       s['frame'] = $tas_n
       s['tickms'] = $tas_tick_ms || 0
       s['in'] = $tas_in
@@ -343,6 +343,74 @@ module TASDump
           rescue
           end
           s['cmd'] = c unless c.empty?
+        end
+      rescue
+      end
+      begin
+        # Scene_Item state (TASv17+): item list cursor/content, target
+        # window, and the item chosen with C. Lets the TAS navigate the
+        # menu deterministically instead of blind taps.
+        if $scene.class.to_s == 'Scene_Item'
+          iw = $scene.instance_variable_get(:@item_window)
+          tw = $scene.instance_variable_get(:@target_window)
+          it = {}
+          if iw != nil
+            begin; it['iidx'] = iw.index; rescue; end
+            begin; it['iact'] = iw.active ? true : false; rescue; end
+            begin; it['imax'] = iw.instance_variable_get(:@item_max); rescue; end
+            begin
+              data = iw.instance_variable_get(:@data) || []
+              it['list'] = data.map do |o|
+                h = {}
+                begin; h['id'] = o.id; rescue; end
+                begin; h['nm'] = o.name; rescue; end
+                begin
+                  if o.is_a?(RPG::Item)
+                    h['ty'] = 'i'
+                    h['num'] = $game_party.item_number(o.id)
+                    begin
+                      h['ok'] = $game_party.item_can_use?(o.id) ? true : false
+                    rescue
+                    end
+                  elsif o.is_a?(RPG::Weapon)
+                    h['ty'] = 'w'
+                    h['num'] = $game_party.weapon_number(o.id)
+                  else
+                    h['ty'] = 'a'
+                    h['num'] = $game_party.armor_number(o.id)
+                  end
+                rescue
+                end
+                begin; h['ce'] = o.common_event_id; rescue; end
+                begin; h['sc'] = o.scope; rescue; end
+                h
+              end
+            rescue
+            end
+          end
+          if tw != nil
+            begin; it['tidx'] = tw.index; rescue; end
+            begin; it['tact'] = tw.active ? true : false; rescue; end
+            begin; it['tvis'] = tw.visible ? true : false; rescue; end
+            acts = []
+            begin
+              $game_party.actors.each do |a|
+                ah = {}
+                begin; ah['nm'] = a.name; rescue; end
+                begin; ah['hp'] = a.hp; rescue; end
+                begin; ah['mhp'] = a.maxhp; rescue; end
+                acts << ah
+              end
+              it['tactors'] = acts
+            rescue
+            end
+          end
+          begin
+            ui = $scene.instance_variable_get(:@item)
+            it['use'] = ui.id if ui != nil && ui.respond_to?(:id)
+          rescue
+          end
+          s['item'] = it
         end
       rescue
       end
