@@ -33,6 +33,8 @@ $tas_shm_mcpi = nil
 $tas_vk = nil
 $tas_vt = nil
 $tas_vprev = 0
+$tas_vrep = {}
+$tas_vrepres = {}
 $tas_vdir4 = 0
 $tas_vdir8 = 0
 TAS_KEYS = []
@@ -107,6 +109,22 @@ module TASDump
       $tas_vt = trigs
       $tas_vdir4 = d4 if d4 >= 0 && d4 <= 8
       $tas_vdir8 = d8 if d8 >= 0 && d8 <= 9
+      # virtual repeat?: evaluate once per input_tick so every
+      # repeat? call within the frame sees the same result.
+      # (Window_InputNumber calls repeat? 2-3x per update — a
+      # per-call counter consumes the edge on the condition check
+      # and the digit change never fires.)
+      $tas_vk.each_key do |kc|
+        n = ($tas_vrep[kc] || 0) + 1
+        $tas_vrep[kc] = n
+        $tas_vrepres[kc] = (n == 1 || (n > 20 && (n - 20) % 6 == 0))
+      end
+      $tas_vrepres.keys.each do |kc|
+        unless $tas_vk[kc]
+          $tas_vrep[kc] = 0
+          $tas_vrepres.delete(kc)
+        end
+      end
     rescue
     end
   end
@@ -141,7 +159,7 @@ module TASDump
 
   def self.build_state
     s = {}
-    s['tl'] = 'TASv17'
+    s['tl'] = 'TASv18'
       s['frame'] = $tas_n
       s['tickms'] = $tas_tick_ms || 0
       s['in'] = $tas_in
@@ -498,17 +516,16 @@ module Input
     end
     # Menu cursors (Window_Selectable#update_cursor, Scene_File) move
     # on Input.repeat? — not covered by press?/trigger? overrides.
-    # Emulate engine repeat: fire on first held frame, then every 6
-    # frames after a 20-frame delay (~0.5s at 40fps).
+    # cmd_read precomputes the result once per input_tick (TASv18+),
+    # so all repeat? calls in a frame agree — matching the real
+    # engine's frame-consistent repeat?. Emulates engine repeat:
+    # fire on first held frame, then every 6 frames after a
+    # 20-frame delay (~0.5s at 40fps).
     alias_method :tas_in_rep_o, :repeat?
     def repeat?(kc)
       if $tas_vk && $tas_vk[kc]
-        $tas_vrep ||= {}
-        n = ($tas_vrep[kc] || 0) + 1
-        $tas_vrep[kc] = n
-        (n == 1 || (n > 20 && (n - 20) % 6 == 0)) ? true : false
+        ($tas_vrepres && $tas_vrepres[kc]) ? true : false
       else
-        $tas_vrep[kc] = 0 if $tas_vrep
         tas_in_rep_o(kc)
       end
     end

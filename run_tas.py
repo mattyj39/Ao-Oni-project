@@ -300,10 +300,13 @@ def seg_piano(tas: TAS, cheat: bool = False):
     if cheat:
         pass
     else:
-        # code 1: 9761
-        while True:
-            print(tas.num_input())
-            sleep(0.5)
+        print(tas.var(12))
+        # code 1: 9761 — num_set walks cursor + picks shortest
+        # up/down direction per digit (TASv18 repeat? fix required)
+        if not tas.num_set("9761", timeout=30):
+            raise RuntimeError("num_set(9761) failed")
+        tas.spam("c", lambda _: not tas.in_dialog(), timeout=20, what="try code 1")
+        #if tas.var(12) != 0:
     _done(tas, "piano")
 
 

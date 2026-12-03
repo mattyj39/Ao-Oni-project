@@ -225,6 +225,58 @@ class TAS:
         return {"value": val, "index": d.get("numidx"),
                 "digits": digs, "var": d.get("numvar"), "seq": seq}
 
+    def num_set(self, code, timeout=30.0, poll=0.06):
+        """Enter `code` (digit string) into the open number-input window
+        (safe dials, combination locks). Requires TASv18+ — earlier
+        builds' virtual repeat? never fires inside
+        Window_InputNumber (it calls repeat? multiple times per frame).
+
+        Walks the digit cursor left->right, then sets each digit with
+        whichever of up (+1) / down (-1, wraps) is fewer presses — one
+        tap = exactly one step, verified against the live `seq` after
+        every press. Returns True when the displayed number equals
+        `code`; the caller still has to confirm with C."""
+        code = str(code)
+        t0 = time.time()
+        ni = self.num_input()
+        if not ni:
+            return False
+        digs = ni.get("digits") or len(code)
+        code = code.zfill(digs)[-digs:]  # left-pad/truncate to width
+        for pos in range(digs):
+            # --- move cursor to `pos` (left/right wrap) ---
+            while True:
+                ni = self.num_input()
+                if not ni:
+                    return False
+                idx = ni.get("index") or 0
+                if idx == pos:
+                    break
+                rd = (pos - idx) % digs
+                ld = (idx - pos) % digs
+                self.tap("right" if rd <= ld else "left")
+                if time.time() - t0 > timeout:
+                    return False
+                time.sleep(poll)
+            # --- set digit at `pos` ---
+            while True:
+                ni = self.num_input()
+                if not ni:
+                    return False
+                seq = ni.get("seq") or ""
+                ch = seq[pos] if pos < len(seq) else ""
+                cur = int(ch) if ch.isdigit() else 0
+                tgt = int(code[pos])
+                if cur == tgt:
+                    break
+                up = (tgt - cur) % 10     # presses of "up"
+                dn = (cur - tgt) % 10     # presses of "down"
+                self.tap("up" if up <= dn else "down")
+                if time.time() - t0 > timeout:
+                    return False
+                time.sleep(poll)
+        return True
+
     def save_file(self, st=None):
         """Scene_File (load/save screen) cursor + slot info, or {}.
 
