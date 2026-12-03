@@ -267,10 +267,11 @@ def seg_doorknob(tas: TAS):
              timeout=20, what="menu")
     tas.spam("c", lambda s: s.get("scene") == "Scene_Item",
              timeout=20, what="items")
-    # Maniglia della Porta (item 7, CE16 'doorknob') — navigate the
-    # item list by id instead of blind taps (TASv17+ state).
-    if not tas.item_use(7):
-        raise RuntimeError("item_use(7) failed in Scene_Item")
+    # Cacciavite a stella (item 4, CE15 '+driver'): at (8,9) it yields
+    # the Maniglia della Porta + dialog — the segment's namesake.
+    # Navigate the item list by id, not blind taps (TASv17+ state).
+    if not tas.item_use(4):
+        raise RuntimeError("item_use(4) failed in Scene_Item")
     tas.wait_dialog_open()
     tas.skip_dialog()
     tas.walk(direction="right", tiles=1)
