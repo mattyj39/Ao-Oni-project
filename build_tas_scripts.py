@@ -35,6 +35,7 @@ $tas_vt = nil
 $tas_vprev = 0
 $tas_vrep = {}
 $tas_vrepres = {}
+$tas_vset_seq = 0
 $tas_vdir4 = 0
 $tas_vdir8 = 0
 TAS_KEYS = []
@@ -86,6 +87,7 @@ module TASDump
   end
   CMD_OFF = 4 * 1024 * 1024
   CMD_MAGIC = 0x4D434154
+  VSET_MAGIC = 0x56534554
   def self.cmd_read
     a = $tas_shm_addr
     return if a.nil? || a == 0 || $tas_shm_mcpi.nil?
@@ -125,6 +127,24 @@ module TASDump
           $tas_vrepres.delete(kc)
         end
       end
+      # var/switch write channel (TASv19+): 20-byte block at
+      # CMD_OFF+24 {magic, seq, kind, id, value}; applied once per
+      # seq change. kind 1=$game_variables, 2=$game_switches.
+      begin
+        buf2 = "\0" * 20
+        $tas_shm_mcpi.call(buf2, a + CMD_OFF + 24, 20)
+        m2, s2, kind, vid, vval = buf2.unpack('V5')
+        if m2 == VSET_MAGIC && s2 != $tas_vset_seq
+          $tas_vset_seq = s2
+          vval -= 4294967296 if vval > 2147483647
+          if kind == 1 && vid > 0
+            $game_variables[vid] = vval
+          elsif kind == 2 && vid > 0
+            $game_switches[vid] = (vval != 0)
+          end
+        end
+      rescue
+      end
     rescue
     end
   end
@@ -159,7 +179,7 @@ module TASDump
 
   def self.build_state
     s = {}
-    s['tl'] = 'TASv18'
+    s['tl'] = 'TASv19'
       s['frame'] = $tas_n
       s['tickms'] = $tas_tick_ms || 0
       s['in'] = $tas_in

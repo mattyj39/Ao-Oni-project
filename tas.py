@@ -309,6 +309,56 @@ def vtap(name, hold=0.06):
     return True
 
 
+# ---------- runtime var/switch writes (TASv19+) ----------
+# Second command block at CMD_OFF+24, sampled once per input_tick.
+# Layout: <IIIII> = magic, seq, kind, id, value
+#   kind 1 -> $game_variables[id] = value
+#   kind 2 -> $game_switches[id]  = (value != 0)
+# Applied once per seq change (edge), so repeated ticks don't
+# re-apply; at most ~one write per frame is effective.
+VSET_OFF = CMD_OFF + 24
+_VSET_MAGIC = 0x56534554   # 'VSET'
+_VSET = struct.Struct("<IIIII")
+_vset_seq = [0]
+
+
+def _vset_ok():
+    """True when the running build reads the vset block (TASv19+)."""
+    st = shared_state()
+    tl = (st or {}).get("tl") or ""
+    try:
+        return int(str(tl).lstrip("TASv")) >= 19
+    except (TypeError, ValueError):
+        return False
+
+
+def vset(kind, ident, value):
+    """Queue a one-shot var/switch write (kind: 1=variable, 2=switch,
+    ident: 1-based game id, value: int). Returns False without a
+    TASv19+ channel."""
+    addr = _shm_connect()
+    if not addr or not _vset_ok():
+        return False
+    _vset_seq[0] += 1
+    try:
+        ctypes.memmove(addr + VSET_OFF,
+                       _VSET.pack(_VSET_MAGIC, _vset_seq[0], kind,
+                                  ident, value & 0xFFFFFFFF), 20)
+        return True
+    except Exception:
+        return False
+
+
+def vset_var(ident, value):
+    """Set $game_variables[ident] = int(value) at runtime (TASv19+)."""
+    return vset(1, int(ident), int(value))
+
+
+def vset_switch(ident, value=True):
+    """Set $game_switches[ident] = bool(value) at runtime (TASv19+)."""
+    return vset(2, int(ident), 1 if value else 0)
+
+
 def vdir4(d):
     """Set virtual dir4 (0/2/4/6/8 = none/down/left/right/up)."""
     _vdir4[0] = int(d)

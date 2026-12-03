@@ -25,7 +25,8 @@ from collections import namedtuple
 
 from tas import (shared_state, press_until, tap_key, key_down,
                  key_up, engine_key, GAME_DIR,
-                 vtap, vpress, vrelease, vdir4, vclear)
+                 vtap, vpress, vrelease, vdir4, vclear,
+                 vset_var, vset_switch)
 from instrument import Game, focus_window, user32
 from marshal_load import load_file, BStr
 
@@ -486,6 +487,16 @@ class TAS:
         """Value of game variable `i` (None if out of range)."""
         vs = self._ensure().get("vars") or []
         return vs[i] if i < len(vs) else None
+
+    def set_var(self, i, value):
+        """Set $game_variables[i] = value at runtime (TASv19+).
+        One-shot write applied on the next input tick; returns False
+        if the channel/build is unavailable."""
+        return vset_var(i, value)
+
+    def set_switch(self, i, value=True):
+        """Set $game_switches[i] = bool(value) at runtime (TASv19+)."""
+        return vset_switch(i, value)
 
     def switch(self, i):
         """Value of game switch `i`; accepts int or numeric string."""
