@@ -95,15 +95,27 @@ class TAS:
         shared_state() is ~free; find_pid uses a Toolhelp snapshot —
         both cheap enough at 2Hz. On trigger, print and os._exit so
         the TAS dies immediately instead of timing out segment by
-        segment."""
+        segment.
+
+        Armed only after a live non-gameover state is seen: a dead
+        game's shm keeps serving its frozen payload (a fresh process
+        has no seq baseline, so the staleness probe can't reject it),
+        and a just-launched Game.exe has a gap before its first push.
+        Without arming, a run started right after a gameover-death
+        reads the corpse's Scene_Gameover and kills itself."""
+        armed = False
         while True:
             try:
                 st = shared_state()
-                if st is not None and st.get("scene") == "Scene_Gameover":
-                    print("[watchdog] Scene_Gameover — killing TAS",
-                          flush=True)
-                    os._exit(3)
-                if not find_pid("Game.exe"):
+                if st is not None:
+                    if st.get("scene") == "Scene_Gameover":
+                        if armed:
+                            print("[watchdog] Scene_Gameover — "
+                                  "killing TAS", flush=True)
+                            os._exit(3)
+                    else:
+                        armed = True
+                if armed and not find_pid("Game.exe"):
                     print("[watchdog] Game.exe gone — killing TAS",
                           flush=True)
                     os._exit(4)
@@ -499,7 +511,7 @@ class TAS:
         idx = self.item_find(item_id)
         if idx is None:
             return False
-        if not self.item_goto(idx):
+        if not self.item_goto(idx, poll=0.0):
             return False
         self.tap("c")
         # wait for the target window (or the scene to exit on items
