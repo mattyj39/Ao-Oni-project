@@ -472,29 +472,28 @@ def seq_cell_dodge(tas: TAS):
     tas.walk(direction="down", tiles=1)
     tas.spam("c", lambda _: tas.switch(24), timeout=10, what="open cell door")
     tas.walk(direction="up", tiles=2)
-    tas.walk(direction="right", tiles=1)
-    tas.wait(lambda _: (tas.oni()["x"], tas.oni()["y"]) == (7, 7), timeout=10, what="wait oni")
     while True:
-        if tas.pos() == (8, 6):
-            tas.wait(lambda _: (tas.oni()["x"], tas.oni()["y"]) == (7, 7), timeout=3, what="oni position")
-            if tas.oni()["d"] == 8:
-                tas.walk(direction="down", tiles=1)
-            else:
-                tas.walk(direction="left", tiles=1)
-        elif tas.pos() == (7, 6):
-            tas.wait(lambda _: (tas.oni()["x"], tas.oni()["y"]) == (8, 7), timeout=3, what="oni position")
-            if tas.oni()["d"] == 8:
-                tas.walk(direction="down", tiles=1)
-            else:
-                tas.walk(direction="right", tiles=1)
-        elif tas.pos() == (8, 7):
-            tas.wait(lambda _: (tas.oni()["x"], tas.oni()["y"]) == (7, 6), timeout=3, what="oni position")
-            if tas.oni()["d"] == 6:
-                tas.walk(direction="left", tiles=1)
-            else:
-                tas.walk(direction="up", tiles=1)
+        pos = tas.pos()
+        if pos == (8, 6):
+            gate = lambda o: o is not None and \
+                (o["rx"] > 896 or o["ry"] < 896) and o["d"] > 4
+            choose = lambda o: "down" if o["ry"] < 896 else "left"
+        elif pos == (7, 6):
+            gate = lambda o: o is not None and \
+                (o["rx"] < 1024 or o["ry"] < 896) and o["d"] % 4 == 0
+            choose = lambda o: "down" if o["ry"] < 896 else "right"
+        elif pos == (8, 7):
+            gate = lambda o: o is not None and \
+                (o["rx"] > 896 or o["ry"] > 768) and o["d"] % 4 == 2
+            choose = lambda o: "left" if o["rx"] > 896 else "up"
         else:
-            break
+            break  # (7,7) or escaped — straight down to the door
+        # fresh oni() per poll inside the gate; the branch decision
+        # reuses the wait's final state so rx/ry/d can't tear across
+        # frames between the gate check and the direction pick
+        st = tas.wait(lambda _: gate(tas.oni()), timeout=10,
+                      what="oni gate")
+        tas.walk(choose(tas.oni(st)), tiles=1)
     tas.walk(direction="down", tiles=5)
     tas.wait_map(7)
     tas.walk(direction="down", tiles=7)
