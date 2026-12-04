@@ -1015,11 +1015,19 @@ class TAS:
         finally:
             stop_wd.set()
             release()
-        # tile pos commits at move start; the step-animation tail keeps
-        # player.moving true ~8 frames and action presses during it are
-        # eaten by check_event_trigger — wait for idle so the next
-        # interaction isn't swallowed.
-        self.wait_moving(False, timeout=1.0)
+        # tile pos commits at move START: when `reached`, the final
+        # step's ~8-frame animation is still running but can no longer
+        # be blocked — return immediately so the next walk's held
+        # direction is already down when the tail ends and its first
+        # step fires on the first usable frame (zero-lag chaining for
+        # tight dodges). Non-reached exits keep the settle wait: a
+        # bumped/aborted walk leaves the caller expecting a stopped
+        # player. Works for tiles=1 too — the in-flight step can't
+        # satisfy p == target (different axis or one tile short), so
+        # the held key simply bridges the tail until a fresh step
+        # commits the target pos.
+        if not reached:
+            self.wait_moving(False, timeout=1.0)
         self._log(f"walk {direction}: moved {moved+1}, "
                   f"{'reached' if reached else 'stopped at ' + str(last)}")
         self._verify_walk_end(direction, map0, scene0, last)
