@@ -17,6 +17,7 @@ import sys
 import threading
 import time
 import tkinter as tk
+import tkinter.font as tkfont
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -123,7 +124,8 @@ class App:
         self.tas = TAS(verbose=False)
         self._fps_hist = []
 
-        top = tk.Frame(root)
+        self.top_frame = tk.Frame(root)
+        top = self.top_frame
         top.pack(fill="x", padx=6, pady=4)
         self.lbl_scene = tk.Label(top, text="scene: -", font=("Consolas", 10, "bold"))
         self.lbl_scene.pack(anchor="w")
@@ -152,11 +154,17 @@ class App:
                                    command=self.close_all)
         self.btn_close.pack(side="right", anchor="n", padx=(0, 4))
 
-        self.txt = tk.Text(root, width=52, height=18, font=("Consolas", 9),
-                           state="disabled")
-        self.txt.pack(fill="both", expand=True, padx=6, pady=4)
+        self.txt_frame = tk.Frame(root)
+        self.txt_frame.pack(fill="both", expand=True, padx=6, pady=4)
+        self.txt = tk.Text(self.txt_frame, width=52, height=10,
+                           font=("Consolas", 9), state="disabled")
+        self.txt.pack(side="left", fill="both", expand=True)
+        self.sb = tk.Scrollbar(self.txt_frame, command=self.txt.yview)
+        self.sb.pack(side="right", fill="y")
+        self.txt.config(yscrollcommand=self.sb.set)
 
-        keys = tk.Frame(root)
+        self.keys_frame = tk.Frame(root)
+        keys = self.keys_frame
         keys.pack(fill="x", padx=6, pady=4)
         for name in ["c", "x", "enter", "space", "up", "down", "left", "right"]:
             tk.Button(keys, text=name, width=6,
@@ -541,10 +549,34 @@ class App:
         else:
             lines.append("  (none)")
 
+        # preserve scroll fraction — the text is rebuilt every poll and
+        # a naive delete/insert would jump back to the top each time
+        try:
+            frac = self.txt.yview()[0]
+        except Exception:
+            frac = 0.0
         self.txt.config(state="normal")
         self.txt.delete("1.0", "end")
         self.txt.insert("1.0", "\n".join(lines))
         self.txt.config(state="disabled")
+        # grow/shrink with content, capped by available screen height
+        self.txt.config(height=max(1, min(len(lines), self._max_text_lines())))
+        self.txt.yview_moveto(frac)
+
+    def _max_text_lines(self):
+        """Text lines that fit between the label block and key buttons,
+        bounded by screen height."""
+        try:
+            self.root.update_idletasks()  # accurate reqheight before layout settles
+            scr = self.root.winfo_screenheight()
+            chrome = (self.top_frame.winfo_reqheight()
+                      + self.keys_frame.winfo_reqheight() + 90)
+            avail = scr - chrome
+            f = tkfont.Font(font=self.txt.cget("font"))
+            ls = f.metrics("linespace") or 14
+            return max(4, int(avail / ls))
+        except Exception:
+            return 18
 
 
 def _make_noactivate():
