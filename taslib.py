@@ -1012,6 +1012,14 @@ class TAS:
                             if pl.get("can_move") is not False:
                                 recovered = True
                                 break
+                            # a message window means the lock needs
+                            # input — it can't recover on its own, so
+                            # don't sit out the rest of lock_timeout
+                            # (bump-into-NPC triggers land here: the
+                            # dialog is already open when we return)
+                            d = st.get("dlg") or {}
+                            if d.get("open") or d.get("showing"):
+                                break
                         if not recovered:
                             self._log("walk: movement locked, aborting "
                                       f"at {self._pos_of(st)}")

@@ -28,6 +28,7 @@ import inspect
 import os
 import sys
 import time
+from shutil import which
 from time import sleep
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -228,7 +229,7 @@ def seg_library(tas: TAS):
     """map 9 -> map 15 -> map 9: bathtub interaction."""
     _expect_map(tas, 9)
     tas.walk(direction="left", tiles=6)
-    tas.tap("up")
+    tas.walk(direction="up", tiles=1)
     tas.wait_map(15)
     tas.walk(direction="left", tiles=4)
     try:
@@ -350,7 +351,7 @@ def seg_piano(tas: TAS, cheat: bool = False):
     _done(tas, "piano")
 
 
-def seg(tas: TAS):
+def seg_lighter_fuel(tas: TAS):
     _expect_map(tas, 13)
     tas.walk(direction="right", tiles=2)
     tas.walk(direction="up", tiles=10)
@@ -361,8 +362,134 @@ def seg(tas: TAS):
     tas.wait_map(25)
     tas.walk(direction="right", tiles=2)
     tas.turn("up")
-    tas.events()
-    _done(tas, "")
+    for _ in range(5):
+        tas.spam("c", lambda _: tas.event_running(), timeout=10, what="push chair")
+        tas.walk(direction="up", tiles=1)
+    tas.spam("c", lambda _: tas.event_running(), timeout=10, what="push chair")
+    tas.walk(direction="right", tiles=1)
+    tas.walk(direction="up", tiles=2)
+    tas.turn("left")
+    tas.spam("c", lambda _: tas.event_running(), timeout=10, what="push chair")
+    tas.walk(direction="down", tiles=1)
+    tas.walk(direction="left", tiles=2)
+    tas.turn("up")
+    tas.spam("c", lambda _: tas.in_dialog(), timeout=10, what="pick lighter fuel")
+    tas.skip_dialog()
+    tas.tap_until("c", lambda _: not tas.event_running(), timeout=10)
+    tas.walk(direction="left", tiles=1)
+    tas.walk(direction="down", tiles=7)
+    tas.wait_map(13)
+    tas.walk(direction="right", tiles=4)
+    tas.walk(direction="down", tiles=3)
+    tas.wait_map(4)
+    tas.walk(direction="left", tiles=3)
+    tas.walk(direction="up", tiles=5)
+    tas.wait_map(72)
+    tas.walk(direction="right", tiles=4)
+    tas.wait_map(5)
+    _done(tas, "lighter_fuel")
+
+def seq_tatami_dodge(tas: TAS):
+    _expect_map(tas, 5)
+    tas.walk(direction="up", tiles=7)
+    tas.walk(direction="down", tiles=5)
+    tas.walk(direction="left", tiles=1)
+    tas.wait_map(72)
+    tas.walk(direction="left", tiles=3)
+    tas.walk(direction="down", tiles=3)
+    tas.wait_map(4)
+    tas.walk(direction="down", tiles=4)
+    tas.walk(direction="right", tiles=3)
+    tas.walk(direction="up", tiles=1)
+    tas.wait_map(13)
+    tas.walk(direction="up", tiles=2)
+    tas.walk(direction="left", tiles=4)
+    tas.walk(direction="up", tiles=1)
+    tas.wait_map(25)
+    tas.walk(direction="right", tiles=2)
+    tas.walk(direction="left", tiles=2)
+    tas.walk(direction="down", tiles=1) # extremely tight timing
+    tas.wait_map(13)
+    tas.walk(direction="right", tiles=4)
+    tas.walk(direction="down", tiles=3)
+    tas.wait_map(4)
+    tas.walk(direction="left", tiles=3)
+    tas.walk(direction="up", tiles=5)
+    tas.wait_map(72)
+    tas.walk(direction="right", tiles=4)
+    tas.wait_map(5)
+    _done(tas, "tatami_dodge")
+
+
+def seg_dark_room(tas: TAS):
+    _expect_map(tas, 5)
+    tas.walk(direction="right", tiles=2)
+    tas.walk(direction="up", tiles=11)
+    tas.spam("c", lambda _: tas.in_dialog(), timeout=10, what="lighter")
+    tas.skip_dialog()
+    tas.walk(direction="down", tiles=9)
+    tas.walk(direction="right", tiles=9)
+    tas.turn("up")
+    tas.spam("x", lambda s: s.get("scene") == "Scene_Menu", timeout=10, what="menu")
+    tas.spam("c", lambda s: s.get("scene") == "Scene_Item", timeout=10, what="items menu")
+    tas.item_use(6)
+    tas.spam("x", lambda s: s.get("scene") == "Scene_Menu", timeout=10, what="menu")
+    tas.spam("c", lambda s: s.get("scene") == "Scene_Item", timeout=10, what="items menu")
+    tas.item_use(7)
+    tas.spam("x", lambda s: s.get("scene") == "Scene_Menu", timeout=10, what="menu")
+    tas.spam("c", lambda s: s.get("scene") == "Scene_Item", timeout=10, what="items menu")
+    tas.item_use(8)
+    tas.wait(lambda s: s.get("scene") == "Scene_Map", timeout=10, what="use item")
+    tas.wait_dialog_open()
+    tas.skip_dialog()
+    tas.walk(direction="up", tiles=1)
+    tas.wait_map(7)
+    tas.spam("x", lambda s: s.get("scene") == "Scene_Menu", timeout=10, what="menu")
+    tas.spam("c", lambda s: s.get("scene") == "Scene_Item", timeout=10, what="items menu")
+    tas.item_use(12)
+    tas.wait(lambda s: s.get("scene") == "Scene_Map", timeout=10, what="use item")
+    tas.walk(direction="left", tiles=3)
+    tas.walk(direction="up", tiles=7)
+    tas.spam("c", lambda _: tas.switch(23), timeout=10, what="move shelf")
+    tas.walk(direction="up", tiles=1)
+    tas.wait_map(12)
+    _done(tas, "dark_room")
+
+
+def seq_cell_dodge(tas: TAS):
+    _expect_map(tas, 12)
+    tas.walk(direction="up", tiles=1)
+    tas.spam("c", lambda _: tas.switch(24), timeout=10, what="open cell door")
+    tas.walk(direction="up", tiles=2)
+    tas.walk(direction="right", tiles=1)
+    tas.turn("down")
+    tas.spam("c", lambda _: not tas.switch(24), timeout=10, what="close cell door")
+    tas.walk(direction="up", tiles=1)
+    tas.turn("right")
+    tas.spam("c", lambda _: tas.in_dialog(), timeout=10, what="pick up key")
+    tas.skip_dialog()
+    tas.walk(direction="left", tiles=1)
+    tas.walk(direction="down", tiles=1)
+    tas.spam("c", lambda _: tas.switch(24), timeout=10, what="open cell door")
+    tas.walk(direction="up", tiles=2)
+    tas.wait(lambda _: tas.oni_distance() == 1, timeout=10, what="wait oni")
+    tas.walk(direction="right", tiles=1) # extremely tight timing
+    tas.walk(direction="down", tiles=1)
+    tas.walk(direction="left", tiles=1)
+    tas.walk(direction="down", tiles=5)
+    tas.wait_map(7)
+    tas.walk(direction="down", tiles=7)
+    tas.walk(direction="right", tiles=3)
+    tas.walk(direction="down", tiles=1)
+    tas.wait_map(5)
+    tas.walk(direction="left", tiles=12)
+    tas.wait_map(72)
+    tas.walk(direction="left", tiles=7)
+    tas.walk(direction="up", tiles=1)
+    tas.wait_dialog_open()
+    tas.skip_dialog()
+    tas.wait_map(17)
+    _done(tas, "cell_dodge")
 
 
 SEGMENTS = [
@@ -370,7 +497,11 @@ SEGMENTS = [
     ("library_key", seg_library_key, "map 6 -> map 1 (chair + transit)"),
     ("library", seg_library, "map 1 -> map 9 (door + oni dodge)"),
     ("doorknob", seg_doorknob, "map 9 -> map 26 -> map 8 (doorknob)"),
-    ("piano", seg_piano, "map 8 -> map 13 (piano puzzle)")
+    ("piano", seg_piano, "map 8 -> map 13 (piano puzzle)"),
+    ("lighter_fuel", seg_lighter_fuel, "map 13 -> map 25 -> map 5 (lighter fuel)"),
+    ("tatami_dodge", seq_tatami_dodge, "map 5 -> map 5 (oni dodge)"),
+    ("dark_room", seg_dark_room, "map 5 -> map 7 -> map 12 (to cell room)"),
+    ("cell_dodge", seq_cell_dodge, "map 12 -> map 17 (oni cell dodge)")
 ]
 
 
