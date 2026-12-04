@@ -179,7 +179,7 @@ module TASDump
 
   def self.build_state
     s = {}
-    s['tl'] = 'TASv20'
+    s['tl'] = 'TASv21'
       s['frame'] = $tas_n
       s['tickms'] = $tas_tick_ms || 0
       s['in'] = $tas_in
@@ -270,6 +270,8 @@ module TASDump
             begin; h['y'] = ev.y; rescue; end
             begin; h['d'] = ev.direction; rescue; end
             begin; h['moving'] = ev.moving? ? true : false; rescue; end
+            begin; h['rx'] = ev.real_x; rescue; end
+            begin; h['ry'] = ev.real_y; rescue; end
             begin; h['opacity'] = ev.opacity; rescue; end
             begin; h['through'] = ev.through ? true : false; rescue; end
             begin; h['erased'] = ev.instance_variable_get(:@erased) ? true : false; rescue; end

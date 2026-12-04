@@ -472,10 +472,29 @@ def seq_cell_dodge(tas: TAS):
     tas.walk(direction="down", tiles=1)
     tas.spam("c", lambda _: tas.switch(24), timeout=10, what="open cell door")
     tas.walk(direction="up", tiles=2)
-    tas.wait(lambda _: tas.oni_distance() == 1, timeout=10, what="wait oni")
-    tas.walk(direction="right", tiles=1) # extremely tight timing
-    tas.walk(direction="down", tiles=1)
-    tas.walk(direction="left", tiles=1)
+    tas.walk(direction="right", tiles=1)
+    tas.wait(lambda _: (tas.oni()["x"], tas.oni()["y"]) == (7, 7), timeout=10, what="wait oni")
+    while True:
+        if tas.pos() == (8, 6):
+            tas.wait(lambda _: (tas.oni()["x"], tas.oni()["y"]) == (7, 7), timeout=3, what="oni position")
+            if tas.oni()["d"] == 8:
+                tas.walk(direction="down", tiles=1)
+            else:
+                tas.walk(direction="left", tiles=1)
+        elif tas.pos() == (7, 6):
+            tas.wait(lambda _: (tas.oni()["x"], tas.oni()["y"]) == (8, 7), timeout=3, what="oni position")
+            if tas.oni()["d"] == 8:
+                tas.walk(direction="down", tiles=1)
+            else:
+                tas.walk(direction="right", tiles=1)
+        elif tas.pos() == (8, 7):
+            tas.wait(lambda _: (tas.oni()["x"], tas.oni()["y"]) == (7, 6), timeout=3, what="oni position")
+            if tas.oni()["d"] == 6:
+                tas.walk(direction="left", tiles=1)
+            else:
+                tas.walk(direction="up", tiles=1)
+        else:
+            break
     tas.walk(direction="down", tiles=5)
     tas.wait_map(7)
     tas.walk(direction="down", tiles=7)

@@ -603,6 +603,10 @@ class TAS:
             if not hit:
                 continue
             e = dict(ev)
+            if ev.get("x") is not None and ev.get("y") is not None:
+                e["pos"] = (ev["x"], ev["y"])
+            if ev.get("rx") is not None and ev.get("ry") is not None:
+                e["rpos"] = (ev["rx"], ev["ry"])
             if px is not None and py is not None and \
                     ev.get("x") is not None and ev.get("y") is not None:
                 e["dist"] = abs(ev["x"] - px) + abs(ev["y"] - py)
