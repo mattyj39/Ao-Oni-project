@@ -68,13 +68,12 @@ def new_game(tas: TAS):
             tas.tap("down")
         else:
             break
-    tas.tap("c")
+    tas.spam("c", lambda s: s.get("scene") == "Scene_Map")
     print(">>> title confirm")
 
     # 3. opening cutscene (Scene_Map) -> skip with q -> name entry
-    tas.wait_scene("Scene_Map", timeout=60)
     tas.hold_until("q", lambda s: s.get("scene") == "Scene_Name",
-                   timeout=180, what="Scene_Name")
+                   timeout=10, what="Scene_Name")
     print(">>> name entry")
 
     # 4. cursor up, confirm name
@@ -267,10 +266,7 @@ def seg_doorknob(tas: TAS):
     tas.skip_dialog()
     tas.wait(lambda _: tas.can_move(), timeout=60, what="cutscene")
     tas.turn("up")
-    tas.spam("x", lambda s: s.get("scene") == "Scene_Menu",
-             timeout=20, what="menu")
-    tas.spam("c", lambda s: s.get("scene") == "Scene_Item",
-             timeout=20, what="items")
+    tas.open_item_menu(timeout=20)
     # Cacciavite a stella (item 4, CE15 '+driver'): at (8,9) it yields
     # the Maniglia della Porta + dialog — the segment's namesake.
     # Navigate the item list by id, not blind taps (TASv17+ state).
@@ -430,22 +426,18 @@ def seg_dark_room(tas: TAS):
     tas.walk(direction="down", tiles=9)
     tas.walk(direction="right", tiles=9)
     tas.turn("up")
-    tas.spam("x", lambda s: s.get("scene") == "Scene_Menu", timeout=10, what="menu")
-    tas.spam("c", lambda s: s.get("scene") == "Scene_Item", timeout=10, what="items menu")
+    tas.open_item_menu()
     tas.item_use(6)
-    tas.spam("x", lambda s: s.get("scene") == "Scene_Menu", timeout=10, what="menu")
-    tas.spam("c", lambda s: s.get("scene") == "Scene_Item", timeout=10, what="items menu")
+    tas.open_item_menu()
     tas.item_use(7)
-    tas.spam("x", lambda s: s.get("scene") == "Scene_Menu", timeout=10, what="menu")
-    tas.spam("c", lambda s: s.get("scene") == "Scene_Item", timeout=10, what="items menu")
+    tas.open_item_menu()
     tas.item_use(8)
     tas.wait(lambda s: s.get("scene") == "Scene_Map", timeout=10, what="use item")
     tas.wait_dialog_open()
     tas.skip_dialog()
     tas.walk(direction="up", tiles=1)
     tas.wait_map(7)
-    tas.spam("x", lambda s: s.get("scene") == "Scene_Menu", timeout=10, what="menu")
-    tas.spam("c", lambda s: s.get("scene") == "Scene_Item", timeout=10, what="items menu")
+    tas.open_item_menu()
     tas.item_use(12)
     tas.wait(lambda s: s.get("scene") == "Scene_Map", timeout=10, what="use item")
     tas.walk(direction="left", tiles=3)

@@ -528,6 +528,17 @@ class TAS:
             time.sleep(0.08)
         return True
 
+    def open_item_menu(self, timeout=10.0):
+        """Open the item list from Scene_Map: X opens Scene_Menu, C
+        selects the item command -> Scene_Item. Returns True once
+        Scene_Item is reached; False on timeout (spam already logs
+        the failure detail)."""
+        if not self.spam("x", lambda s: s.get("scene") == "Scene_Menu",
+                         timeout=timeout, what="menu"):
+            return False
+        return self.spam("c", lambda s: s.get("scene") == "Scene_Item",
+                         timeout=timeout, what="items menu")
+
     def gold(self):
         """Party gold."""
         return self._ensure().get("gold")
