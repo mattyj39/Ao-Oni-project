@@ -894,7 +894,8 @@ class TAS:
     # dir4 ints match RMXP facing values: 2=down 4=left 6=right 8=up
     _VDIR4 = {"up": 8, "down": 2, "left": 4, "right": 6}
 
-    def walk(self, direction, tiles=1, bump_timeout=0.9, poll=0.05):
+    def walk(self, direction, tiles=1, bump_timeout=0.9, poll=0.05,
+             lock_timeout=2.0):
         """Hold `direction` until the player reaches the tile
         `tiles` steps away from the starting position.
 
@@ -986,13 +987,40 @@ class TAS:
                         break
                     pl = st.get("player") or {}
                     if pl.get("can_move") is False:
-                        # event/dialog/cutscene took control — further
-                        # walking is impossible; don't sit out the
-                        # bump timeout while the caller's wait sees
-                        # the dialog open anyway.
-                        self._log("walk: movement locked, aborting at "
-                                  f"{self._pos_of(st)}")
-                        break
+                        # movement locked (event/dialog/cutscene). Don't
+                        # abort on the first locked frame: the previous
+                        # walk's early return can expose a lock that
+                        # starts just after this walk began (e.g. a
+                        # touch/spawn event on the arrival tile), and
+                        # the held key bridges it — movement resumes on
+                        # the first usable frame after the lock clears.
+                        # Only abort if control never comes back.
+                        t_lock = time.time()
+                        recovered = False
+                        while time.time() - t_lock < lock_timeout:
+                            time.sleep(self._poll_delay(poll))
+                            try:
+                                st = self.state(timeout=1.0)
+                            except Exception:
+                                continue
+                            if st is None:
+                                continue
+                            if st.get("map_id") != map0 \
+                                    or st.get("scene") != scene0:
+                                break
+                            pl = st.get("player") or {}
+                            if pl.get("can_move") is not False:
+                                recovered = True
+                                break
+                        if not recovered:
+                            self._log("walk: movement locked, aborting "
+                                      f"at {self._pos_of(st)}")
+                            break
+                        # resume the outer loop on fresh state; reset
+                        # the bump timer so the lock isn't counted as
+                        # being stuck against a wall
+                        t_last = time.time()
+                        continue
                     p = self._pos_of(st)
                     if p == target:
                         last = p
