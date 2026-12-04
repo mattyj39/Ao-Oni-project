@@ -1124,13 +1124,18 @@ class TAS:
     _FACE_D = {"down": 2, "left": 4, "right": 6, "up": 8}
 
     def turn(self, direction, timeout=2.0, poll=0.08):
-        """Tap `direction` until the player faces that way.
+        """Turn to face `direction` (or step once if the way is clear).
 
-        RMXP has no turn-in-place: each tap either rotates the player
-        (when the way is blocked) or steps one tile (when clear), so
-        this can displace the player by up to one tile — check pos()
-        afterwards if that matters. Returns True once player.d
-        matches, False on timeout.
+        Holds the direction until player.d matches instead of tapping:
+        Input.dir4 is ignored while moving?, so a tap landing inside the
+        previous walk's animation tail is eaten and only registers after
+        a retry — holding bridges the tail so facing commits on the
+        first usable frame (deterministic ~tail-remaining, not 0.4s
+        poll cycles). move_xxx sets @direction before the passable?
+        check, so d flips on turn-in-place AND on step-start alike;
+        releasing on the first d-match caps displacement at one step,
+        same as a successful tap. Returns True once player.d matches,
+        False on timeout.
         """
         dname = str(direction).lower()
         want = self._FACE_D.get(dname)
@@ -1139,17 +1144,20 @@ class TAS:
         if self.direction() == want:
             self._log(f"turn {dname}: already facing")
             return True
+        self._log(f"turn {dname}")
+        release = self._hold_dir(dname)
         deadline = time.time() + timeout
-        while time.time() < deadline:
-            self.tap(dname)
-            t0 = time.time()
-            while time.time() - t0 < 0.4:
+        ok = False
+        try:
+            while time.time() < deadline:
                 if self.direction() == want:
-                    self._log(f"turn {dname}: ok")
-                    return True
-                time.sleep(poll)
-        self._log(f"turn {dname}: timeout")
-        return False
+                    ok = True
+                    break
+                time.sleep(self._poll_delay(poll))
+        finally:
+            release()
+        self._log(f"turn {dname}: {'ok' if ok else 'timeout'}")
+        return ok
 
     def hold(self, key, seconds):
         """Hold a key for a fixed duration (e.g. q to fast-skip)."""
