@@ -17,7 +17,6 @@ import sys
 import threading
 import time
 import tkinter as tk
-import tkinter.font as tkfont
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -154,6 +153,20 @@ class App:
                                    command=self.close_all)
         self.btn_close.pack(side="right", anchor="n", padx=(0, 4))
 
+        # bottom row packed BEFORE the text frame (side="bottom") so it
+        # claims its strip first — the text absorbs all leftover space
+        # and shrinks/scrolls instead of pushing the buttons off-screen
+        self.keys_frame = tk.Frame(root)
+        keys = self.keys_frame
+        keys.pack(side="bottom", fill="x", padx=6, pady=4)
+        for name in ["c", "x", "enter", "space", "up", "down", "left", "right"]:
+            tk.Button(keys, text=name, width=6,
+                      command=lambda n=name: self.act(n)).pack(side="left", padx=2)
+        self.btn_q = tk.Button(keys, text="q (hold)", width=8,
+                               command=self.toggle_q)
+        self.btn_q.pack(side="left", padx=8)
+        tk.Button(keys, text="reconnect", command=self.reconnect).pack(side="right")
+
         self.txt_frame = tk.Frame(root)
         self.txt_frame.pack(fill="both", expand=True, padx=6, pady=4)
         self.txt = tk.Text(self.txt_frame, width=52, height=10,
@@ -163,16 +176,10 @@ class App:
         self.sb.pack(side="right", fill="y")
         self.txt.config(yscrollcommand=self.sb.set)
 
-        self.keys_frame = tk.Frame(root)
-        keys = self.keys_frame
-        keys.pack(fill="x", padx=6, pady=4)
-        for name in ["c", "x", "enter", "space", "up", "down", "left", "right"]:
-            tk.Button(keys, text=name, width=6,
-                      command=lambda n=name: self.act(n)).pack(side="left", padx=2)
-        self.btn_q = tk.Button(keys, text="q (hold)", width=8,
-                               command=self.toggle_q)
-        self.btn_q.pack(side="left", padx=8)
-        tk.Button(keys, text="reconnect", command=self.reconnect).pack(side="right")
+        # never let the window grow past the screen — the text pane
+        # clips to the leftover space and scrolls instead
+        root.maxsize(root.winfo_screenwidth(),
+                     max(200, root.winfo_screenheight() - 40))
 
         threading.Thread(target=self.poll_loop, daemon=True).start()
         self.root.after(50, self.drain)
@@ -559,24 +566,10 @@ class App:
         self.txt.delete("1.0", "end")
         self.txt.insert("1.0", "\n".join(lines))
         self.txt.config(state="disabled")
-        # grow/shrink with content, capped by available screen height
-        self.txt.config(height=max(1, min(len(lines), self._max_text_lines())))
+        # request exactly the content height — the window's maxsize cap
+        # clamps overflow and the scrollbar covers the rest
+        self.txt.config(height=max(1, len(lines)))
         self.txt.yview_moveto(frac)
-
-    def _max_text_lines(self):
-        """Text lines that fit between the label block and key buttons,
-        bounded by screen height."""
-        try:
-            self.root.update_idletasks()  # accurate reqheight before layout settles
-            scr = self.root.winfo_screenheight()
-            chrome = (self.top_frame.winfo_reqheight()
-                      + self.keys_frame.winfo_reqheight() + 90)
-            avail = scr - chrome
-            f = tkfont.Font(font=self.txt.cget("font"))
-            ls = f.metrics("linespace") or 14
-            return max(4, int(avail / ls))
-        except Exception:
-            return 18
 
 
 def _make_noactivate():
