@@ -541,7 +541,7 @@ class App:
                   for i, v in enumerate(sw) if v is True]
         if active:
             lines.append("SWITCHES ON:")
-            lines += [f"  {n}" for _, n in active]
+            lines += [f"  [{i}] {n}" for i, n in active]
         else:
             lines.append("SWITCHES ON: (none)")
 
@@ -552,7 +552,7 @@ class App:
         lines.append("")
         lines.append("VARIABLES != 0:")
         if nz:
-            lines += [f"  {n} = {_t(v)}" for _, n, v in nz]
+            lines += [f"  [{i}] {n} = {_t(v)}" for i, n, v in nz]
         else:
             lines.append("  (none)")
 
