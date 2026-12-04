@@ -334,9 +334,11 @@ class App:
         if ev_txt and ev_txt != "event!":
             parts = []
             if evh.get("eid"):
-                parts.append(f"EV{evh['eid']}:{evh.get('ename') or '?'}")
+                parts.append(
+                    f"EV{evh['eid']}:{_t(evh.get('ename')) or '?'}")
             if evh.get("ce") is not None:
-                parts.append(f"CE{evh['ce']}:{evh.get('cename') or '?'}")
+                parts.append(
+                    f"CE{evh['ce']}:{_t(evh.get('cename')) or '?'}")
             if parts:
                 ev_txt += " " + " > ".join(parts)
         if not (d.get("open") or d.get("showing")):
