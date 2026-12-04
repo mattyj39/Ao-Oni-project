@@ -294,7 +294,7 @@ def seg_doorknob(tas: TAS):
     _done(tas, "doorknob")
 
 
-def seg_piano(tas: TAS, cheat: bool = True):
+def seg_piano(tas: TAS, cheat: bool = False):
     _expect_map(tas, 8)
     tas.walk(direction="right", tiles=8)
     tas.walk(direction="up", tiles=7)
@@ -348,6 +348,21 @@ def seg_piano(tas: TAS, cheat: bool = True):
     tas.skip_dialog()
     tas.wait_map(13)
     _done(tas, "piano")
+
+
+def seg(tas: TAS):
+    _expect_map(tas, 13)
+    tas.walk(direction="right", tiles=2)
+    tas.walk(direction="up", tiles=10)
+    tas.walk(direction="left", tiles=2)
+    tas.walk(direction="up", tiles=1)
+    tas.wait_dialog_open()
+    tas.skip_dialog()
+    tas.wait_map(25)
+    tas.walk(direction="right", tiles=2)
+    tas.turn("up")
+    tas.events()
+    _done(tas, "")
 
 
 SEGMENTS = [

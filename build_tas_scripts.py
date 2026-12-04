@@ -179,7 +179,7 @@ module TASDump
 
   def self.build_state
     s = {}
-    s['tl'] = 'TASv19'
+    s['tl'] = 'TASv20'
       s['frame'] = $tas_n
       s['tickms'] = $tas_tick_ms || 0
       s['in'] = $tas_in
@@ -360,6 +360,82 @@ module TASDump
             rescue => e2
               s['event'] = 'err:' + e2.class.to_s
             end
+          end
+          # 'ev': identify the active interpreter for display. Foreground
+          # map interpreter first, then parallel event interpreters,
+          # then parallel common events. Parallel contexts get par=true
+          # so callers don't mistake them for input-blocking events.
+          begin
+            itp = nil
+            par = false
+            mi = $game_system.map_interpreter
+            if mi != nil && mi.running?
+              itp = mi
+            else
+              $game_map.events.each_value do |pev|
+                i2 = pev.instance_variable_get(:@interpreter)
+                if i2 != nil && i2.running?
+                  itp = i2
+                  par = true
+                  break
+                end
+              end
+              if itp.nil?
+                ces = $game_map.instance_variable_get(:@common_events) || {}
+                ces.each_value do |gce|
+                  i2 = gce.instance_variable_get(:@interpreter)
+                  if i2 != nil && i2.running?
+                    itp = i2
+                    par = true
+                    break
+                  end
+                end
+              end
+            end
+            if itp != nil
+              # deepest running child interpreter is the active context
+              # (command_117 common-event calls spawn child interpreters)
+              100.times do
+                ch = itp.instance_variable_get(:@child_interpreter)
+                break if ch.nil? || !ch.running?
+                itp = ch
+              end
+              evh = {}
+              evh['par'] = true if par
+              begin
+                eid = itp.instance_variable_get(:@event_id) || 0
+                if eid > 0
+                  evh['eid'] = eid
+                  gev = $game_map.events[eid]
+                  if gev != nil
+                    begin
+                      evh['ename'] = gev.instance_variable_get(:@event).name
+                    rescue
+                    end
+                  end
+                end
+              rescue
+              end
+              # common events carry no id in the interpreter — identify
+              # by command-list object identity against $data_common_events
+              begin
+                lst = itp.instance_variable_get(:@list)
+                $data_common_events.each_with_index do |ce, i|
+                  next if ce.nil?
+                  if ce.list.equal?(lst)
+                    evh['ce'] = i
+                    begin
+                      evh['cename'] = ce.name
+                    rescue
+                    end
+                    break
+                  end
+                end
+              rescue
+              end
+              s['ev'] = evh unless evh.empty?
+            end
+          rescue
           end
         end
       rescue => e

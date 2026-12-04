@@ -322,7 +322,23 @@ class App:
         """One-line summary of the dialog/message-window state."""
         d = s.get("dlg") or {}
         ev = s.get("event")
-        ev_txt = "event!" if isinstance(ev, str) else ("event" if ev else "")
+        evh = s.get("ev") or {}
+        if isinstance(ev, str):
+            ev_txt = "event!"
+        elif ev:
+            ev_txt = "event"
+        elif evh:
+            ev_txt = "par"  # background (parallel) interpreter
+        else:
+            ev_txt = ""
+        if ev_txt and ev_txt != "event!":
+            parts = []
+            if evh.get("eid"):
+                parts.append(f"EV{evh['eid']}:{evh.get('ename') or '?'}")
+            if evh.get("ce") is not None:
+                parts.append(f"CE{evh['ce']}:{evh.get('cename') or '?'}")
+            if parts:
+                ev_txt += " " + " > ".join(parts)
         if not (d.get("open") or d.get("showing")):
             return "dlg: -" + (f"   {ev_txt}" if ev_txt else "")
         if d.get("choice"):

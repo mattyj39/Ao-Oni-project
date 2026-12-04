@@ -207,6 +207,18 @@ class TAS:
         d = self.dlg()
         return bool(d.get("open") or d.get("showing"))
 
+    def running_event(self):
+        """Info about the currently running map/common event, or {}.
+
+        Returns {'eid': map event id, 'ename': name,
+                 'ce': common event id, 'cename': name,
+                 'par': True for parallel (non-blocking) contexts} —
+                 whichever apply. 'ce'/'cename' is set when a common
+                 event is the active context (called via command_117,
+                 autorun, or parallel trigger). TASv20+ build."""
+        st = self._ensure()
+        return st.get("ev") or {}
+
     def num_input(self, st=None):
         """Number-input (combination entry) window state, or {}.
 

@@ -74,7 +74,9 @@ def main():
         w, h = iv.get("@width"), iv.get("@height")
         dim = f"{w}x{h}" if isinstance(w, int) and isinstance(h, int) else "?x?"
         mname = names.get(mid, "")
-        header = f"== Map {mid:03d}: {mname} ({dim}) ==" if mname \
+        men = translations.get(mname, "")
+        label = f"{mname} {men}".strip() if mname else men
+        header = f"== Map {mid:03d}: {label} ({dim}) ==" if label \
             else f"== Map {mid:03d} ({dim}) =="
         lines.append(header)
         events = iv.get("@events") or {}
