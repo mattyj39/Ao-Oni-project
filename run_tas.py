@@ -594,7 +594,7 @@ def main(argv=None):
     boot, sel, slot, cheat = _parse(
         sys.argv[1:] if argv is None else argv)
     ensure_game()
-    tas = TAS()
+    tas = TAS(watchdog=True)  # die instantly on gameover/closed game
 
     if boot == "new":
         new_game(tas)

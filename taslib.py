@@ -27,7 +27,7 @@ from tas import (shared_state, press_until, tap_key, key_down,
                  key_up, engine_key, GAME_DIR,
                  vtap, vpress, vrelease, vdir4, vclear,
                  vset_var, vset_switch)
-from instrument import Game, focus_window, user32
+from instrument import Game, focus_window, user32, find_pid
 from marshal_load import load_file, BStr
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -73,14 +73,43 @@ def _names():
 
 
 class TAS:
-    def __init__(self, verbose=True):
-        """Create a TAS session; `verbose` enables per-action logging."""
+    def __init__(self, verbose=True, watchdog=False):
+        """Create a TAS session; `verbose` enables per-action logging.
+        `watchdog` spawns a daemon thread that hard-kills the process
+        when Game.exe disappears or the scene becomes Scene_Gameover —
+        continuing a TAS run past either is pointless. Opt-in: tas_gui
+        shares this class and must not be killed."""
         self.verbose = verbose
         self._last = {}
         self._game = None
         self._map_id_seen = None
         self._map_change_frame = None
         self._log("TAS ready")
+        if watchdog:
+            threading.Thread(target=self._death_watch,
+                             daemon=True).start()
+
+    def _death_watch(self, poll=0.5):
+        """Poll for a dead run: Game.exe gone or Scene_Gameover.
+
+        shared_state() is ~free; find_pid uses a Toolhelp snapshot —
+        both cheap enough at 2Hz. On trigger, print and os._exit so
+        the TAS dies immediately instead of timing out segment by
+        segment."""
+        while True:
+            try:
+                st = shared_state()
+                if st is not None and st.get("scene") == "Scene_Gameover":
+                    print("[watchdog] Scene_Gameover — killing TAS",
+                          flush=True)
+                    os._exit(3)
+                if not find_pid("Game.exe"):
+                    print("[watchdog] Game.exe gone — killing TAS",
+                          flush=True)
+                    os._exit(4)
+            except Exception:
+                pass
+            time.sleep(poll)
 
     # ---------- logging ----------
     def _log(self, msg):
