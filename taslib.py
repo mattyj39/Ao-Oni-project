@@ -453,17 +453,7 @@ class TAS:
             return False
         digs = ni.get("digits") or len(code)
         code = code.zfill(digs)[-digs:]  # left-pad/truncate to width
-        nz = [i for i, ch in enumerate(code)
-              if ch.isdigit() and ch != "0"]
-        if reverse:
-            if nz:
-                lo, hi = min(nz), max(nz)
-                positions = ([0] if lo == 0 else []) + \
-                    list(range(hi, lo - 1 if lo else 0, -1))
-            else:
-                positions = []
-        else:
-            positions = range((max(nz) if nz else -1) + 1)
+        positions = self._num_positions(code, reverse)
         deadline = t0 + timeout
         self._focus()
 
@@ -484,6 +474,29 @@ class TAS:
                     code, max(1.0, deadline - time.time()),
                     reverse=reverse)
         return True
+
+    @staticmethod
+    def _num_positions(code, reverse):
+        """Ordered dial positions num_set should visit. Dials init at
+        0, so positions whose target is '0' never need input — the
+        visit list is bounded to first/last nonzero and any trailing
+        zero-target positions are dropped (they'd only cost a final
+        cursor trip in reverse order; forward always ends on
+        last_nonzero so the trim is a no-op there)."""
+        nz = [i for i, ch in enumerate(code)
+              if ch.isdigit() and ch != "0"]
+        if not nz:
+            return []
+        if reverse:
+            lo, hi = min(nz), max(nz)
+            pos = ([0] if lo == 0 else []) + \
+                list(range(hi, lo - 1 if lo else 0, -1))
+        else:
+            pos = list(range(max(nz) + 1))
+        while pos and not (code[pos[-1]].isdigit()
+                           and code[pos[-1]] != "0"):
+            pos.pop()
+        return pos
 
     def _num_tap(self, key):
         """One fast repeat?-edge press: 50ms hold + 50ms release —
@@ -541,18 +554,7 @@ class TAS:
             return False
         digs = ni.get("digits") or len(code)
         code = code.zfill(digs)[-digs:]
-        nz = [i for i, ch in enumerate(code)
-              if ch.isdigit() and ch != "0"]
-        if reverse:
-            if nz:
-                lo, hi = min(nz), max(nz)
-                positions = ([0] if lo == 0 else []) + \
-                    list(range(hi, lo - 1 if lo else 0, -1))
-            else:
-                positions = []
-        else:
-            positions = range((max(nz) if nz else -1) + 1)
-        for pos in positions:
+        for pos in self._num_positions(code, reverse):
             # --- move cursor to `pos` (left/right wrap) ---
             while True:
                 ni = self.num_input()
