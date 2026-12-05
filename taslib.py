@@ -594,6 +594,14 @@ class TAS:
         i = int(i)
         return bool(sw[i]) if i < len(sw) else False
 
+    def self_switch(self, event_id, ch):
+        """True if self-switch `ch` ('A'..'D') is ON for map event
+        `event_id` on the current map. Safe/door events flip these on
+        success — the only reliable "code accepted" signal on safes
+        that don't reset var12. TASv22+ build; False otherwise."""
+        ssw = self._ensure().get("ssw") or {}
+        return ch in (ssw.get(event_id) or [])
+
     def switch_by_name(self, name):
         """Switch id whose (translated) name matches, case-insensitive."""
         nl = str(name).lower()

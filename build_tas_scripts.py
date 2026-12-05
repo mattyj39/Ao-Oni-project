@@ -179,7 +179,7 @@ module TASDump
 
   def self.build_state
     s = {}
-    s['tl'] = 'TASv21'
+    s['tl'] = 'TASv22'
       s['frame'] = $tas_n
       s['tickms'] = $tas_tick_ms || 0
       s['in'] = $tas_in
@@ -301,6 +301,18 @@ module TASDump
             evs << h
           end
           s['events'] = evs
+        rescue
+        end
+        begin
+          # self-switches ON for this map only: {event_id => ['A',...]}
+          # keyed [map_id, event_id, 'A'..'D'] in $game_self_switches
+          ss = {}
+          $game_self_switches.instance_variable_get(:@data).each do |k, v|
+            if v && k[0] == s['map_id']
+              (ss[k[1]] ||= []) << k[2]
+            end
+          end
+          s['ssw'] = ss
         rescue
         end
         begin
