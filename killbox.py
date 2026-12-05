@@ -16,6 +16,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
 from instrument import find_pid, key_up  # noqa: E402
+from tas import vclear  # noqa: E402
 
 # every key taslib/instrument can hold — released before killing so a
 # stuck key_down doesn't leak into other apps after Game.exe dies
@@ -25,7 +26,15 @@ HELD_KEYS = ["up", "down", "left", "right", "q", "x", "z", "c",
 
 
 def release_all():
-    """Best-effort release of every key the TAS might be holding."""
+    """Best-effort release of every key the TAS might be holding.
+
+    Two channels: OS key_ups for physical/fallback input, and vclear()
+    for the TASv15+ virtual channel — a killed TAS can't send its own
+    vrelease, so its last hold mask would stay latched in shm forever."""
+    try:
+        vclear()
+    except Exception:
+        pass
     for k in HELD_KEYS:
         try:
             key_up(k)
