@@ -291,7 +291,13 @@ class TAS:
         top-up round for that digit. Falls back to the per-step
         verified loop if a position won't settle. Returns True when
         the displayed number equals `code`; the caller still has to
-        confirm with C."""
+        confirm with C.
+
+        The window's dials all start at 0 (@number = 0 in
+        Window_InputNumber#initialize), so digits past the last
+        non-zero one are already correct — num_set only writes
+        positions 0..last_nonzero, saving the cursor trips and
+        up/down taps a trailing-zero code (e.g. "1200") would cost."""
         code = str(code)
         t0 = time.time()
         ni = self.num_input()
@@ -299,6 +305,8 @@ class TAS:
             return False
         digs = ni.get("digits") or len(code)
         code = code.zfill(digs)[-digs:]  # left-pad/truncate to width
+        last = max((i for i, ch in enumerate(code)
+                    if ch.isdigit() and ch != "0"), default=-1)
         deadline = t0 + timeout
         self._focus()
 
@@ -308,7 +316,7 @@ class TAS:
         # costs a top-up round for that position — never corrupts
         # later digits. Falls back to the per-step loop if a
         # position won't settle.
-        for pos in range(digs):
+        for pos in range(last + 1):
             tgt = int(code[pos]) if code[pos].isdigit() else 0
             if not self._num_cursor_to(pos, digs, deadline):
                 return self._num_set_slow(code, max(1.0, deadline - time.time()))
@@ -372,7 +380,9 @@ class TAS:
             return False
         digs = ni.get("digits") or len(code)
         code = code.zfill(digs)[-digs:]
-        for pos in range(digs):
+        last = max((i for i, ch in enumerate(code)
+                    if ch.isdigit() and ch != "0"), default=-1)
+        for pos in range(last + 1):
             # --- move cursor to `pos` (left/right wrap) ---
             while True:
                 ni = self.num_input()

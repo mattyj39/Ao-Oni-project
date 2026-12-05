@@ -737,7 +737,66 @@ def seg_crate_statue(tas: TAS):
     tas.skip_dialog()
     tas.walk(direction="up", tiles=7)
     tas.wait_map(16)
-    _done(tas, "")
+    _done(tas, "crate_statue")
+
+
+def seg_takeshi_oni_dodge(tas: TAS):
+    _expect_map(tas, 16)
+    tas.walk(direction="up", tiles=9)
+    tas.wait_map(46)
+    tas.walk(direction="up", tiles=1)
+    tas.walk(direction="right", tiles=5)
+    tas.walk(direction="down", tiles=1)
+    tas.wait_map(54)
+    tas.walk(direction="down", tiles=5)
+    tas.walk(direction="right", tiles=2)
+    tas.open_item_menu()
+    tas.item_use(30)
+    tas.spam("c", lambda _: tas.in_dialog(), timeout=15, what="red stone in doll")
+    tas.skip_dialog()
+    tas.open_item_menu()
+    tas.item_use(31)
+    tas.spam("c", lambda _: tas.in_dialog(), timeout=20, what="blue stone in doll")
+    tas.skip_dialog()
+    tas.open_item_menu()
+    tas.item_use(32)
+    tas.spam("c", lambda _: tas.can_move(), timeout=15, what="light bulb in doll")
+    tas.walk(direction="left", tiles=3)
+    tas.walk(direction="up", tiles=5)
+    tas.spam("c", lambda _: tas.var(28) == 2, timeout=10, what="light off")
+    tas.walk(direction="right", tiles=1)
+    tas.walk(direction="up", tiles=1)
+    tas.wait_map(46)
+    tas.walk(direction="left", tiles=11)
+    tas.walk(direction="down", tiles=1)
+    tas.wait_map(53)
+    tas.walk(direction="left", tiles=3)
+    tas.turn("up")
+    tas.open_item_menu()
+    tas.item_use(29)
+    tas.spam("c", lambda _: tas.can_move(), timeout=15, what="doll puzzle")
+    tas.spam("c", lambda _: tas.in_dialog(), timeout=10, what="doll safe")
+    if not tas.num_set("290", timeout=20):
+        raise RuntimeError("num_set(290) failed")
+    tas.tap_until("c", lambda _: not tas.in_dialog(), timeout=20)
+    tas.spam("c", lambda _: tas.in_dialog(), timeout=10, what="doll safe")
+    tas.skip_dialog()
+    tas.walk(direction="right", tiles=3)
+    tas.walk(direction="up", tiles=1)
+    tas.wait_map(46)
+    tas.walk(direction="right", tiles=6)
+    tas.walk(direction="down", tiles=2)
+    tas.wait_map(16)
+    tas.walk(direction="down", tiles=4)
+    tas.walk(direction="right", tiles=6)
+    tas.wait_map(42)
+    tas.walk(direction="right", tiles=4)
+    tas.wait_map(23)
+    tas.walk(direction="up", tiles=8)
+    tas.wait_dialog_open()
+    tas.skip_dialog()
+    tas.wait_map(2)
+    _done(tas, "takeshi_oni_dodge")
 
 
 SEGMENTS = [
@@ -754,7 +813,8 @@ SEGMENTS = [
     ("mika_oni_dodge", seq_mika_oni_dodge, "map 22 -> map (mika oni dodge)"),
     ("doll", seg_doll, "map 16 -> map 46 -> map 53 -> map 46 -> map 16 -> map 47 -> map 56 (doll)"),
     ("fireplace_oni_dodge", seg_fireplace_oni_dodge, "map 56 -> map 47 -> map 52 -> map 59 (oni dodge)"),
-    ("crate_statue", seg_crate_statue, "map 59 --> map 56 --> map 24 --> map 45 --> map 14 -> map 16 (crate and statue)")
+    ("crate_statue", seg_crate_statue, "map 59 --> map 56 --> map 24 --> map 45 --> map 14 -> map 16 (crate and statue)"),
+    ("takeshi_oni_dodge", seg_takeshi_oni_dodge, "")
 ]
 
 
