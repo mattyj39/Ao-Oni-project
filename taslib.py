@@ -459,7 +459,7 @@ class TAS:
             if nz:
                 lo, hi = min(nz), max(nz)
                 positions = ([0] if lo == 0 else []) + \
-                    list(range(hi, lo, -1))
+                    list(range(hi, lo - 1 if lo else 0, -1))
             else:
                 positions = []
         else:
@@ -547,7 +547,7 @@ class TAS:
             if nz:
                 lo, hi = min(nz), max(nz)
                 positions = ([0] if lo == 0 else []) + \
-                    list(range(hi, lo, -1))
+                    list(range(hi, lo - 1 if lo else 0, -1))
             else:
                 positions = []
         else:
