@@ -24,6 +24,7 @@ Usage:
   python run_tas.py --cheat off                # pass cheat=False
   python run_tas.py --name HIRO                 # custom hero name (new boot)
   python run_tas.py --name GODMODE --cheat on  # secret name (cheat only)
+  python run_tas.py --credits                  # full run + ending credits
 """
 
 import inspect
@@ -1322,6 +1323,76 @@ def seg_blue_piece_2(tas: TAS):
     _done(tas, "blue_piece_2")
 
 
+def seg_blue_piece_3(tas: TAS):
+    _expect_map(tas, 68)
+    tas.walk(direction="right", tiles=11)
+    tas.wait(lambda _: not tas.can_move(), timeout=20, what="oni breach")
+    tas.wait(lambda _: tas.can_move(), timeout=20, what="oni breach")
+    tas.walk(direction="left", tiles=11)
+    tas.turn("up")
+    tas.spam("c", lambda _: tas.map_id() == 44, timeout=60, what="oni wait")
+    tas.walk(direction="down", tiles=1)
+    tas.wait_map(68)
+    tas.walk(direction="right", tiles=15)
+    tas.walk(direction="down", tiles=10)
+    tas.walk(direction="left", tiles=15)
+    tas.turn("down")
+    tas.spam("c", lambda _: tas.in_dialog(), timeout=10, what="third blue piece")
+    tas.skip_dialog()
+    tas.wait_dialog_open()
+    tas.skip_dialog()
+    tas.walk(direction="right", tiles=15)
+    tas.walk(direction="up", tiles=10)
+    tas.walk(direction="left", tiles=15)
+    tas.walk(direction="up", tiles=1)
+    tas.wait_map(44)
+    tas.walk(direction="right", tiles=12)
+    tas.walk(direction="up", tiles=10)
+    tas.wait_map(66)
+    tas.walk(direction="up", tiles=2)
+    tas.walk(direction="right", tiles=11)
+    tas.wait_map(67)
+    tas.walk(direction="right", tiles=1)
+    tas.turn("down")
+    tas.spam("x", lambda s: s.get("scene") == "Scene_Menu", timeout=10, what="takuro oni appears")
+    tas.spam("x", lambda s: s.get("scene") == "Scene_Map", timeout=10, what="takuro oni appears")
+    tas.walk(direction="left", tiles=2)
+    tas.wait_map(66)
+    tas.walk(direction="left", tiles=16)
+    tas.wait(lambda _: tas.oni_distance() == 1, timeout=30, what="oni wait")
+    tas.walk(direction="down", tiles=2)
+    tas.walk(direction="right", tiles=8)
+    tas.walk(direction="up", tiles=2)
+    tas.walk(direction="right", tiles=9)
+    tas.wait_map(67)
+    tas.walk(direction="right", tiles=1)
+    tas.turn("down")
+    tas.open_item_menu()
+    tas.item_use(40)
+    tas.spam("c", lambda s: s.get("scene") == "Scene_Map", timeout=10, what="blue piece 1")
+    tas.spam("c", lambda _: not tas.can_move(), timeout=10, what="blue piece 1")
+    tas.spam("c", lambda _: tas.can_move(), timeout=10, what="blue piece 1")
+    tas.open_item_menu()
+    tas.item_use(41)
+    tas.spam("c", lambda s: s.get("scene") == "Scene_Map", timeout=10, what="blue piece 2")
+    tas.spam("c", lambda _: not tas.can_move(), timeout=10, what="blue piece 2")
+    tas.spam("c", lambda _: tas.can_move(), timeout=10, what="blue piece 2")
+    tas.open_item_menu()
+    tas.item_use(42)
+    tas.spam("c", lambda s: s.get("scene") == "Scene_Map", timeout=10, what="blue piece 3")
+    tas.spam("c", lambda _: not tas.can_move(), timeout=10, what="blue piece 3")
+    tas.spam("c", lambda _: tas.can_move(), timeout=10, what="blue piece 3")
+    tas.walk(direction="up", tiles=11)
+    tas.wait_map(77)
+    tas.walk(direction="up", tiles=2)
+    tas.walk(direction="right", tiles=18)
+    tas.walk(direction="up", tiles=2)
+    tas.wait_map(29)
+    tas.walk(direction="left", tiles=1)
+    tas.walk(direction="down", tiles=12)
+    _done(tas, "blue_piece_3")
+
+
 SEGMENTS = [
     ("plate", seg_plate, "map 10 -> map 6 (plate)"),
     ("library_key", seg_library_key, "map 6 -> map 1 (chair)"),
@@ -1344,14 +1415,19 @@ SEGMENTS = [
     ("last_building", seg_last_building, "map 71 --> map 23 -> map 55 --> map 54 -> map 34 -> map 48 -> map 49 (last building)"),
     ("altar", seg_altar, "map 49 -> map 58 -> map 65 -> map 66 -> map 44 (altar)"),
     ("blue_piece_1", seg_blue_piece_1, "map 44 --> map 73 --> map 74 -> map 49 (blue piece 1)"),
-    ("block_oni_dodge", seg_block_oni_dodge, ""),
-    ("blue_piece_2", seg_blue_piece_2, "")
+    ("block_oni_dodge", seg_block_oni_dodge, "map 49 -> map 50 -> map 62 --> map 51 --> map 62 (block oni dodge)"),
+    ("blue_piece_2", seg_blue_piece_2, "map 62 --> map 68 (blue piece 2)"),
+    ("blue_piece_3", seg_blue_piece_3, "map 68 --> map 67 --> map 67 -> map 77 -> map 29 -> map 30 (blue piece 3 - end game)")
 ]
+
+
+def seg_credits(tas: TAS):
+    tas.hold_until("q", lambda _: tas.map_id() == 35, timeout=120, what="cutscene")
 
 
 def _parse(argv):
     """Parse CLI args -> (boot, segment names, save slot or None,
-    cheat flag or None)."""
+    cheat flag or None, name or None, credits flag)."""
     boot = "new"
     only = None
     start = None
@@ -1359,6 +1435,7 @@ def _parse(argv):
     slot = None
     cheat = None
     name = None
+    credits = False
     i = 0
     while i < len(argv):
         a = argv[i]
@@ -1396,6 +1473,8 @@ def _parse(argv):
             i += 1
         elif a == "--no-cheat":
             cheat = False
+        elif a == "--credits":
+            credits = True
         i += 1
     if slot is not None and not 1 <= slot <= 4:
         raise SystemExit("--slot must be 1-4")
@@ -1417,11 +1496,15 @@ def _parse(argv):
                 f"--to '{end}' is not reachable from the selection "
                 f"(starts at '{sel[0]}')")
         sel = sel[:sel.index(end) + 1]
-    return boot, sel, slot, cheat, name
+    if credits:
+        # credits only make sense after beating the game — extend the
+        # selection through the last segment regardless of --to/--only
+        sel = names[names.index(sel[0]):]
+    return boot, sel, slot, cheat, name, credits
 
 
 def main(argv=None):
-    boot, sel, slot, cheat, name = _parse(
+    boot, sel, slot, cheat, name, credits = _parse(
         sys.argv[1:] if argv is None else argv)
     ensure_game()
     tas = TAS(watchdog=True)  # die instantly on gameover/closed game
@@ -1453,6 +1536,9 @@ def main(argv=None):
         print(">>> ALL DONE: scene=%s map=%s pos=%s" % (
             st.get("scene"), st.get("map_id"), tas.pos()))
         print(f"Time elapsed: {dt:3f} s")
+        if credits:
+            print(">>> credits", flush=True)
+            seg_credits(tas)
     finally:
         # never leave a held key latched — covers clean finishes and
         # exceptions alike (watchdog os._exit bypasses this, hence
