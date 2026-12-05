@@ -1075,6 +1075,23 @@ class TAS:
                                     or st.get("scene") != scene0:
                                 break
                             pl = st.get("player") or {}
+                            # position is frozen while can_move is
+                            # False, so reaching the target inside the
+                            # lock is final — release now or the held
+                            # key fires one extra step on the first
+                            # usable frame after the lock clears
+                            # (walk right 3 stopping at tile 4).
+                            p = self._pos_of(st)
+                            if d in ("left", "right"):
+                                prog = ((p[0] - x0) * dx
+                                        if p[0] is not None else None)
+                            else:
+                                prog = ((p[1] - y0) * dy
+                                        if p[1] is not None else None)
+                            if prog is not None and prog >= tiles:
+                                last = p
+                                reached = True
+                                break
                             if pl.get("can_move") is not False:
                                 recovered = True
                                 break
@@ -1083,9 +1100,11 @@ class TAS:
                             # don't sit out the rest of lock_timeout
                             # (bump-into-NPC triggers land here: the
                             # dialog is already open when we return)
-                            d = st.get("dlg") or {}
-                            if d.get("open") or d.get("showing"):
+                            dlg = st.get("dlg") or {}
+                            if dlg.get("open") or dlg.get("showing"):
                                 break
+                        if reached:
+                            break
                         if not recovered:
                             self._log("walk: movement locked, aborting "
                                       f"at {self._pos_of(st)}")
