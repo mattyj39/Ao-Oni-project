@@ -443,9 +443,9 @@ class TAS:
         Window_InputNumber#initialize), so zero digits are already
         correct without input. Forward (default) writes positions
         0..last_nonzero, skipping trailing zeros; `reverse=True`
-        writes positions digs-1..first_nonzero right-to-left —
-        the cursor still starts at the leftmost index, so the first
-        trip is all the way right — skipping leading zeros."""
+        sets position 0 first (the cursor's free starting tile),
+        then sweeps last_nonzero..first_nonzero right-to-left —
+        skipping both leading and trailing zeros."""
         code = str(code)
         t0 = time.time()
         ni = self.num_input()
@@ -456,7 +456,12 @@ class TAS:
         nz = [i for i, ch in enumerate(code)
               if ch.isdigit() and ch != "0"]
         if reverse:
-            positions = range(digs - 1, (min(nz) if nz else digs) - 1, -1)
+            if nz:
+                lo, hi = min(nz), max(nz)
+                positions = ([0] if lo == 0 else []) + \
+                    list(range(hi, lo, -1))
+            else:
+                positions = []
         else:
             positions = range((max(nz) if nz else -1) + 1)
         deadline = t0 + timeout
@@ -539,7 +544,12 @@ class TAS:
         nz = [i for i, ch in enumerate(code)
               if ch.isdigit() and ch != "0"]
         if reverse:
-            positions = range(digs - 1, (min(nz) if nz else digs) - 1, -1)
+            if nz:
+                lo, hi = min(nz), max(nz)
+                positions = ([0] if lo == 0 else []) + \
+                    list(range(hi, lo, -1))
+            else:
+                positions = []
         else:
             positions = range((max(nz) if nz else -1) + 1)
         for pos in positions:
