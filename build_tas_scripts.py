@@ -179,7 +179,7 @@ module TASDump
 
   def self.build_state
     s = {}
-    s['tl'] = 'TASv22'
+    s['tl'] = 'TASv23'
       s['frame'] = $tas_n
       s['tickms'] = $tas_tick_ms || 0
       s['in'] = $tas_in
@@ -561,6 +561,29 @@ module TASDump
             sl
           end
           s['file'] = fv
+        end
+      rescue
+      end
+      begin
+        # Scene_Name state (TASv23+): name buffer + cursors so the TAS
+        # can enter a custom hero name deterministically.
+        # namein = {'name': str, 'nidx': edit cursor, 'max': max chars,
+        #           'iidx': char-grid cursor (90 = OK), 'ch': selected
+        #           char or nil at OK}
+        if defined?(Scene_Name) && $scene.is_a?(Scene_Name)
+          ni = {}
+          ew = $scene.instance_variable_get(:@edit_window)
+          iw = $scene.instance_variable_get(:@input_window)
+          if ew != nil
+            begin; ni['name'] = ew.name; rescue; end
+            begin; ni['nidx'] = ew.index; rescue; end
+            begin; ni['max'] = $game_temp.name_max_char; rescue; end
+          end
+          if iw != nil
+            begin; ni['iidx'] = iw.instance_variable_get(:@index); rescue; end
+            begin; ni['ch'] = iw.character; rescue; end
+          end
+          s['namein'] = ni unless ni.empty?
         end
       rescue
       end

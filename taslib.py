@@ -279,6 +279,17 @@ class TAS:
         return {"value": val, "index": d.get("numidx"),
                 "digits": digs, "var": d.get("numvar"), "seq": seq}
 
+    def name_input(self, st=None):
+        """Scene_Name (hero name entry) state, or {} outside it.
+
+        {'name': current buffer, 'nidx': edit cursor (0..max),
+         'max': max chars, 'iidx': char-grid cursor (90 = OK),
+         'ch': selected char ('' empty slot, ' ' space, None at OK)}.
+        TASv23+ build; self-refreshes via _ensure()."""
+        if st is None:
+            st = self._ensure()
+        return st.get("namein") or {}
+
     def num_set(self, code, timeout=30.0):
         """Enter `code` (digit string) into the open number-input window
         (safe dials, combination locks). Requires TASv18+ — earlier
