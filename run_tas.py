@@ -1496,10 +1496,11 @@ def _parse(argv):
                 f"--to '{end}' is not reachable from the selection "
                 f"(starts at '{sel[0]}')")
         sel = sel[:sel.index(end) + 1]
-    if credits:
-        # credits only make sense after beating the game — extend the
-        # selection through the last segment regardless of --to/--only
-        sel = names[names.index(sel[0]):]
+    if credits and sel[-1] != names[-1]:
+        raise SystemExit(
+            "--credits requires the run to reach the last segment "
+            f"('{names[-1]}') — selection ends at '{sel[-1]}'; "
+            "drop --to/--only or extend it")
     return boot, sel, slot, cheat, name, credits
 
 
