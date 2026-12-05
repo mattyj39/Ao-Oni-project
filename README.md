@@ -82,12 +82,14 @@ Two independent channels into the running game:
 
 | Path | Purpose |
 |---|---|
+| `rgssad_extract.py` | RGSSAD v1 extractor (XOR key `0xDEADCAFE`, `k*7+3` rotation) — one-time `extracted/` unpack |
 | `rgssad_repack.py` | RGSSAD v1 repacker; verified byte-identical roundtrip |
 | `marshal_load.py` | Ruby Marshal 4.8 reader → Python objects (`BStr`, `Sym`, `RPGObj`, `StructObj`, `Unpacked`) |
 | `marshal_dump.py` | Marshal writer for arrays/ints/strings/hashes (no symlinks) |
 | `rxdata_dump.py` | `.rxdata` → readable text; `--scripts` mode extracts+inflates script sources |
 | `build_tas_scripts.py` | builds patched `Scripts.rxdata` with `TAS_State` injected before `Main` |
 | `instrument.py` | Win32 layer (process/window/capture/input/memory) |
+| `ruby.py` | Ruby 1.8 heap helpers (`RubyMem`: fixnum decode, pointer chase, RString info) — memory-channel fallback |
 | `tas.py` | CLI + shared-memory/virtual-input layer: `find cap state tap down up click walk hold mem ...`; `shared_state()`, `vpress/vtap/vdir4/vclear`, `release_all()` |
 | `tas_gui.py` | Tkinter live dashboard (NOACTIVATE window): scene/frame/map/player/name/gold/vars/switches/self-switches translated to English + state-verified key buttons |
 | `taslib.py` | **TAS scripting API** — `TAS` class: state queries, `wait_*` predicates, `walk`/`tap`/`tap_until`/`press`/`hold`/`spam`, `num_set`/`name_set`/`item_use`/`set_var`/`set_switch`, `seq()`, English names |

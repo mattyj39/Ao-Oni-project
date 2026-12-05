@@ -334,6 +334,11 @@
 - [x] **Project-wide docstring/type-annotation pass**: every function
       in all 11 .py files now has a docstring + signature annotations
       (`-> bool`, `-> int | None`, etc.).
+- [x] **Restored `rgssad_extract.py` + `ruby.py`** (deleted in the
+      unused-file cleanup, brought back): extractor kept for re-unpacking
+      `extracted/` from scratch; `ruby.py` kept as the memory-channel
+      fallback (`RubyMem` typed readers, fixnum decode, RString info).
+      Both docstring/annotation-clean.
 
 ## Todo / next
 

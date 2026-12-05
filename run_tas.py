@@ -423,7 +423,7 @@ def seg_lighter_fuel(tas: TAS) -> None:
     tas.wait_map(5)
     _done(tas, "lighter_fuel")
 
-def seq_tatami_dodge(tas: TAS) -> None:
+def seg_tatami_dodge(tas: TAS) -> None:
     """map 5 -> map 72 -> map 4 -> map 13 -> map 25 -> map 13
     -> map 4 -> map 72 -> map 5: timed run through the tatami
     corridor dodging the oni (one tight-timing step)."""
@@ -491,7 +491,7 @@ def seg_dark_room(tas: TAS) -> None:
     _done(tas, "dark_room")
 
 
-def seq_cell_dodge(tas: TAS) -> None:
+def seg_cell_dodge(tas: TAS) -> None:
     """map 12 -> map 7 -> map 5 -> map 72 -> map 17: cell room —
     open/close the cell door, grab the key, then dodge the oni
     through the corridor gates (rx/ry/d heuristic per tile)."""
@@ -611,7 +611,7 @@ def seg_basement(tas: TAS) -> None:
     _done(tas, "seg_basement")
 
 
-def seq_mika_oni_dodge(tas: TAS) -> None:
+def seg_mika_oni_dodge(tas: TAS) -> None:
     """map 22 -> map 17 -> map 22 -> map 14 -> map 16: Mika's oni
     chase — high-risk/high-reward dodge (fail probability <1%)."""
     _expect_map(tas, 22)
@@ -1464,11 +1464,11 @@ SEGMENTS = [
     ("doorknob", seg_doorknob, "map 9 -> map 26 -> map 8 (doorknob)"),
     ("piano", seg_piano, "map 8 -> map 13 (piano puzzle)"),
     ("lighter_fuel", seg_lighter_fuel, "map 13 -> map 25 -> map 5 (lighter fuel)"),
-    ("tatami_dodge", seq_tatami_dodge, "map 5 -> map 5 (oni dodge)"),
+    ("tatami_dodge", seg_tatami_dodge, "map 5 -> map 5 (oni dodge)"),
     ("dark_room", seg_dark_room, "map 5 -> map 7 -> map 12 (to cell room)"),
-    ("cell_dodge", seq_cell_dodge, "map 12 -> map 17 (oni cell dodge)"),
+    ("cell_dodge", seg_cell_dodge, "map 12 -> map 17 (oni cell dodge)"),
     ("basement", seg_basement, "map 17 -> map 41 -> map 17 -> map 22"),
-    ("mika_oni_dodge", seq_mika_oni_dodge, "map 22 -> map (mika oni dodge)"),
+    ("mika_oni_dodge", seg_mika_oni_dodge, "map 22 -> map (mika oni dodge)"),
     ("doll", seg_doll, "map 16 -> map 46 -> map 53 -> map 46 -> map 16 -> map 47 -> map 56 (doll)"),
     ("fireplace_oni_dodge", seg_fireplace_oni_dodge, "map 56 -> map 47 -> map 52 -> map 59 (oni dodge)"),
     ("crate_statue", seg_crate_statue, "map 59 --> map 56 --> map 24 --> map 45 --> map 14 -> map 16 (crate and statue)"),
