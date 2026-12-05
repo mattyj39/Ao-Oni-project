@@ -41,14 +41,14 @@ from tas import release_all  # noqa: E402
 from taslib import TAS, ensure_game  # noqa: E402
 
 
-def _expect_map(tas: TAS, mid: int, timeout=20.0):
+def _expect_map(tas: TAS, mid: int, timeout: float = 20.0) -> None:
     """Segment precondition: hard-wait for start map `mid`. Raises
     TimeoutError if the game isn't in the expected state (e.g. wrong
     save loaded) instead of drifting through the segment."""
     tas.wait_map(mid, timeout=timeout)
 
 
-def _done(tas: TAS, name: str):
+def _done(tas: TAS, name: str) -> None:
     """Log end-of-segment state for audit/replay."""
     st = tas.state()
     print(f">>> {name} DONE: scene={st.get('scene')} "
@@ -72,7 +72,7 @@ SECRET_NAMES = {"JMU", "BLOCKMAN", "SOUTHPARK",
                 "GODMODE", "HIROSI", "TIMER"}
 
 
-def new_game(tas: TAS, name=None, cheat=False):
+def new_game(tas: TAS, name: str = None, cheat: bool = False) -> None:
     """Scene_Title -> new game -> skip opening -> name entry -> map 10.
     `name` types a custom hero name via tas.name_set; secret names
     (SECRET_NAMES) require cheat=True."""
@@ -116,7 +116,7 @@ def new_game(tas: TAS, name=None, cheat=False):
     _done(tas, "new_game")
 
 
-def _select_save_slot(tas: TAS, target: int):
+def _select_save_slot(tas: TAS, target: int) -> None:
     """Move the Scene_File cursor to slot `target` (0-3) using
     save_file() feedback — shortest up/down path, verified per step."""
     for _ in range(8):
@@ -130,7 +130,7 @@ def _select_save_slot(tas: TAS, target: int):
     print(f">>> WARN: could not reach save slot {target + 1}", flush=True)
 
 
-def load_game(tas: TAS, slot: int = None):
+def load_game(tas: TAS, slot: int = None) -> None:
     """Scene_Title -> load -> in-game. `slot` is 1-4 (File1-4); the
     cursor is navigated there before confirming. None = whatever the
     scene pre-selects (newest save)."""
@@ -160,7 +160,7 @@ def load_game(tas: TAS, slot: int = None):
 
 # ---------- segments ----------
 
-def seg_plate(tas: TAS):
+def seg_plate(tas: TAS) -> None:
     """map 10 -> map 6: grab the plate, cross the hall."""
     _expect_map(tas, 10)
     tas.wait(lambda s: tas.can_move())
@@ -187,7 +187,7 @@ def seg_plate(tas: TAS):
     _done(tas, "plate")
 
 
-def seg_library_key(tas: TAS):
+def seg_library_key(tas: TAS) -> None:
     """map 6 -> map 1: chair puzzle (switch16) + transit to library."""
     _expect_map(tas, 6)
     tas.walk(direction="up", tiles=7)
@@ -216,7 +216,7 @@ def seg_library_key(tas: TAS):
     _done(tas, "library_key")
 
 
-def seg_library(tas: TAS):
+def seg_library(tas: TAS) -> None:
     """map 1 -> map 9: library door + oni-distance dodging."""
     _expect_map(tas, 1)
     tas.wait(lambda s: tas.can_move(), timeout=60)
@@ -272,7 +272,11 @@ def seg_library(tas: TAS):
     _done(tas, "library")
 
 
-def seg_doorknob(tas: TAS):
+def seg_doorknob(tas: TAS) -> None:
+    """map 9 -> map 4 -> map 13 -> map 20 -> map 26 -> map 19
+    -> map 8: doorknob puzzle — use the screwdriver (item 4,
+    CE15) in the bedroom to get the Maniglia della Porta, move
+    the bed, exit to map 8."""
     _expect_map(tas, 9)
     tas.walk(direction="right", tiles=7)
     tas.wait_map(4)
@@ -318,7 +322,11 @@ def seg_doorknob(tas: TAS):
     _done(tas, "doorknob")
 
 
-def seg_piano(tas: TAS, cheat: bool = False):
+def seg_piano(tas: TAS, cheat: bool = False) -> None:
+    """map 8 -> map 13: piano-room safe. cheat=True picks the code
+    from var16 directly; otherwise tries the 5 codes in tap-cost
+    order (9761, 6799, 1416, 6392, 5156), using var12==0 as the
+    wrong-code signal (this safe resets var12 on failure)."""
     _expect_map(tas, 8)
     tas.walk(direction="right", tiles=8)
     tas.walk(direction="up", tiles=7)
@@ -374,7 +382,10 @@ def seg_piano(tas: TAS, cheat: bool = False):
     _done(tas, "piano")
 
 
-def seg_lighter_fuel(tas: TAS):
+def seg_lighter_fuel(tas: TAS) -> None:
+    """map 13 -> map 25 -> map 13 -> map 72 -> map 5: push the
+    chairs in the storeroom, pick up the lighter fuel, back out
+    through the hall to map 5."""
     _expect_map(tas, 13)
     tas.walk(direction="right", tiles=2)
     tas.walk(direction="up", tiles=10)
@@ -412,7 +423,10 @@ def seg_lighter_fuel(tas: TAS):
     tas.wait_map(5)
     _done(tas, "lighter_fuel")
 
-def seq_tatami_dodge(tas: TAS):
+def seq_tatami_dodge(tas: TAS) -> None:
+    """map 5 -> map 72 -> map 4 -> map 13 -> map 25 -> map 13
+    -> map 4 -> map 72 -> map 5: timed run through the tatami
+    corridor dodging the oni (one tight-timing step)."""
     _expect_map(tas, 5)
     tas.walk(direction="up", tiles=7)
     tas.walk(direction="down", tiles=5)
@@ -444,7 +458,9 @@ def seq_tatami_dodge(tas: TAS):
     _done(tas, "tatami_dodge")
 
 
-def seg_dark_room(tas: TAS):
+def seg_dark_room(tas: TAS) -> None:
+    """map 5 -> map 7 -> map 12: use lighter/fuel items to light
+    the dark room, move the shelf (switch 23), enter the cell."""
     _expect_map(tas, 5)
     tas.walk(direction="right", tiles=2)
     tas.walk(direction="up", tiles=11)
@@ -475,7 +491,10 @@ def seg_dark_room(tas: TAS):
     _done(tas, "dark_room")
 
 
-def seq_cell_dodge(tas: TAS):
+def seq_cell_dodge(tas: TAS) -> None:
+    """map 12 -> map 7 -> map 5 -> map 72 -> map 17: cell room —
+    open/close the cell door, grab the key, then dodge the oni
+    through the corridor gates (rx/ry/d heuristic per tile)."""
     _expect_map(tas, 12)
     tas.walk(direction="up", tiles=1)
     tas.spam("c", lambda _: tas.switch(24), timeout=10, what="open cell door")
@@ -529,7 +548,10 @@ def seq_cell_dodge(tas: TAS):
     _done(tas, "cell_dodge")
 
 
-def seg_basement(tas: TAS):
+def seg_basement(tas: TAS) -> None:
+    """map 17 -> map 41 -> map 17 -> map 22: basement — push the
+    chair maze, move shelves (switches 35/36/38), use items 14/15,
+    open the safe (fixed code 5376), exit to map 22."""
     _expect_map(tas, 17)
     tas.walk(direction="up", tiles=11)
     tas.walk(direction="left", tiles=3)
@@ -589,7 +611,9 @@ def seg_basement(tas: TAS):
     _done(tas, "seg_basement")
 
 
-def seq_mika_oni_dodge(tas: TAS): # not 100% deterministic, probability of fail <1%
+def seq_mika_oni_dodge(tas: TAS) -> None:
+    """map 22 -> map 17 -> map 22 -> map 14 -> map 16: Mika's oni
+    chase — high-risk/high-reward dodge (fail probability <1%)."""
     _expect_map(tas, 22)
     tas.walk(direction="right", tiles=4)
     tas.walk(direction="up", tiles=3)
@@ -615,7 +639,9 @@ def seq_mika_oni_dodge(tas: TAS): # not 100% deterministic, probability of fail 
     _done(tas, "mika_oni_dodge")
 
 
-def seg_doll(tas: TAS):
+def seg_doll(tas: TAS) -> None:
+    """map 16 -> map 46 -> map 53 -> map 46 -> map 16 -> map 47
+    -> map 56: doll room — pick up the doll on map 53."""
     _expect_map(tas, 16)
     tas.walk(direction="up", tiles=9)
     tas.wait_map(46)
@@ -643,7 +669,9 @@ def seg_doll(tas: TAS):
     _done(tas, "doll")
 
 
-def seg_fireplace_oni_dodge(tas: TAS):
+def seg_fireplace_oni_dodge(tas: TAS) -> None:
+    """map 56 -> map 47 -> map 52 -> map 59: fireplace room —
+    dodge the oni (waits for oni_distance==1), exit to map 59."""
     _expect_map(tas, 56)
     tas.walk(direction="right", tiles=1)
     tas.wait(lambda _: not tas.can_move(), timeout=10, what="oni event")
@@ -663,7 +691,10 @@ def seg_fireplace_oni_dodge(tas: TAS):
     _done(tas, "fireplace_oni_dodge")
 
 
-def seg_crate_statue(tas: TAS):
+def seg_crate_statue(tas: TAS) -> None:
+    """map 59 -> map 56 -> map 24 -> map 47 -> map 16 -> map 14
+    -> map 16: push crates/statues, collect items (lighter fuel,
+    red stone, light bulb), talk to Takeshi, get the blue stone."""
     _expect_map(tas, 59)
     tas.walk(direction="up", tiles=4)
     tas.turn("right")
@@ -767,7 +798,12 @@ def seg_crate_statue(tas: TAS):
     _done(tas, "crate_statue")
 
 
-def seg_takeshi_oni_dodge(tas: TAS, cheat: bool = False):
+def seg_takeshi_oni_dodge(tas: TAS, cheat: bool = False) -> None:
+    """map 16 -> map 54 -> map 53 -> map 46 -> map 53 -> map 46
+    -> map 42 -> map 23 -> map 2: place the red/blue stones and
+    light bulb in the doll, open the doll safe (var31-selected
+    3-digit code; cheat=True reads var31 directly, otherwise tries
+    all codes verified via self_switch(6, "A")), Takeshi falls."""
     _expect_map(tas, 16)
     tas.walk(direction="up", tiles=9)
     tas.wait_map(46)
@@ -855,7 +891,10 @@ def seg_takeshi_oni_dodge(tas: TAS, cheat: bool = False):
     _done(tas, "takeshi_oni_dodge")
 
 
-def seg_double_oni_dodge(tas: TAS):
+def seg_double_oni_dodge(tas: TAS) -> None:
+    """map 2 -> map 32 -> map 2 -> map 27 -> map 40 -> map 43
+    -> map 40 -> map 43: push the plant, open the numpad lock
+    (1237), dodge both onis through maps 40/43."""
     _expect_map(tas, 2)
     tas.open_item_menu()
     tas.item_use(12)
@@ -901,7 +940,11 @@ def seg_double_oni_dodge(tas: TAS):
     _done(tas, "double_oni_dodge")
 
 
-def seg_secret_key(tas: TAS):
+def seg_secret_key(tas: TAS) -> None:
+    """map 43 -> map 40 -> map 69 -> map 40 -> map 27 -> map 2
+    -> map 38 -> map 39 -> map 27 -> map 2 -> map 38 -> map 70:
+    secret key — talk to Takuro, the disk, pictures/iron door
+    puzzle, iron bar + secret key, exit to map 70."""
     _expect_map(tas, 43)
     tas.walk(direction="left", tiles=8)
     tas.walk(direction="up", tiles=3)
@@ -999,7 +1042,10 @@ def seg_secret_key(tas: TAS):
     _done(tas, "secret_key")
 
 
-def seg_takuro_death(tas: TAS):
+def seg_takuro_death(tas: TAS) -> None:
+    """map 70 -> map 71 -> map 27 -> map 40 -> map 43 -> map 40
+    -> map 27 -> map 70 -> map 27 -> map 70 -> map 71: Takuro
+    death sequence — climb the ladder, skip the cutscene."""
     _expect_map(tas, 70)
     tas.walk(direction="down", tiles=7)
     tas.walk(direction="right", tiles=8)
@@ -1053,7 +1099,11 @@ def seg_takuro_death(tas: TAS):
     _done(tas, "takuro_death")
 
 
-def seg_last_building(tas: TAS):
+def seg_last_building(tas: TAS) -> None:
+    """map 71 -> map 70 -> map 27 -> map 2 -> map 23 -> map 55
+    -> map 42 -> map 16 -> map 46 -> map 54 -> map 34 -> map 48
+    -> map 49: backdoor key, uncover the door with item 6,
+    descend into the last building."""
     _expect_map(tas, 71)
     tas.walk(direction="up", tiles=1)
     tas.walk(direction="right", tiles=6)
@@ -1106,7 +1156,9 @@ def seg_last_building(tas: TAS):
     _done(tas, "last_building")
 
 
-def seg_altar(tas: TAS):
+def seg_altar(tas: TAS) -> None:
+    """map 49 -> map 58 -> map 65 -> map 66 -> map 44: the altar —
+    press the sequence of buttons around the room."""
     _expect_map(tas, 49)
     tas.walk(direction="down", tiles=11)
     tas.walk(direction="right", tiles=11)
@@ -1155,7 +1207,10 @@ def seg_altar(tas: TAS):
     _done(tas, "altar")
 
 
-def seg_blue_piece_1(tas: TAS):
+def seg_blue_piece_1(tas: TAS) -> None:
+    """map 44 -> map 66 -> map 73 -> map 66 -> map 65 -> map 58
+    -> map 49 -> map 74 -> map 49: first blue piece — candle,
+    curtain, rope ladder, retrieve the piece."""
     _expect_map(tas, 44)
     tas.open_item_menu()
     tas.item_use(12)
@@ -1211,7 +1266,10 @@ def seg_blue_piece_1(tas: TAS):
     _done(tas, "blue_piece_1")
 
 
-def seg_block_oni_dodge(tas: TAS):
+def seg_block_oni_dodge(tas: TAS) -> None:
+    """map 49 -> map 50 -> map 62 -> map 50 -> map 49 -> map 51
+    -> map 49 -> map 50 -> map 62: dodge the block oni — break
+    the glass, unscrew, cat run, block-oni appearance."""
     _expect_map(tas, 49)
     tas.walk(direction="left", tiles=18)
     tas.walk(direction="up", tiles=1)
@@ -1264,7 +1322,10 @@ def seg_block_oni_dodge(tas: TAS):
     _done(tas, "block_oni_dodge")
 
 
-def seg_blue_piece_2(tas: TAS):
+def seg_blue_piece_2(tas: TAS) -> None:
+    """map 62 -> map 50 -> map 61 -> map 50 -> map 49 -> map 58
+    -> map 65 -> map 66 -> map 44 -> map 68: push chairs, open
+    the studio safe (3045, reverse order), second blue piece."""
     _expect_map(tas, 62)
     tas.walk(direction="right", tiles=2)
     tas.walk(direction="up", tiles=6)
@@ -1323,7 +1384,10 @@ def seg_blue_piece_2(tas: TAS):
     _done(tas, "blue_piece_2")
 
 
-def seg_blue_piece_3(tas: TAS):
+def seg_blue_piece_3(tas: TAS) -> None:
+    """map 68 -> map 44 -> map 68 -> map 44 -> map 66 -> map 67
+    -> map 66 -> map 67 -> map 77 -> map 29: third blue piece,
+    place all three pieces (items 40/41/42), end-game trigger."""
     _expect_map(tas, 68)
     tas.walk(direction="right", tiles=11)
     tas.wait(lambda _: not tas.can_move(), timeout=20, what="oni breach")
@@ -1421,11 +1485,13 @@ SEGMENTS = [
 ]
 
 
-def seg_credits(tas: TAS):
+def seg_credits(tas: TAS) -> None:
+    """Post-run: hold skip through the ending cutscene until
+    map 35 (credits)."""
     tas.hold_until("q", lambda _: tas.map_id() == 35, timeout=120, what="cutscene")
 
 
-def _parse(argv):
+def _parse(argv: list) -> tuple:
     """Parse CLI args -> (boot, segment names, save slot or None,
     cheat flag or None, name or None, credits flag)."""
     boot = "new"
@@ -1504,7 +1570,10 @@ def _parse(argv):
     return boot, sel, slot, cheat, name, credits
 
 
-def main(argv=None):
+def main(argv: list = None) -> None:
+    """Entry point: parse args, ensure the game is running, boot,
+    run the selected segments (+ optional credits), always release
+    held keys on exit."""
     boot, sel, slot, cheat, name, credits = _parse(
         sys.argv[1:] if argv is None else argv)
     ensure_game()

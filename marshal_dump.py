@@ -38,7 +38,7 @@ def enc_string(data: bytes) -> bytes:
     return b'"' + enc_long(len(data)) + data
 
 
-def enc_array(items) -> bytes:
+def enc_array(items: list) -> bytes:
     """Encode a list/tuple as a Marshal array ('[' + count + items)."""
     out = bytearray(b"[")
     out += enc_long(len(items))

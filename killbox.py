@@ -22,7 +22,7 @@ from instrument import find_pid  # noqa: E402
 from tas import release_all  # noqa: E402
 
 
-def kill_game():
+def kill_game() -> int:
     """taskkill /F every Game.exe process; returns count killed."""
     pids = find_pid("Game.exe")
     for pid in pids:
@@ -31,7 +31,7 @@ def kill_game():
     return len(pids)
 
 
-def kill_tas():
+def kill_tas() -> int:
     """Kill python processes running TAS scripts (run_*.py, tas_gui.py,
     tas.py ...), excluding this killbox itself. Returns count killed."""
     import json
@@ -61,7 +61,7 @@ def kill_tas():
     return n
 
 
-def _noactivate(root):
+def _noactivate(root: tk.Tk) -> None:
     """WS_EX_NOACTIVATE: clicking the window never steals foreground
     focus, so the game keeps running while the killbox is used."""
     try:
@@ -80,7 +80,7 @@ def _noactivate(root):
         pass
 
 
-def _make_noactivate():
+def _make_noactivate() -> None:
     """WS_EX_NOACTIVATE on the Tk toplevel: clickable but never steals
     focus, so the game stays foreground while pressing buttons.
     Retries until the window exists (title lookup, like tas_gui)."""
@@ -91,7 +91,8 @@ def _make_noactivate():
     found = []
 
     @ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
-    def cb(hwnd, lp):
+    def cb(hwnd: int, lp: int) -> bool:
+        """EnumWindows callback: collect the 'TAS KILLBOX' toplevel."""
         buf = ctypes.create_unicode_buffer(64)
         u.GetWindowTextW(hwnd, buf, 64)
         if buf.value == "TAS KILLBOX":
@@ -111,7 +112,8 @@ def _make_noactivate():
     u.SetWindowLongPtrW(hwnd, GWL_EXSTYLE, style | WS_EX_NOACTIVATE)
 
 
-def main():
+def main() -> None:
+    """Build the killbox window and run the Tk main loop."""
     root = tk.Tk()
     root.title("TAS KILLBOX")
     root.attributes("-topmost", True)
@@ -128,14 +130,16 @@ def main():
     status = tk.Label(root, text="", font=("Consolas", 8), fg="gray")
     status.pack(padx=12, pady=(6, 0))
 
-    def refresh():
+    def refresh() -> None:
+        """Refresh the Game.exe pid status line; reschedules itself."""
         pids = find_pid("Game.exe")
         status.config(
             text=f"Game.exe: {'pid ' + ', '.join(map(str, pids)) if pids else 'not running'}",
             fg="darkgreen" if pids else "gray")
         root.after(1000, refresh)
 
-    def on_kill():
+    def on_kill() -> None:
+        """KILL GAME: kill TAS (+release keys), then Game.exe."""
         # kill tas first (releases stuck virtual/OS keys), then the game
         n_tas = kill_tas()
         release_all()
@@ -143,12 +147,14 @@ def main():
         status.config(
             text=f"killed {n} game + {n_tas} tas process(es)", fg="red")
 
-    def on_kill_tas():
+    def on_kill_tas() -> None:
+        """KILL TAS: kill python TAS processes, then release keys."""
         n = kill_tas()
         release_all()  # a killed script can't send its own key_ups
         status.config(text=f"killed {n} tas process(es)", fg="red")
 
-    def on_release():
+    def on_release() -> None:
+        """Release every held key on both input channels."""
         release_all()
         status.config(text="keys released", fg="darkorange")
 

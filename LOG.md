@@ -262,21 +262,84 @@
       when shm is down). Deterministic frame-exact input, no
       focus/timing races.
       Built+deployed `artifacts/Game_tas_v15.rgssad`.
+- [x] **Input.repeat? wrap (TASv16)**: menu cursors move on
+      `Input.repeat?` (Window_Selectable#update_cursor, custom
+      Scene_File) which TASv15 didn't override — virtual taps could
+      never move title/load/save cursors. Emulates engine repeat:
+      fires on first held frame, then every 6 frames after a
+      20-frame delay.
+- [x] **Scene_Item state export (TASv17)**: `item` block dumps the item
+      menu — list cursor `iidx`, active window `iact`, entry count
+      `imax`, target cursor `tidx`/`tact`, last-used `use`, full `list`
+      (id/name/type/num/count/ok) and `tactors`. taslib:
+      `item_state()/item_find()/item_goto()/item_use()/open_item_menu()`.
+      The list is a 2-column grid (±1 col, ±2 row, no wrap) — `item_goto`
+      fixes column parity first then steps rows, verified per tap.
+- [x] **num_set repeat? fix (TASv18)**: virtual `repeat?` never fired
+      inside `Window_InputNumber` (it calls repeat? multiple times per
+      frame) — per-position batched cursor+digit taps with per-position
+      seq/index verification, `_num_set_slow` per-step fallback.
+      `reverse=True` mode: pos0 first, then last_nonzero→first_nonzero
+      right-to-left, leading/trailing zeros skipped (`_num_positions`).
+- [x] **Runtime var/switch writes (TASv19)**: `set_var(i, v)` /
+      `set_switch(i, v)` write through a cmd-block slot the game applies
+      on the next input tick; both confirm by read-back.
+- [x] **Common-event context in `ev` export (TASv20)**: `running_event()`
+      now reports `ce`/`cename` when a common event is the active
+      context (command_117 call, autorun, parallel trigger).
+- [x] **Event rx/ry real-position export (TASv21)**: events dump gains
+      real pixel position `rx`/`ry` alongside tile `x`/`y`;
+      `oni_events()` dicts gain `pos`/`rpos` — the cell_dodge gate
+      heuristic branches on rx/ry/d.
+- [x] **walk() overshoot fixes**: termination is signed progress along
+      the walk axis (`prog >= tiles`), not exact `p == target` —
+      state reads can skip tiles during event locks. The lock-wait
+      (`can_move=False`) now evaluates the reached-condition every poll
+      and releases the held key *inside* the lock, closing the
+      "stops for event then walks one tile too far" bug. `d`/`dlg`
+      shadowing bug fixed in the same loop.
+- [x] **Self-switches export (TASv22)**: `ssw` = `{event_id: ['A'..'D']}`
+      of ON self-switches, current map only (via
+      `$game_self_switches.instance_variable_get(:@data)`). taslib
+      `self_switch(event_id, ch)` — the reliable "safe code accepted"
+      signal (command_123 is inverted in this build: `['A',0]` → ON;
+      wrong codes keep var12, unlike maps 8/17 which reset it).
+- [x] **Scene_Name export (TASv23)**: `namein` = `{name, nidx, max,
+      iidx, ch}` from Window_NameEdit/Window_NameInput. taslib
+      `name_input()` + `name_set(name)` — BFS-routes the 90-cell char
+      grid (indices 90-139 = OK zone with distinct exits), clears the
+      default buffer with B, verifies each char lands, confirms OK.
+- [x] **Actors export fix (TASv24)**: `gp.members` doesn't exist in this
+      build (`attr_reader :actors` only) — the block silently exported
+      `[]` forever; GUI `name=` showed `-`. Now reads `gp.actors`.
+- [x] **run_tas.py complete run**: 24 segments plate→blue_piece_3 +
+      `seg_credits` (`--credits` flag, requires selection reaching the
+      last segment). `--name <arg>` types a custom hero name on
+      `--boot new`; six SECRET_NAMES (JMU/BLOCKMAN/SOUTHPARK/GODMODE/
+      HIROSI/TIMER) gated behind `--cheat on`. Segments include safes
+      (piano var16, basement 5376, doll var31 3-digit, studio 3045
+      reverse), item-driven puzzles (screwdriver/doorknob, crate+statue,
+      doll stones), and the intentional high-risk/high-reward oni
+      dodges (`seq_mika_oni_dodge` <1% fail by design).
+- [x] **killbox.py upgrades**: `WS_EX_NOACTIVATE` via EnumWindows
+      toplevel pass (same as GUI — clicks never steal game focus),
+      KILL TAS auto-calls `release_all()` (moved to tas.py: `vclear()`
+      + OS key_ups — clears latched virtual hold masks a dead TAS
+      leaves behind), KILL GAME chains kill_tas→release_all→kill_game.
+      `run_tas.main` wraps the run in try/finally → `release_all()`.
+- [x] **tas_gui.py upgrades**: `name=` replaces unused `gold=` (actor
+      2 = hero), 3-column SWITCHES|VARIABLES|SELF-SWITCHES layout,
+      var31 forced-visible with `!` prefix (`always={31}` — 0 is a
+      valid value for it).
+- [x] **Project-wide docstring/type-annotation pass**: every function
+      in all 11 .py files now has a docstring + signature annotations
+      (`-> bool`, `-> int | None`, etc.).
 
 ## Todo / next
 
-- [ ] Write first TAS run script (`run_*.py`): title → `c,c,up,c` →
-      name entry → free-roam, using `wait_*` decision points.
-- [ ] Identify which variables/switches matter for routing (map `dumps/` +
-      event commands); build a variable watchlist.
-- [ ] Cutscene/dialogue handling: detect text advancement needs (`c` taps),
-      `hold q` skips; battle scenes if any.
 - [ ] TAS movie recorder: log inputs + frame numbers per segment for
       replay/verification.
 - [ ] Optional: richer dump fields (event positions, $game_temp, interpreter
       state, screen shake/fade) — edit `TAS_RUBY` + rebuild.
-- [ ] Optional v2: in-game command channel for frame-exact input
-      (game reads a cmd file inside tick) — current channel is
-      tile-level (~0.1s granularity), not frame-perfect.
 - [ ] Optional fallback: finish memory-offset mapping (`ruby.py`) in case
       injection ever needs bypassing.

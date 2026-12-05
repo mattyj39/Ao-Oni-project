@@ -25,7 +25,7 @@ from instrument import (Game, tap_key, key_down, key_up, mouse_click,
 from marshal_load import BStr, load as marshal_load
 
 
-def _norm(o):
+def _norm(o) -> object:
     """Recursively convert BStr dict keys/values to plain str."""
     if isinstance(o, dict):
         return {_norm_key(k): _norm(v) for k, v in o.items()}
@@ -36,7 +36,7 @@ def _norm(o):
     return o
 
 
-def _norm_key(k):
+def _norm_key(k) -> object:
     """Convert a BStr dict key to plain str; pass others through."""
     return k.text() if isinstance(k, BStr) else k
 
@@ -57,23 +57,23 @@ KEYMAP = {
 }
 
 
-def engine_key(name):
+def engine_key(name: str) -> str:
     """Map a user key name ('c', 'enter', 'space', '0', ...) to the engine
     symbol used in the dump's trig/down tables."""
     return KEYMAP.get(str(name).lower(), str(name).upper())
 
 
-def trig_frame(st, key):
+def trig_frame(st: dict, key: str) -> int:
     """Input-tick stamp of the last trigger for `key`, or None."""
     return ((st or {}).get("trig") or {}).get(engine_key(key))
 
 
-def input_n(st):
+def input_n(st: dict) -> int:
     """Monotonic input-tick counter (Input.update count)."""
     return (st or {}).get("in") or 0
 
 
-def down_keys(st):
+def down_keys(st: dict) -> list:
     """Engine symbols currently held."""
     return list((st or {}).get("down") or [])
 
@@ -93,7 +93,7 @@ _shm = {"addr": None, "tried": False, "seq": -1, "mtime": 0.0}
 SHM_STALE = 2.0  # seq unchanged this long -> treat channel as dead
 
 
-def _shm_connect():
+def _shm_connect() -> int:
     """Open and map the 'Local\\TAS_Shared' section once.
 
     Returns the mapped base address, or None if the game hasn't created
@@ -126,7 +126,7 @@ def _shm_connect():
     return _shm["addr"]
 
 
-def shared_state(retries=100):
+def shared_state(retries: int = 100) -> dict:
     """Read the latest pushed state from shared memory, or None.
 
     Returns None when the channel is unavailable (old script, game not
@@ -182,7 +182,7 @@ def shared_state(retries=100):
     return None
 
 
-def wait_state(timeout=2.0):
+def wait_state(timeout: float = 2.0) -> dict:
     """Poll shared_state() until a fresh state arrives or timeout.
 
     Returns the state dict, or None. Replaces the old blocking
@@ -212,7 +212,7 @@ _vdir4 = [0]
 _vdir8 = [0]
 
 
-def _vtas_ok():
+def _vtas_ok() -> bool:
     """True when the running build understands the virtual-input cmd
     block (TASv15+). Without this gate, writes to a TASv14- game are
     silently ignored while suppressing OS-key fallbacks."""
@@ -224,7 +224,7 @@ def _vtas_ok():
         return False
 
 
-def _keynames():
+def _keynames() -> list:
     """TAS_KEYS label order — bit positions for the hold mask."""
     st = shared_state()
     kn = (st or {}).get("keynames")
@@ -233,7 +233,7 @@ def _keynames():
     return _vkeynames[0] or []
 
 
-def _vmask(labels):
+def _vmask(labels) -> int:
     """u64 hold-mask for a set of engine key labels."""
     kn = _keynames()
     m = 0
@@ -253,7 +253,7 @@ _DIR4_OF = {"UP": 8, "DOWN": 2, "LEFT": 4, "RIGHT": 6}
 _DIR_PRIORITY = ("UP", "DOWN", "LEFT", "RIGHT")
 
 
-def _dir4_from_held():
+def _dir4_from_held() -> int:
     """dir4 implied by currently-held virtual direction keys."""
     for lbl in _DIR_PRIORITY:
         if lbl in _vheld[0]:
@@ -261,7 +261,7 @@ def _dir4_from_held():
     return 0
 
 
-def vwrite(hold_mask=None, dir4=None, dir8=None):
+def vwrite(hold_mask: int = None, dir4: int = None, dir8: int = None) -> bool:
     """Write the virtual-input command block into shared memory.
     Returns False when the channel or TASv15+ build is absent so
     callers can fall back to OS key events."""
@@ -286,19 +286,19 @@ def vwrite(hold_mask=None, dir4=None, dir8=None):
         return False
 
 
-def vpress(name):
+def vpress(name: str) -> bool:
     """Virtually hold an engine key (label) until vrelease."""
     _vheld[0].add(engine_key(name))
     return vwrite()
 
 
-def vrelease(name):
+def vrelease(name: str) -> bool:
     """Release a virtually-held key."""
     _vheld[0].discard(engine_key(name))
     return vwrite()
 
 
-def vtap(name, hold=0.06):
+def vtap(name: str, hold: float = 0.06) -> bool:
     """Virtual tap: hold ~`hold` seconds (a few frames at 40fps).
     Falls back to an OS key tap when virtual input isn't live."""
     if vpress(name):
@@ -326,7 +326,7 @@ _VSET = struct.Struct("<IIIII")
 _vset_seq = [((os.getpid() << 20) ^ int(time.time())) & 0xFFFFFFFF]
 
 
-def _vset_ok():
+def _vset_ok() -> bool:
     """True when the running build reads the vset block (TASv19+)."""
     st = shared_state()
     tl = (st or {}).get("tl") or ""
@@ -336,7 +336,7 @@ def _vset_ok():
         return False
 
 
-def vset(kind, ident, value):
+def vset(kind: int, ident: int, value: int) -> bool:
     """Queue a one-shot var/switch write (kind: 1=variable, 2=switch,
     ident: 1-based game id, value: int). Returns False without a
     TASv19+ channel."""
@@ -353,29 +353,29 @@ def vset(kind, ident, value):
         return False
 
 
-def vset_var(ident, value):
+def vset_var(ident: int, value: int) -> bool:
     """Set $game_variables[ident] = int(value) at runtime (TASv19+)."""
     return vset(1, int(ident), int(value))
 
 
-def vset_switch(ident, value=True):
+def vset_switch(ident: int, value: bool = True) -> bool:
     """Set $game_switches[ident] = bool(value) at runtime (TASv19+)."""
     return vset(2, int(ident), 1 if value else 0)
 
 
-def vdir4(d):
+def vdir4(d: int) -> bool:
     """Set virtual dir4 (0/2/4/6/8 = none/down/left/right/up)."""
     _vdir4[0] = int(d)
     return vwrite()
 
 
-def vdir8(d):
+def vdir8(d: int) -> bool:
     """Set virtual dir8 (0-9 numpad layout)."""
     _vdir8[0] = int(d)
     return vwrite()
 
 
-def vclear():
+def vclear() -> bool:
     """Release everything virtual (keys + directions)."""
     _vheld[0].clear()
     _vdir4[0] = 0
@@ -390,7 +390,7 @@ HELD_KEYS = ["up", "down", "left", "right", "q", "x", "z", "c",
             [f"f{i}" for i in range(1, 13)]
 
 
-def release_all():
+def release_all() -> None:
     """Release every key the TAS might be holding, on both channels:
     vclear() zeroes the virtual hold mask in shm (a killed process
     can't send its own vrelease), then OS key_ups cover physical
@@ -406,18 +406,18 @@ def release_all():
             pass
 
 
-def get_game():
+def get_game() -> Game:
     """Return a Game handle for the running Game.exe (raises if absent)."""
     return Game()
 
 
-def _pos(st):
+def _pos(st: dict) -> tuple:
     """Player tile position (x, y) from a state dict."""
     p = (st or {}).get("player") or {}
     return p.get("x"), p.get("y")
 
 
-def press_until(name, changed, timeout=4.0, min_hold=0.0, poll=0.08):
+def press_until(name: str, changed, timeout: float = 4.0, min_hold: float = 0.0, poll: float = 0.08) -> tuple:
     """Hold a key until changed(state) is true or timeout expires.
 
     `changed` is a callable taking the normalized state dict.
@@ -443,14 +443,14 @@ def press_until(name, changed, timeout=4.0, min_hold=0.0, poll=0.08):
     return last, ok
 
 
-def walk_to(direction, timeout=3.0):
+def walk_to(direction: str, timeout: float = 3.0) -> tuple:
     """Hold direction until player tile position changes once."""
     st0 = wait_state(2.0)
     if st0 is None:
         return None, False
     x0, y0 = _pos(st0)
 
-    def moved(st):
+    def moved(st: dict) -> bool:
         """True once the player tile differs from the start tile."""
         x, y = _pos(st)
         return (x, y) != (x0, y0)
@@ -458,7 +458,7 @@ def walk_to(direction, timeout=3.0):
     return press_until(direction, moved, timeout=timeout)
 
 
-def walk(direction, tiles=1):
+def walk(direction: str, tiles: int = 1) -> tuple:
     """Walk `tiles` tiles in `direction`; stops early on bump/obstacle.
 
     Returns (tiles_actually_moved, last_state).
@@ -474,7 +474,7 @@ def walk(direction, tiles=1):
     return moved, last
 
 
-def main():
+def main() -> None:
     """CLI entry point — dispatches on argv[1]; see module docstring."""
     args = sys.argv[1:]
     if not args:
@@ -547,7 +547,7 @@ def main():
                      st0.get("vars"), st0.get("switches"),
                      st0.get("gold"), st0.get("steps"))
 
-            def changed(st):
+            def changed(st: dict) -> bool:
                 """True when any watched field differs from snap0."""
                 return (st.get("scene"), st.get("map_id"),
                         (st.get("player") or {}).get("x"),

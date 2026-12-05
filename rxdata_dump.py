@@ -12,7 +12,7 @@ import zlib
 from marshal_load import BStr, RPGObj, StructObj, Sym, Unpacked, load_file
 
 
-def fmt_value(v, indent=0):
+def fmt_value(v, indent: int = 0) -> str:
     """Format a parsed Marshal object as indented, readable text."""
     pad = "  " * indent
     if isinstance(v, RPGObj):
@@ -43,7 +43,7 @@ def fmt_value(v, indent=0):
     return fmt_inline(v, indent)
 
 
-def fmt_inline(v, indent=0):
+def fmt_inline(v, indent: int = 0) -> str:
     """Format a value on one line where possible (nested structures
     get minimal indentation for their continuation lines)."""
     pad = "  " * indent
@@ -72,13 +72,13 @@ def fmt_inline(v, indent=0):
     return repr(v)
 
 
-def is_scripts_db(obj):
+def is_scripts_db(obj) -> bool:
     """Heuristic: obj looks like Scripts.rxdata ([id, title, payload])."""
     return (isinstance(obj, list) and len(obj) > 0
             and all(isinstance(e, list) and len(e) == 3 for e in obj[:5]))
 
 
-def extract_scripts(path, outdir):
+def extract_scripts(path: str, outdir: str) -> None:
     """Inflate every zlib-compressed script in Scripts.rxdata into
     <outdir>/<id>_<title>.rb plus an _index.txt."""
     obj = load_file(path)
@@ -107,7 +107,7 @@ def extract_scripts(path, outdir):
     print(f"extracted {len(index)} scripts to {outdir}")
 
 
-def main():
+def main() -> None:
     """CLI entry point — see module docstring for usage."""
     args = sys.argv[1:]
     if args and args[0] == "--scripts":

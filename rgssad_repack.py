@@ -12,17 +12,17 @@ MAGIC = b"RGSSAD\x00"
 DEFAULT_KEY = 0xDEADCAFE
 
 
-def u32(x):
+def u32(x: int) -> int:
     """Mask to 32 bits (archive keys are uint32)."""
     return x & 0xFFFFFFFF
 
 
-def rot(key):
+def rot(key: int) -> int:
     """Advance the XOR key: key = key*7 + 3 (mod 2^32)."""
     return u32(key * 7 + 3)
 
 
-def read_entries(path):
+def read_entries(path: str) -> list:
     """Return ordered list of (name, data_bytes)."""
     entries = []
     with open(path, "rb") as f:
@@ -60,12 +60,12 @@ def read_entries(path):
     return entries
 
 
-def enc_int(v, key):
+def enc_int(v: int, key: int) -> tuple:
     """XOR-encode a uint32 with `key`; returns (bytes, next_key)."""
     return struct.pack("<I", u32(v) ^ key), rot(key)
 
 
-def write_entries(path, entries):
+def write_entries(path: str, entries: list) -> None:
     """Write (name, data) entries to a new RGSSAD v1 archive at `path`,
     re-deriving the rolling XOR key stream."""
     key = DEFAULT_KEY
@@ -92,7 +92,7 @@ def write_entries(path, entries):
             f.write(out)
 
 
-def main():
+def main() -> None:
     """Replace one archive entry with a local file's contents."""
     if len(sys.argv) != 5:
         print(__doc__)
