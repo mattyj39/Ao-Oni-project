@@ -179,7 +179,7 @@ module TASDump
 
   def self.build_state
     s = {}
-    s['tl'] = 'TASv23'
+    s['tl'] = 'TASv24'
       s['frame'] = $tas_n
       s['tickms'] = $tas_tick_ms || 0
       s['in'] = $tas_in
@@ -246,7 +246,7 @@ module TASDump
         end
         s['actors'] = []
         begin
-          for a in gp.members
+          for a in gp.actors
             h = {}
             begin; h['id'] = a.id; rescue; end
             begin; h['name'] = a.name; rescue; end
