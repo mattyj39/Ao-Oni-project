@@ -11,6 +11,8 @@ import ctypes
 import os
 import subprocess
 import sys
+import threading
+import time
 import tkinter as tk
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -78,11 +80,43 @@ def _noactivate(root):
         pass
 
 
+def _make_noactivate():
+    """WS_EX_NOACTIVATE on the Tk toplevel: clickable but never steals
+    focus, so the game stays foreground while pressing buttons.
+    Retries until the window exists (title lookup, like tas_gui)."""
+    from ctypes import wintypes
+    u = ctypes.windll.user32
+    GWL_EXSTYLE = -20
+    WS_EX_NOACTIVATE = 0x08000000
+    found = []
+
+    @ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
+    def cb(hwnd, lp):
+        buf = ctypes.create_unicode_buffer(64)
+        u.GetWindowTextW(hwnd, buf, 64)
+        if buf.value == "TAS KILLBOX":
+            found.append(hwnd)
+        return True
+
+    for _ in range(50):
+        found.clear()
+        u.EnumWindows(cb, 0)
+        if found:
+            break
+        time.sleep(0.1)
+    if not found:
+        return
+    hwnd = found[0]
+    style = u.GetWindowLongPtrW(hwnd, GWL_EXSTYLE)
+    u.SetWindowLongPtrW(hwnd, GWL_EXSTYLE, style | WS_EX_NOACTIVATE)
+
+
 def main():
     root = tk.Tk()
     root.title("TAS KILLBOX")
     root.attributes("-topmost", True)
     _noactivate(root)
+    threading.Thread(target=_make_noactivate, daemon=True).start()
     root.resizable(False, False)
 
     tk.Label(root, text="Ao Oni TAS — emergency stop",
