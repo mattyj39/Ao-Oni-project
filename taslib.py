@@ -21,7 +21,7 @@ import os
 import subprocess
 import threading
 import time
-from collections import namedtuple
+from collections import deque, namedtuple
 
 from tas import (shared_state, press_until, tap_key, key_down,
                  key_up, engine_key, GAME_DIR,
@@ -34,6 +34,65 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 GAME_EXE = os.path.join(GAME_DIR, "Game.exe")
 
 Pos = namedtuple("Pos", "x y")  # tile position with .x/.y access
+
+# Window_NameInput::CHARACTER_TABLE — 90 cells (5 cols x 9 rows x 2
+# sections), index 90 = OK. Mirrors the game's cursor wrap rules.
+_NAME_TABLE = (
+    list("ABCDEFGHIJKLMNOPQRSTUVWXYZ") + [" "] * 4 +
+    list("+-*/!") + list("12345") + [""] * 5 +
+    list("abcdefghijklmnopqrstuvwxyz") + [" "] * 4 +
+    list("#$%&@") + list("67890") + [""] * 5
+)
+_NAME_CHAR_IDX = {}
+for _i, _c in enumerate(_NAME_TABLE):
+    if _c and _c not in _NAME_CHAR_IDX:
+        _NAME_CHAR_IDX[_c] = _i
+
+
+def _name_step(idx, key):
+    """One Window_NameInput cursor move. Indices 90-139 are all the OK
+    cell but keep distinct exits (down -> idx-90, up -> idx-50), so
+    the raw index is preserved — the game behaves the same way."""
+    if idx >= 90:  # OK zone: only up/down leave it
+        if key == "down":
+            return idx - 90
+        if key == "up":
+            return idx - 50
+        return idx
+    if key == "right":
+        n = idx + 1 if idx % 5 < 4 else idx + 41
+        return n - 90 if n >= 90 else n
+    if key == "left":
+        n = idx - 1 if idx % 5 > 0 else idx - 41
+        return n + 90 if n < 0 else n
+    if key == "down":
+        return idx + 5 if idx % 45 < 40 else idx + 50
+    if key == "up":
+        return idx - 5 if idx % 45 >= 5 else idx + 90
+    return idx
+
+
+def _name_route(cur, tgt):
+    """BFS shortest direction sequence cur->tgt on the name grid."""
+    prev = {cur: (None, None)}
+    q = deque([cur])
+    while q:
+        u = q.popleft()
+        if u == tgt:
+            break
+        for k in ("up", "down", "left", "right"):
+            v = _name_step(u, k)
+            if v not in prev:
+                prev[v] = (u, k)
+                q.append(v)
+    if tgt not in prev:
+        return None
+    keys = []
+    u = tgt
+    while prev[u][0] is not None:
+        u, k = prev[u]
+        keys.append(k)
+    return keys[::-1]
 _NAMES = None
 
 
@@ -289,6 +348,82 @@ class TAS:
         if st is None:
             st = self._ensure()
         return st.get("namein") or {}
+
+    def _name_goto(self, tgt, deadline):
+        """Move the char-grid cursor to index `tgt` (90 = OK). BFS
+        route from the live cursor, taps fired in batches and
+        re-verified — a dropped press just re-routes."""
+        while time.time() < deadline:
+            ni = self.name_input()
+            cur = ni.get("iidx")
+            if cur is None:
+                return False
+            if tgt >= 90:
+                if cur >= 90:
+                    return True
+            elif cur == tgt:
+                return True
+            keys = _name_route(cur, tgt)
+            if not keys:
+                return False
+            for k in keys:
+                self.tap(k)
+                time.sleep(0.06)
+        return False
+
+    def name_set(self, name, timeout=30.0):
+        """Type `name` into Scene_Name and confirm with OK.
+
+        Clears the default-name buffer with B (x/esc — one char per
+        press, repeat?-safe), enters each char via the grid cursor
+        (BFS-routed, verified per char), then OK. Returns True once
+        the scene leaves Scene_Name. Raises ValueError on chars the
+        game's CHARACTER_TABLE doesn't contain."""
+        name = str(name)
+        ni = self.name_input()
+        if not ni:
+            return False
+        maxc = ni.get("max") or 10
+        name = name[:maxc]
+        bad = [c for c in name if c not in _NAME_CHAR_IDX]
+        if bad:
+            raise ValueError(f"name_set: unsupported chars {bad!r}")
+        deadline = time.time() + timeout
+        # clear buffer: B deletes one char per press until nidx == 0
+        while time.time() < deadline:
+            ni = self.name_input()
+            if not ni:
+                return False
+            if (ni.get("nidx") or 0) == 0:
+                break
+            self.tap("x")
+            time.sleep(0.08)
+        else:
+            return False
+        for pos, ch in enumerate(name):
+            if not self._name_goto(_NAME_CHAR_IDX[ch], deadline):
+                return False
+            self.tap("c")
+            # the char lands at the end of the buffer — nidx must
+            # advance or the press was dropped
+            want = pos + 1
+            t0 = time.time()
+            while time.time() - t0 < 2.0:
+                ni = self.name_input()
+                if ni and (ni.get("nidx") or 0) >= want:
+                    break
+                time.sleep(0.05)
+            else:
+                return False
+        if not self._name_goto(90, deadline):
+            return False
+        self.tap("c")
+        try:
+            self.wait(lambda s: s.get("scene") != "Scene_Name",
+                      timeout=5, what="name confirm")
+            return True
+        except TimeoutError:
+            return False
 
     def num_set(self, code, timeout=30.0):
         """Enter `code` (digit string) into the open number-input window

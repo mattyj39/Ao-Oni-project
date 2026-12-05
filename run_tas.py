@@ -22,6 +22,8 @@ Usage:
   python run_tas.py --boot load --slot 2       # load File2 specifically
   python run_tas.py --cheat on                 # pass cheat=True to segments
   python run_tas.py --cheat off                # pass cheat=False
+  python run_tas.py --name HIRO                 # custom hero name (new boot)
+  python run_tas.py --name GODMODE --cheat on  # secret name (cheat only)
 """
 
 import inspect
@@ -54,8 +56,24 @@ def _done(tas: TAS, name: str):
 
 # ---------- boot ----------
 
-def new_game(tas: TAS):
-    """Scene_Title -> new game -> skip opening -> name entry -> map 10."""
+# Secret hero names checked by Map003 EV001 at new game (actor 2's
+# name, entered at Scene_Name). Each flips switches then renames the
+# actor back to 'Hiroshi'. Effect per dumps/Map003.txt:
+#   JMU       -> switch 189
+#   BLOCKMAN  -> switch 187 (also picks easier oni vars 42/43 when
+#                switch 187 was already off: 30/5 vs 180/2)
+#   SOUTHPARK -> switches 76, 27
+#   GODMODE   -> switch 150
+#   HIROSI    -> switch 47
+#   TIMER     -> switch 43
+SECRET_NAMES = {"JMU", "BLOCKMAN", "SOUTHPARK",
+                "GODMODE", "HIROSI", "TIMER"}
+
+
+def new_game(tas: TAS, name=None, cheat=False):
+    """Scene_Title -> new game -> skip opening -> name entry -> map 10.
+    `name` types a custom hero name via tas.name_set; secret names
+    (SECRET_NAMES) require cheat=True."""
     # 1. boot -> title
     tas.wait_scene("Scene_Title", timeout=120)
     print(">>> at title")
@@ -76,9 +94,16 @@ def new_game(tas: TAS):
                    timeout=10, what="Scene_Name")
     print(">>> name entry")
 
-    # 4. cursor up, confirm name
-    tas.tap("up")
-    tas.tap("c")
+    # 4. name entry: --name types a custom name, else keep default
+    if name:
+        if name.upper() in SECRET_NAMES and not cheat:
+            raise SystemExit(
+                f"--name {name} is a secret name — needs --cheat on")
+        if not tas.name_set(name):
+            raise RuntimeError(f"name_set({name!r}) failed")
+    else:
+        tas.tap("up")
+        tas.tap("c")
     print(">>> name confirm")
 
     # 5. back to cutscene -> skip -> first playable map
@@ -1002,6 +1027,7 @@ def _parse(argv):
     end = None
     slot = None
     cheat = None
+    name = None
     i = 0
     while i < len(argv):
         a = argv[i]
@@ -1023,6 +1049,9 @@ def _parse(argv):
             i += 1
         elif a == "--slot" and i + 1 < len(argv):
             slot = int(argv[i + 1])
+            i += 1
+        elif a == "--name" and i + 1 < len(argv):
+            name = argv[i + 1]
             i += 1
         elif a == "--cheat" and i + 1 < len(argv):
             v = argv[i + 1].lower()
@@ -1057,17 +1086,17 @@ def _parse(argv):
                 f"--to '{end}' is not reachable from the selection "
                 f"(starts at '{sel[0]}')")
         sel = sel[:sel.index(end) + 1]
-    return boot, sel, slot, cheat
+    return boot, sel, slot, cheat, name
 
 
 def main(argv=None):
-    boot, sel, slot, cheat = _parse(
+    boot, sel, slot, cheat, name = _parse(
         sys.argv[1:] if argv is None else argv)
     ensure_game()
     tas = TAS(watchdog=True)  # die instantly on gameover/closed game
 
     if boot == "new":
-        new_game(tas)
+        new_game(tas, name=name, cheat=bool(cheat))
     elif boot == "load":
         load_game(tas, slot)
     elif boot != "none":
