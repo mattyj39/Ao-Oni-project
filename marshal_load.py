@@ -12,7 +12,7 @@ import zlib
 
 class Sym(str):
     "A Ruby symbol (kept distinct from String)."
-    __slots__ = ()
+    __slots__: tuple = ()
 
     def __repr__(self):
         """Render as :name (Ruby symbol literal)."""
@@ -21,7 +21,7 @@ class Sym(str):
 
 class BStr(bytes):
     """A Ruby String kept as raw bytes (may hold binary/zlib data)."""
-    __slots__ = ()
+    __slots__: tuple = ()
 
     def __repr__(self):
         """Render as a quoted string when decodable, else raw bytes."""
@@ -52,12 +52,12 @@ def _decode(data: bytes) -> str:
 class Unpacked:
     """Wrapper for user-defined marshal payloads (_load/_dump)."""
 
-    __slots__ = ("klass", "data")
+    __slots__: tuple[str, str] = ("klass", "data")
 
     def __init__(self, klass: str, data) -> None:
         """Wrap a _dump/_load payload; known classes (e.g. Tone) are
         decoded to readable strings, RPGObj payloads kept as-is."""
-        self.klass = klass
+        self.klass: str = klass
         if isinstance(data, RPGObj):
             self.data = data
         else:
@@ -83,12 +83,12 @@ class Unpacked:
 
 class StructObj:
     """A Ruby Struct: named type + ordered (member, value) pairs."""
-    __slots__ = ("name", "members")
+    __slots__: tuple[str, str] = ("name", "members")
 
     def __init__(self, name, members: list) -> None:
         """`members` is a list of (Sym, value) in declaration order."""
         self.name = name
-        self.members = members
+        self.members: list = members
 
     def __repr__(self):
         """Render as Name(member=value, ...)."""
@@ -98,12 +98,12 @@ class StructObj:
 class RPGObj:
     """A Ruby object dumped as 'o' (or wrapped by 'I'/'e'/'C')."""
 
-    __slots__ = ("klass", "ivars")
+    __slots__: tuple[str, str] = ("klass", "ivars")
 
     def __init__(self, klass) -> None:
         """`klass` is a Sym (class name); ivars fill in during parsing."""
         self.klass = klass
-        self.ivars = []  # list of (Sym, value)
+        self.ivars: list = []  # list of (Sym, value)
 
     def __repr__(self):
         """Render as ClassName({ivar: value, ...})."""
@@ -117,7 +117,7 @@ class RPGObj:
         return None
 
 
-_HANDLERS = {}
+_HANDLERS: dict = {}
 
 
 class Reader:
@@ -127,10 +127,10 @@ class Reader:
         """Initialize the cursor; verifies the 4.8 version header."""
         if data[:2] != b"\x04\x08":
             raise MarshalError(f"bad marshal header: {data[:2]!r}")
-        self.buf = data
-        self.pos = 2
-        self.symbols = []   # 0-indexed symbol table
-        self.objects = []   # 1-indexed object table
+        self.buf: bytes = data
+        self.pos: int = 2
+        self.symbols: list = []   # 0-indexed symbol table
+        self.objects: list = []   # 1-indexed object table
 
     # ---- low level ----
     def byte(self) -> int:
@@ -151,20 +151,20 @@ class Reader:
 
     def long(self) -> int:
         """Marshal 'long' (signed 32-bit, packed)."""
-        c = self.byte()
+        c: int = self.byte()
         if c == 0:
             return 0
         if 1 <= c <= 4:
             return int.from_bytes(self.read(c), "little", signed=False)
         if 0xFC <= c <= 0xFF:
-            n = 0x100 - c
+            n: int = 0x100 - c
             return int.from_bytes(self.read(n), "little", signed=True)
-        s8 = c if c < 0x80 else c - 0x100
+        s8: int = c if c < 0x80 else c - 0x100
         return s8 - 5 if s8 > 0 else s8 + 5
 
     def bytes_seq(self) -> bytes:
         """Read a length-prefixed byte string (Marshal string payload)."""
-        n = self.long()
+        n: int = self.long()
         if n < 0:
             # string with instance variables follows: -(n) ivars then raw? rare;
             # treat magnitude as length
@@ -185,13 +185,13 @@ class Reader:
     # ---- main dispatch ----
     def value(self) -> object:
         """Read one Marshal value: dispatch on the type byte."""
-        t = self.byte()
+        t: int = self.byte()
         h = self._handlers.get(t)
         if h is None:
             raise MarshalError(f"unknown type byte {t:#04x} at offset {self.pos - 1}")
         return h(self)
 
-    _handlers = _HANDLERS
+    _handlers: dict = _HANDLERS
 
     @staticmethod
     def _reg(code: int) -> callable:
@@ -225,20 +225,20 @@ class Reader:
     @_reg(ord("l"))
     def _bignum(self) -> int:
         """Type 'l': bignum (sign byte + length*2 little-endian digits)."""
-        sign = self.byte()
-        n = self.long() * 2
-        data = self.read(n)
+        sign: int = self.byte()
+        n: int = self.long() * 2
+        data: bytes = self.read(n)
         v = int.from_bytes(data, "little", signed=False)
         return self.link_object(-v if sign == ord("-") else v)
 
     @_reg(ord("f"))
     def _float(self) -> float:
         """Type 'f': float (ASCII text, or 8-byte big-endian fallback)."""
-        data = self.bytes_seq()
+        data: bytes = self.bytes_seq()
         try:
-            v = float(_decode(data))
+            v: float = float(_decode(data))
         except ValueError:
-            v = struct.unpack(">d", data[:8])[0] if len(data) >= 8 else 0.0
+            v: float = struct.unpack(">d", data[:8])[0] if len(data) >= 8 else 0.0
         return self.link_object(v)
 
     @_reg(ord('"'))
@@ -250,19 +250,19 @@ class Reader:
     @_reg(ord(":"))
     def _symbol(self) -> Sym:
         """Type ':': symbol -> Sym (registered for ';' links)."""
-        s = Sym(_decode(self.bytes_seq()))
+        s: Sym = Sym(_decode(self.bytes_seq()))
         return self.link_symbol(s)
 
     @_reg(ord(";"))
     def _sym_link(self) -> Sym:
         """Type ';': symbol back-reference into the symbol table."""
-        idx = self.long()
+        idx: int = self.long()
         return self.symbols[idx]
 
     @_reg(ord("@"))
     def _obj_link(self) -> object:
         """Type '@': object back-reference (0-indexed into objects)."""
-        idx = self.long()
+        idx: int = self.long()
         if idx < 0 or idx >= len(self.objects):
             raise MarshalError(f"object link out of range: {idx}")
         return self.objects[idx]
@@ -301,7 +301,7 @@ class Reader:
         """Type 'o': plain object -> RPGObj (class + ivar pairs)."""
         klass = self.value()
         obj = self.link_object(RPGObj(klass))
-        n = self.long()
+        n: int = self.long()
         for _ in range(n):
             k = self.value()
             v = self.value()
@@ -310,8 +310,8 @@ class Reader:
 
     def _read_ivars(self) -> list:
         """Read n (key, value) pairs following an 'I' wrapper."""
-        n = self.long()
-        pairs = []
+        n: int = self.long()
+        pairs: list = []
         for _ in range(n):
             k = self.value()
             v = self.value()
@@ -322,7 +322,7 @@ class Reader:
     def _ivar(self) -> object:
         """Type 'I': object with instance variables appended."""
         obj = self.value()
-        pairs = self._read_ivars()
+        pairs: list = self._read_ivars()
         if isinstance(obj, RPGObj):
             obj.ivars.extend(pairs)
             return obj
@@ -330,7 +330,7 @@ class Reader:
             obj.members.extend(pairs)
             return obj
         # generic: wrap in dict-like RPGObj
-        wrap = RPGObj(Sym("__ivar_wrapper__"))
+        wrap: RPGObj = RPGObj(Sym("__ivar_wrapper__"))
         wrap.ivars = [(Sym("__wrapped__"), obj)] + pairs
         return wrap
 
@@ -360,7 +360,7 @@ class Reader:
     def _userdef(self) -> Unpacked:
         """Type 'u': user-defined _dump — raw bytes -> Unpacked."""
         klass = self.value()
-        data = self.bytes_seq()
+        data: bytes = self.bytes_seq()
         return self.link_object(Unpacked(klass, data))
 
     @_reg(ord("U"))
@@ -374,14 +374,14 @@ class Reader:
     def _data(self) -> Unpacked:
         """Type 'd': Data class wrapper — raw bytes -> Unpacked."""
         klass = self.value()
-        data = self.bytes_seq()
+        data: bytes = self.bytes_seq()
         return self.link_object(Unpacked(klass, data))
 
     @_reg(ord("/"))
     def _regexp(self) -> str:
         """Type '/': regexp -> readable '/pat/opts' string."""
-        data = self.bytes_seq()
-        opts = self.long()
+        data: bytes = self.bytes_seq()
+        opts: int = self.long()
         return self.link_object(f"/{_decode(data)}/#{opts}")
 
     @_reg(ord("M"))
@@ -402,7 +402,7 @@ class Reader:
 
 def load(data: bytes) -> object:
     """Parse a complete Marshal 4.8 blob into Python objects."""
-    r = Reader(data)
+    r: Reader = Reader(data)
     obj = r.value()
     return obj
 

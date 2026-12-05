@@ -40,7 +40,7 @@ def enc_string(data: bytes) -> bytes:
 
 def enc_array(items: list) -> bytes:
     """Encode a list/tuple as a Marshal array ('[' + count + items)."""
-    out = bytearray(b"[")
+    out: bytearray = bytearray(b"[")
     out += enc_long(len(items))
     for it in items:
         out += enc_value(it)
@@ -64,7 +64,7 @@ def enc_value(v) -> bytes:
     if isinstance(v, (list, tuple)):
         return enc_array(list(v))
     if isinstance(v, dict):
-        out = bytearray(b"{")
+        out: bytearray = bytearray(b"{")
         out += enc_long(len(v))
         for k, val in v.items():
             out += enc_value(k)

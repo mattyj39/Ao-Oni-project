@@ -34,7 +34,7 @@ import time
 from shutil import which
 from time import sleep
 
-HERE = os.path.dirname(os.path.abspath(__file__))
+HERE: str = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
 from tas import release_all  # noqa: E402
@@ -50,7 +50,7 @@ def _expect_map(tas: TAS, mid: int, timeout: float = 20.0) -> None:
 
 def _done(tas: TAS, name: str) -> None:
     """Log end-of-segment state for audit/replay."""
-    st = tas.state()
+    st: dict = tas.state()
     print(f">>> {name} DONE: scene={st.get('scene')} "
           f"map={st.get('map_id')} pos={tas.pos()} "
           f"gold={st.get('gold')}", flush=True)
@@ -68,7 +68,7 @@ def _done(tas: TAS, name: str) -> None:
 #   GODMODE   -> switch 150
 #   HIROSI    -> switch 47
 #   TIMER     -> switch 43
-SECRET_NAMES = {"JMU", "BLOCKMAN", "SOUTHPARK",
+SECRET_NAMES: set = {"JMU", "BLOCKMAN", "SOUTHPARK",
                 "GODMODE", "HIROSI", "TIMER"}
 
 
@@ -120,7 +120,7 @@ def _select_save_slot(tas: TAS, target: int) -> None:
     """Move the Scene_File cursor to slot `target` (0-3) using
     save_file() feedback — shortest up/down path, verified per step."""
     for _ in range(8):
-        fv = tas.save_file()
+        fv: dict = tas.save_file()
         cur = fv.get("index")
         if cur is None or cur == target:
             return
@@ -511,7 +511,7 @@ def seg_cell_dodge(tas: TAS) -> None:
     tas.spam("c", lambda _: tas.switch(24), timeout=10, what="open cell door")
     tas.walk(direction="up", tiles=2)
     while True:
-        pos = tas.pos()
+        pos: tuple = tas.pos()
         if pos == (8, 6):
             gate = lambda o: o is not None and \
                 (o["rx"] > 896 or o["ry"] < 896) and o["d"] > 4
@@ -529,7 +529,7 @@ def seg_cell_dodge(tas: TAS) -> None:
         # fresh oni() per poll inside the gate; the branch decision
         # reuses the wait's final state so rx/ry/d can't tear across
         # frames between the gate check and the direction pick
-        st = tas.wait(lambda _: gate(tas.oni()), timeout=10,
+        st: dict = tas.wait(lambda _: gate(tas.oni()), timeout=10,
                       what="oni gate")
         tas.walk(choose(tas.oni(st)), tiles=1)
     tas.walk(direction="down", tiles=5)
@@ -1457,7 +1457,7 @@ def seg_blue_piece_3(tas: TAS) -> None:
     _done(tas, "blue_piece_3")
 
 
-SEGMENTS = [
+SEGMENTS: list = [
     ("plate", seg_plate, "map 10 -> map 6 (plate)"),
     ("library_key", seg_library_key, "map 6 -> map 1 (chair)"),
     ("library", seg_library, "map 1 -> map 9 (oni dodge)"),
@@ -1494,15 +1494,15 @@ def seg_credits(tas: TAS) -> None:
 def _parse(argv: list) -> tuple:
     """Parse CLI args -> (boot, segment names, save slot or None,
     cheat flag or None, name or None, credits flag)."""
-    boot = "new"
+    boot: str = "new"
     only = None
     start = None
     end = None
     slot = None
     cheat = None
     name = None
-    credits = False
-    i = 0
+    credits: bool = False
+    i: int = 0
     while i < len(argv):
         a = argv[i]
         if a == "--list":
@@ -1522,7 +1522,7 @@ def _parse(argv: list) -> tuple:
             end = argv[i + 1]
             i += 1
         elif a == "--slot" and i + 1 < len(argv):
-            slot = int(argv[i + 1])
+            slot: int = int(argv[i + 1])
             i += 1
         elif a == "--name" and i + 1 < len(argv):
             name = argv[i + 1]
@@ -1530,23 +1530,23 @@ def _parse(argv: list) -> tuple:
         elif a == "--cheat" and i + 1 < len(argv):
             v = argv[i + 1].lower()
             if v in ("on", "true", "1", "yes"):
-                cheat = True
+                cheat: bool = True
             elif v in ("off", "false", "0", "no"):
-                cheat = False
+                cheat: bool = False
             else:
                 raise SystemExit(
                     f"--cheat expects on|off, got '{argv[i + 1]}'")
             i += 1
         elif a == "--no-cheat":
-            cheat = False
+            cheat: bool = False
         elif a == "--credits":
-            credits = True
+            credits: bool = True
         i += 1
     if slot is not None and not 1 <= slot <= 4:
         raise SystemExit("--slot must be 1-4")
     names = [n for n, _, _ in SEGMENTS]
     if only:
-        sel = [only] if only in names else (_ for _ in ()).throw(
+        sel: list = [only] if only in names else (_ for _ in ()).throw(
             SystemExit(f"unknown segment '{only}' — try --list"))
     elif start:
         if start not in names:
@@ -1577,7 +1577,7 @@ def main(argv: list = None) -> None:
     boot, sel, slot, cheat, name, credits = _parse(
         sys.argv[1:] if argv is None else argv)
     ensure_game()
-    tas = TAS(watchdog=True)  # die instantly on gameover/closed game
+    tas: TAS = TAS(watchdog=True)  # die instantly on gameover/closed game
 
     try:
         if boot == "new":
@@ -1587,22 +1587,22 @@ def main(argv: list = None) -> None:
         elif boot != "none":
             raise SystemExit(f"unknown boot '{boot}' (new|load|none)")
 
-        start = time.time()
+        start: float = time.time()
         for name in sel:
             fn = dict((n, f) for n, f, _ in SEGMENTS)[name]
             print(f">>> segment {name}", flush=True)
             # pass --cheat only to segments that declare a cheat param;
             # others keep their own defaults when the flag is absent
-            sstart = time.time()
+            sstart: float = time.time()
             if cheat is not None and "cheat" in inspect.signature(fn).parameters:
                 fn(tas, cheat=cheat)
             else:
                 fn(tas)
-            dg = time.time() - sstart
+            dg: float = time.time() - sstart
             print(f"Segment {name} ended in: {dg:3f} s")
-        dt = time.time() - start
+        dt: float = time.time() - start
 
-        st = tas.state()
+        st: dict = tas.state()
         print(">>> ALL DONE: scene=%s map=%s pos=%s" % (
             st.get("scene"), st.get("map_id"), tas.pos()))
         print(f"Time elapsed: {dt:3f} s")

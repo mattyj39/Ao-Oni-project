@@ -339,6 +339,15 @@
       `extracted/` from scratch; `ruby.py` kept as the memory-channel
       fallback (`RubyMem` typed readers, fixnum decode, RString info).
       Both docstring/annotation-clean.
+- [x] **Local-variable type annotations**: ~580 `name: type = ...` /
+      `self.x: type = ...` annotations across all 13 .py files via
+      `_annotate_vars.py` (literal/signature/builtin inference — keeps
+      canonical types internally, renders import aliases like `tk.Tk`,
+      `deque`). Also fixed signatures that silently returned None:
+      `shared_state`/`wait_state`/`_poll_state` -> `dict | None`,
+      `map_id`/`trig`/`cmd_index`/`item_find`/`oni`/`oni_pos`/
+      `oni_distance`/`trig_frame`/`find_game_window`/`switch_by_name`/
+      `_name_route`/`fixnum`/`_shm_connect` -> `| None` where applicable.
 
 ## Todo / next
 

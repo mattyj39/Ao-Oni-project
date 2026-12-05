@@ -18,7 +18,7 @@ import threading
 import time
 import tkinter as tk
 
-HERE = os.path.dirname(os.path.abspath(__file__))
+HERE: str = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
 from tas import shared_state, _norm, walk_to  # noqa: E402
@@ -28,14 +28,14 @@ from instrument import (Game, tap_key, key_down, key_up, focus_window,  # noqa: 
 from marshal_load import load_file, BStr  # noqa: E402
 
 
-_LAST_ST = [None]
+_LAST_ST: list = [None]
 
 
-def _poll_state(timeout: float = 0.0) -> dict:
+def _poll_state(timeout: float = 0.0) -> dict | None:
     """Shared-memory state; last good state when the channel is stale
     (keeps the dashboard frozen instead of erroring). `timeout` kept
     for call-site compat — shm-only now, never blocks."""
-    st = shared_state()
+    st: dict | None = shared_state()
     if st is not None:
         _LAST_ST[0] = st
         return st
@@ -51,8 +51,8 @@ def _noactivate(root: tk.Tk) -> None:
     and keeps ticking. Keyboard focus is sacrificed (monitoring GUI)."""
     try:
         user32 = ctypes.windll.user32
-        GWL_EXSTYLE = -20
-        WS_EX_NOACTIVATE = 0x08000000
+        GWL_EXSTYLE: int = -20
+        WS_EX_NOACTIVATE: int = 0x08000000
         # winfo_id may be a child HWND on some Tk builds — walk up and
         # set the style on every ancestor to be safe.
         hwnd = root.winfo_id()
@@ -83,7 +83,7 @@ def _load_translations() -> dict:
         return {}
 
 
-TRANS = _load_translations()
+TRANS: dict = _load_translations()
 
 
 def _t(s: str) -> str:
@@ -97,8 +97,8 @@ def load_names() -> tuple:
     """variable/switch id -> Japanese name, from System.rxdata."""
     try:
         obj = _norm(load_file(os.path.join(HERE, "extracted", "Data", "System.rxdata")))
-        var_names = obj.get("@variables") or []
-        sw_names = obj.get("@switches") or []
+        var_names: list = obj.get("@variables") or []
+        sw_names: list = obj.get("@switches") or []
         vn = {i: _t(_name(v)) for i, v in enumerate(var_names) if v is not None}
         sn = {i: _t(_name(v)) for i, v in enumerate(sw_names) if v is not None}
         return vn, sn
@@ -107,11 +107,11 @@ def load_names() -> tuple:
 
 
 class App:
-    POLL_SEC = 0.1  # ~10 Hz — shm reads are ~0.03 ms, faster just floods the queue
+    POLL_SEC: float = 0.1  # ~10 Hz — shm reads are ~0.03 ms, faster just floods the queue
 
     def __init__(self, root: tk.Tk) -> None:
         """Build the dashboard UI and start the state-poll thread."""
-        self.root = root
+        self.root: tk.Tk = root
         root.title("Ao Oni TAS")
         root.attributes("-topmost", True)
         _noactivate(root)
@@ -119,9 +119,9 @@ class App:
         self.var_names, self.sw_names = load_names()
         self.q = queue.Queue()
         self.game = None
-        self.q_held = False
-        self.tas = TAS(verbose=False)
-        self._fps_hist = []
+        self.q_held: bool = False
+        self.tas: TAS = TAS(verbose=False)
+        self._fps_hist: list = []
 
         self.top_frame = tk.Frame(root)
         top = self.top_frame
@@ -198,7 +198,7 @@ class App:
             self.game = None
         if self.game is None:
             try:
-                self.game = Game()
+                self.game: Game = Game()
                 focus_window(self.game.hwnd)
             except Exception:
                 self.game = None
@@ -242,7 +242,7 @@ class App:
     @staticmethod
     def _snap(st: dict) -> tuple:
         """Compact state signature used to detect any visible change."""
-        p = (st or {}).get("player") or {}
+        p: dict = (st or {}).get("player") or {}
         return (st.get("scene"), st.get("map_id"), p.get("x"), p.get("y"),
                 st.get("vars"), st.get("switches"),
                 st.get("gold"), st.get("steps"))
@@ -257,12 +257,12 @@ class App:
         try:
             if name in ("up", "down", "left", "right"):
                 st, ok = walk_to(name, timeout=1.8)
-                p = (st or {}).get("player") or {}
+                p: dict = (st or {}).get("player") or {}
                 print(f"[act] {name}: {'moved' if ok else 'bump/timeout'} "
                       f"pos=({p.get('x')},{p.get('y')})", flush=True)
                 return
-            st0 = _poll_state(timeout=2.0)
-            snap0 = self._snap(st0)
+            st0: dict | None = _poll_state(timeout=2.0)
+            snap0: tuple = self._snap(st0)
 
             def changed(st: dict) -> bool:
                 """True when any watched field differs from snap0."""
@@ -283,20 +283,20 @@ class App:
         focus_window(g.hwnd)
         if self.q_held:
             key_up("q")
-            self.q_held = False
+            self.q_held: bool = False
             self.btn_q.config(text="q (hold)")
         else:
             key_down("q")
-            self.q_held = True
+            self.q_held: bool = True
             self.btn_q.config(text="q (held)")
 
     # ---- polling ----
     def poll_loop(self) -> None:
         """Background thread: continuously fetch state into self.q."""
-        n = 0
+        n: int = 0
         while True:
             try:
-                st = _poll_state(timeout=2.0)
+                st: dict | None = _poll_state(timeout=2.0)
                 if st is None:
                     time.sleep(0.2)  # game not up yet / channel dead
                     continue
@@ -335,19 +335,19 @@ class App:
 
     def _dlg_text(self, s: dict) -> str:
         """One-line summary of the dialog/message-window state."""
-        d = s.get("dlg") or {}
+        d: dict = s.get("dlg") or {}
         ev = s.get("event")
-        evh = s.get("ev") or {}
+        evh: dict = s.get("ev") or {}
         if isinstance(ev, str):
-            ev_txt = "event!"
+            ev_txt: str = "event!"
         elif ev:
-            ev_txt = "event"
+            ev_txt: str = "event"
         elif evh:
-            ev_txt = "par"  # background (parallel) interpreter
+            ev_txt: str = "par"  # background (parallel) interpreter
         else:
-            ev_txt = ""
+            ev_txt: str = ""
         if ev_txt and ev_txt != "event!":
-            parts = []
+            parts: list = []
             if evh.get("eid"):
                 parts.append(
                     f"EV{evh['eid']}:{_t(evh.get('ename')) or '?'}")
@@ -359,50 +359,50 @@ class App:
         if not (d.get("open") or d.get("showing")):
             return "dlg: -" + (f"   {ev_txt}" if ev_txt else "")
         if d.get("choice"):
-            state = f"CHOICE idx={d.get('idx')}"
+            state: str = f"CHOICE idx={d.get('idx')}"
         elif d.get("wait"):
-            state = "WAIT(v)"
+            state: str = "WAIT(v)"
         elif d.get("num"):
-            ni = self.tas.num_input(s)
+            ni: dict = self.tas.num_input(s)
             if ni and ni.get("value") is not None:
                 cur = ni.get("index")
                 marks = "".join(
                     ("[" + c + "]") if i == cur else c
                     for i, c in enumerate(ni.get("seq") or ""))
-                state = (f"NUMINPUT {marks or ni.get('value')} "
+                state: str = (f"NUMINPUT {marks or ni.get('value')} "
                          f"idx={cur}/{ni.get('digits')} "
                          f"var={ni.get('var')}")
             else:
-                state = "NUMINPUT"
+                state: str = "NUMINPUT"
         else:
-            state = "typing"
+            state: str = "typing"
         t = d.get("text")
-        txt = ""
+        txt: str = ""
         if t:
             t = " ".join(str(t).split())[:48]
-            txt = f'  "{t}"'
-        extra = []
+            txt: str = f'  "{t}"'
+        extra: list = []
         if d.get("mid"):
             extra.append("mid")
         if d.get("cancel"):
             extra.append("cancel-ok")
         if not d.get("skip"):
             extra.append("noskip")
-        tail = (" [" + ",".join(extra) + "]") if extra else ""
-        evs = f"   {ev_txt}" if ev_txt else ""
+        tail: str = (" [" + ",".join(extra) + "]") if extra else ""
+        evs: str = f"   {ev_txt}" if ev_txt else ""
         return f"dlg: {state}{txt}{tail}{evs}"
 
     # ---- rendering ----
     def _oni_text(self, s: dict) -> str:
         """One-line Ao Oni status: nearest candidate's pos/dir/dist,
         active flags, and the encounter clock (var15/42/11)."""
-        cands = self.tas.oni_events(s)
+        cands: list = self.tas.oni_events(s)
         if not cands:
-            oni_txt = "oni: -"
+            oni_txt: str = "oni: -"
         else:
             o = min(cands, key=lambda e: e.get("dist") or 1 << 30)
-            b = o.get("battler") or {}
-            flags = []
+            b: dict = o.get("battler") or {}
+            flags: list = []
             if o.get("graphic"):
                 flags.append(f"gfx={o['graphic']}")
             if o.get("attack"):
@@ -414,19 +414,19 @@ class App:
             if b:
                 flags.append(f"btlr eid={b.get('enemy_id')} "
                              f"hp={b.get('hp')}{'/dead' if b.get('dead') else ''}")
-            oni_txt = (f"oni: id={o.get('id')} ({o.get('x')},{o.get('y')}) "
+            oni_txt: str = (f"oni: id={o.get('id')} ({o.get('x')},{o.get('y')}) "
                        f"d={o.get('d')} dist={o.get('dist', '-')} "
                        f"mv={o.get('moving')} {' '.join(flags)}"
                        f"{'  +' + str(len(cands) - 1) + ' more' if len(cands) > 1 else ''}")
-        vs = s.get("vars") or []
+        vs: list = s.get("vars") or []
 
         def v(i: int) -> int:
             """Variable i from the raw state (None if out of range)."""
             return vs[i] if i < len(vs) else None
 
-        sw = s.get("switches") or []
-        sw49 = bool(sw[49]) if len(sw) > 49 else False
-        clk = f"elapsed={v(15)} thr={v(42)} last={v(11)}"
+        sw: list = s.get("switches") or []
+        sw49: bool = bool(sw[49]) if len(sw) > 49 else False
+        clk: str = f"elapsed={v(15)} thr={v(42)} last={v(11)}"
         return f"{oni_txt}   clk: {clk}   {_t('青出現')}={int(sw49)}"
 
     def _fps(self, s: dict) -> str:
@@ -437,8 +437,8 @@ class App:
         fr = s.get("frame")
         if fr is None:
             return "-"
-        now = time.monotonic()
-        h = self._fps_hist
+        now: float = time.monotonic()
+        h: list = self._fps_hist
         h.append((now, fr))
         while h and now - h[0][0] > 1.5:
             h.pop(0)
@@ -448,7 +448,7 @@ class App:
 
     def show(self, s: dict) -> None:
         """Render one state dict into all dashboard labels/text."""
-        scene = s.get("scene", "?") if hasattr(s, "get") else "?"
+        scene: str = s.get("scene", "?") if hasattr(s, "get") else "?"
         self.lbl_scene.config(
             text=f"scene: {scene}   frame: {s.get('frame', '-')}"
                  f"   fps: {self._fps(s)}   tas: {s.get('tl', '-')}")
@@ -463,8 +463,8 @@ class App:
                       f"dir={p.get('d')} moving={p.get('moving')} "
                       f"can_move={p.get('can_move')}"))
             tmr = s.get("timer")
-            tmr_txt = f"{tmr:.0f}s" if isinstance(tmr, (int, float)) else "-"
-            actors = s.get("actors") or []
+            tmr_txt: str = f"{tmr:.0f}s" if isinstance(tmr, (int, float)) else "-"
+            actors: list = s.get("actors") or []
             hero = next((a for a in actors if a.get("id") == 2),
                         actors[0] if actors else {})
             self.lbl_misc.config(
@@ -476,54 +476,54 @@ class App:
             self.lbl_pos.config(text="pos: -")
             self.lbl_misc.config(text="-")
 
-        trig = s.get("trig") or {}
+        trig: dict = s.get("trig") or {}
         if trig:
             lk, lv = max(trig.items(), key=lambda kv: kv[1])
-            last = f"{lk}@in{lv}"
+            last: str = f"{lk}@in{lv}"
         else:
-            last = "-"
-        fv = s.get("file") or {}
-        ftxt = ""
+            last: str = "-"
+        fv: dict = s.get("file") or {}
+        ftxt: str = ""
         if fv:
-            slots = []
+            slots: list = []
             for i, sl in enumerate(fv.get("slots") or []):
                 if sl.get("exists"):
-                    sec = sl.get("sec") or 0
+                    sec: int = sl.get("sec") or 0
                     slots.append(f"{i + 1}:{int(sec // 3600)}:"
                                  f"{int(sec % 3600 // 60):02d}")
                 else:
                     slots.append(f"{i + 1}:-")
-            ftxt = (f"  file={(fv.get('index') or 0) + 1}/4 "
+            ftxt: str = (f"  file={(fv.get('index') or 0) + 1}/4 "
                     f"[{' '.join(slots)}]")
         self.lbl_input.config(
             text=f"input: down={s.get('down') or []}  last={last}{ftxt}")
         self.lbl_dlg.config(text=self._dlg_text(s))
 
-        cmd = s.get("cmd") or {}
-        items = cmd.get("items") or []
+        cmd: dict = s.get("cmd") or {}
+        items: list = cmd.get("items") or []
         if items:
-            idx = cmd.get("i") or 0
+            idx: int = cmd.get("i") or 0
             parts = [(">" if i == idx else " ") + _t(str(it))
                      for i, it in enumerate(items)]
             self.lbl_cmd.config(text="menu: " + " | ".join(parts))
         else:
             self.lbl_cmd.config(text="")
 
-        it = s.get("item") or {}
-        ilist = it.get("list") or []
+        it: dict = s.get("item") or {}
+        ilist: list = it.get("list") or []
         if ilist:
             iidx = it.get("iidx")
-            cur = ilist[iidx] if isinstance(iidx, int) and 0 <= iidx < len(ilist) else {}
+            cur: dict = ilist[iidx] if isinstance(iidx, int) and 0 <= iidx < len(ilist) else {}
             parts = [(">" if i == iidx else " ") +
                      f"{e.get('nm')}({e.get('id')})x{e.get('num')}"
                      for i, e in enumerate(ilist)]
-            ttxt = ""
+            ttxt: str = ""
             if it.get("tact"):
                 tidx = it.get("tidx")
-                tacts = it.get("tactors") or []
-                tnm = (tacts[tidx].get("nm") if isinstance(tidx, int)
+                tacts: list = it.get("tactors") or []
+                tnm: str = (tacts[tidx].get("nm") if isinstance(tidx, int)
                        and 0 <= tidx < len(tacts) else "all")
-                ttxt = f"  -> target[{tidx}] {tnm}"
+                ttxt: str = f"  -> target[{tidx}] {tnm}"
             self.lbl_item.config(
                 text=f"items[{iidx}/{len(ilist)}]{ttxt}: " + " | ".join(parts))
         else:
@@ -531,7 +531,7 @@ class App:
 
         self.lbl_oni.config(text=self._oni_text(s))
 
-        actors = s.get("actors") or []
+        actors: list = s.get("actors") or []
         if actors:
             parts = [f"{a.get('name')}({a.get('id')}) hp={a.get('hp')}/{a.get('maxhp')}"
                      for a in actors]
@@ -540,9 +540,9 @@ class App:
             self.lbl_actors.config(text="actors: -")
 
         # three side-by-side columns: switches | variables | self-switches
-        cols = []
+        cols: list = []
 
-        sw = s.get("switches") or []
+        sw: list = s.get("switches") or []
         active = [(i, self.sw_names.get(i, f"#{i}"))
                   for i, v in enumerate(sw) if v is True]
         c1 = ["SWITCHES ON:"] + [f"[{i}] {n}" for i, n in active]
@@ -550,15 +550,15 @@ class App:
             c1.append("  (none)")
         cols.append(c1)
 
-        vs = s.get("vars") or []
+        vs: list = s.get("vars") or []
         # var31 is 0-indexed (0/1/2 -> safe codes 528/290/361), so 0 is
         # a meaningful value there — show it even when zero
-        always = {31}
+        always: set = {31}
         nz = [(i, self.var_names.get(i, f"#{i}"), v)
               for i, v in enumerate(vs)
               if i in always or (v is not None and v is not False
                                  and v != 0)]
-        c2 = ["VARIABLES != 0:"]
+        c2: list = ["VARIABLES != 0:"]
         c2 += ([f"[{'!' if i in always else ''}{i}] {n} = {_t(v)}"
                 for i, n, v in nz] or ["  (none)"])
         cols.append(c2)
@@ -566,8 +566,8 @@ class App:
         evnames = {e.get("id"): _t(e.get("name"))
                    for e in s.get("events") or []
                    if e.get("id") is not None}
-        ssw = s.get("ssw") or {}
-        c3 = ["SELF-SWITCHES:"]
+        ssw: dict = s.get("ssw") or {}
+        c3: list = ["SELF-SWITCHES:"]
         c3 += ([f"EV{eid} {evnames.get(eid, '')}: "
                 f"{' '.join(ssw[eid])}"
                 for eid in sorted(ssw)] or ["  (none)"])
@@ -576,11 +576,11 @@ class App:
         # pad each column to its widest cell (capped) so rows line up
         widths = [min(max(len(c) for c in col) + 2, 48) for col in cols]
         rows = max(len(c) for c in cols)
-        lines = []
+        lines: list = []
         for r in range(rows):
-            parts = []
+            parts: list = []
             for ci, col in enumerate(cols):
-                cell = col[r] if r < len(col) else ""
+                cell: str = col[r] if r < len(col) else ""
                 if len(cell) > widths[ci]:
                     cell = cell[:widths[ci] - 1] + "…"
                 parts.append(cell.ljust(widths[ci]))
@@ -591,7 +591,7 @@ class App:
         try:
             frac = self.txt.yview()[0]
         except Exception:
-            frac = 0.0
+            frac: float = 0.0
         self.txt.config(state="normal")
         self.txt.delete("1.0", "end")
         self.txt.insert("1.0", "\n".join(lines))
@@ -606,9 +606,9 @@ def _make_noactivate() -> None:
     """WS_EX_NOACTIVATE on the Tk toplevel: clickable but never steals
     focus, so the game stays foreground while pressing GUI buttons."""
     u = ctypes.windll.user32
-    GWL_EXSTYLE = -20
-    WS_EX_NOACTIVATE = 0x08000000
-    found = []
+    GWL_EXSTYLE: int = -20
+    WS_EX_NOACTIVATE: int = 0x08000000
+    found: list = []
 
     @ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
     def cb(hwnd: int, lp: int) -> bool:
@@ -634,7 +634,7 @@ def _make_noactivate() -> None:
 
 def main() -> None:
     """Launch the dashboard."""
-    root = tk.Tk()
+    root: tk.Tk = tk.Tk()
     App(root)
     threading.Thread(target=_make_noactivate, daemon=True).start()
     root.mainloop()

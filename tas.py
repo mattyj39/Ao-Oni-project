@@ -40,12 +40,12 @@ def _norm_key(k) -> object:
     """Convert a BStr dict key to plain str; pass others through."""
     return k.text() if isinstance(k, BStr) else k
 
-GAME_DIR = r"C:\Users\demon\Desktop\Giochi\aooni"
+GAME_DIR: str = r"C:\Users\demon\Desktop\Giochi\aooni"
 
 # user-facing key name -> engine symbol tracked in the state dump.
 # Verified on this install (custom key config, no NUMBER*/ESC constants):
 #   physical z -> A,  x -> B,  q -> L   (enter/space -> C assumed)
-KEYMAP = {
+KEYMAP: dict = {
     "up": "UP", "down": "DOWN", "left": "LEFT", "right": "RIGHT",
     "shift": "SHIFT", "ctrl": "CTRL", "alt": "ALT",
     "f5": "F5", "f6": "F6", "f7": "F7", "f8": "F8",
@@ -63,7 +63,7 @@ def engine_key(name: str) -> str:
     return KEYMAP.get(str(name).lower(), str(name).upper())
 
 
-def trig_frame(st: dict, key: str) -> int:
+def trig_frame(st: dict, key: str) -> int | None:
     """Input-tick stamp of the last trigger for `key`, or None."""
     return ((st or {}).get("trig") or {}).get(engine_key(key))
 
@@ -83,17 +83,17 @@ def down_keys(st: dict) -> list:
 # blob every rendered frame. Layout: 16-byte header + payload.
 #   header: u32 magic, u32 seq, u32 len, u32 reserved  (little-endian)
 # seq is a seqlock: odd while the game is mid-write, even when stable.
-SHM_NAME = "Local\\TAS_Shared"
-SHM_MAGIC = 0x5F534154
-SHM_SIZE = 8 * 1024 * 1024
-FILE_MAP_ALL_ACCESS = 0xF001F
-_HDR = struct.Struct("<IIII")
+SHM_NAME: str = "Local\\TAS_Shared"
+SHM_MAGIC: int = 0x5F534154
+SHM_SIZE: int = 8 * 1024 * 1024
+FILE_MAP_ALL_ACCESS: int = 0xF001F
+_HDR: struct.Struct = struct.Struct("<IIII")
 
-_shm = {"addr": None, "tried": False, "seq": -1, "mtime": 0.0}
-SHM_STALE = 2.0  # seq unchanged this long -> treat channel as dead
+_shm: dict = {"addr": None, "tried": False, "seq": -1, "mtime": 0.0}
+SHM_STALE: float = 2.0  # seq unchanged this long -> treat channel as dead
 
 
-def _shm_connect() -> int:
+def _shm_connect() -> int | None:
     """Open and map the 'Local\\TAS_Shared' section once.
 
     Returns the mapped base address, or None if the game hasn't created
@@ -126,7 +126,7 @@ def _shm_connect() -> int:
     return _shm["addr"]
 
 
-def shared_state(retries: int = 100) -> dict:
+def shared_state(retries: int = 100) -> dict | None:
     """Read the latest pushed state from shared memory, or None.
 
     Returns None when the channel is unavailable (old script, game not
@@ -134,10 +134,10 @@ def shared_state(retries: int = 100) -> dict:
     or dead game). There is no file-protocol fallback — a stale channel
     means the game isn't ticking, so callers should just keep polling.
     """
-    addr = _shm_connect()
+    addr: int = _shm_connect()
     if not addr:
         return None
-    now = time.time()
+    now: float = time.time()
     if _shm["seq"] >= 0 and now - _shm["mtime"] > SHM_STALE:
         # Channel looks dead — but probe the header once before giving
         # up: the game may have restarted (seq restarts low) or simply
@@ -165,7 +165,7 @@ def shared_state(retries: int = 100) -> dict:
             time.sleep(0.001)
             continue
         try:
-            payload = ctypes.string_at(addr + 16, ln)
+            payload: bytes = ctypes.string_at(addr + 16, ln)
             m2, s2, l2, _ = _HDR.unpack(ctypes.string_at(addr, 16))
         except Exception:
             return None
@@ -182,14 +182,14 @@ def shared_state(retries: int = 100) -> dict:
     return None
 
 
-def wait_state(timeout: float = 2.0) -> dict:
+def wait_state(timeout: float = 2.0) -> dict | None:
     """Poll shared_state() until a fresh state arrives or timeout.
 
     Returns the state dict, or None. Replaces the old blocking
     get_state() file-protocol fallback — shm-only now."""
-    t0 = time.time()
+    t0: float = time.time()
     while time.time() - t0 < timeout:
-        st = shared_state()
+        st: dict | None = shared_state()
         if st is not None:
             return st
         time.sleep(0.05)
@@ -202,22 +202,22 @@ def wait_state(timeout: float = 2.0) -> dict:
 # injected directly, no OS key events, immune to focus/timing races.
 # Layout: <IIIIII> = magic, seq, hold_lo, hold_hi, dir4, dir8
 # hold is a u64 bitmask over the 'keynames' order in the state dump.
-CMD_OFF = 4 * 1024 * 1024
-_CMD_MAGIC = 0x4D434154
-_CMD = struct.Struct("<IIIIII")
-_vseq = [0]
-_vkeynames = [None]
-_vheld = [set()]   # engine labels currently held
-_vdir4 = [0]
-_vdir8 = [0]
+CMD_OFF: int = 4 * 1024 * 1024
+_CMD_MAGIC: int = 0x4D434154
+_CMD: struct.Struct = struct.Struct("<IIIIII")
+_vseq: list = [0]
+_vkeynames: list = [None]
+_vheld: list = [set()]   # engine labels currently held
+_vdir4: list = [0]
+_vdir8: list = [0]
 
 
 def _vtas_ok() -> bool:
     """True when the running build understands the virtual-input cmd
     block (TASv15+). Without this gate, writes to a TASv14- game are
     silently ignored while suppressing OS-key fallbacks."""
-    st = shared_state()
-    tl = (st or {}).get("tl") or ""
+    st: dict | None = shared_state()
+    tl: str = (st or {}).get("tl") or ""
     try:
         return int(str(tl).lstrip("TASv")) >= 15
     except (TypeError, ValueError):
@@ -226,7 +226,7 @@ def _vtas_ok() -> bool:
 
 def _keynames() -> list:
     """TAS_KEYS label order — bit positions for the hold mask."""
-    st = shared_state()
+    st: dict | None = shared_state()
     kn = (st or {}).get("keynames")
     if kn:
         _vkeynames[0] = list(kn)
@@ -235,8 +235,8 @@ def _keynames() -> list:
 
 def _vmask(labels) -> int:
     """u64 hold-mask for a set of engine key labels."""
-    kn = _keynames()
-    m = 0
+    kn: list = _keynames()
+    m: int = 0
     for lbl in labels:
         try:
             m |= 1 << kn.index(lbl)
@@ -249,8 +249,8 @@ def _vmask(labels) -> int:
 # Held direction keys must drive dir4: movement reads Input.dir4,
 # which does NOT consult Input.press? — virtual dir taps/holds would
 # otherwise never move the player.
-_DIR4_OF = {"UP": 8, "DOWN": 2, "LEFT": 4, "RIGHT": 6}
-_DIR_PRIORITY = ("UP", "DOWN", "LEFT", "RIGHT")
+_DIR4_OF: dict = {"UP": 8, "DOWN": 2, "LEFT": 4, "RIGHT": 6}
+_DIR_PRIORITY: tuple[str, ...] = ("UP", "DOWN", "LEFT", "RIGHT")
 
 
 def _dir4_from_held() -> int:
@@ -265,16 +265,16 @@ def vwrite(hold_mask: int = None, dir4: int = None, dir8: int = None) -> bool:
     """Write the virtual-input command block into shared memory.
     Returns False when the channel or TASv15+ build is absent so
     callers can fall back to OS key events."""
-    addr = _shm_connect()
+    addr: int = _shm_connect()
     if not addr or not _vtas_ok():
         return False
     if hold_mask is None:
-        hold_mask = _vmask(_vheld[0])
+        hold_mask: int = _vmask(_vheld[0])
     # explicit vdir4 wins; otherwise derive from held direction keys
-    d4 = _vdir4[0] if dir4 is None else dir4
+    d4: int = _vdir4[0] if dir4 is None else dir4
     if not d4:
-        d4 = _dir4_from_held()
-    d8 = _vdir8[0] if dir8 is None else dir8
+        d4: int = _dir4_from_held()
+    d8: int = _vdir8[0] if dir8 is None else dir8
     _vseq[0] += 1
     buf = _CMD.pack(_CMD_MAGIC, _vseq[0],
                     hold_mask & 0xFFFFFFFF, (hold_mask >> 32) & 0xFFFFFFFF,
@@ -316,20 +316,20 @@ def vtap(name: str, hold: float = 0.06) -> bool:
 #   kind 2 -> $game_switches[id]  = (value != 0)
 # Applied once per seq change (edge), so repeated ticks don't
 # re-apply; at most ~one write per frame is effective.
-VSET_OFF = CMD_OFF + 24
-_VSET_MAGIC = 0x56534554   # 'VSET'
-_VSET = struct.Struct("<IIIII")
+VSET_OFF: int = CMD_OFF + 24
+_VSET_MAGIC: int = 0x56534554   # 'VSET'
+_VSET: struct.Struct = struct.Struct("<IIIII")
 # Seed per-process: the game's $tas_vset_seq persists across Python
 # runs, so a fresh counter at 1 can collide with the last-applied
 # seq and the write is silently skipped. pid^time gives every
 # process a distinct seq space.
-_vset_seq = [((os.getpid() << 20) ^ int(time.time())) & 0xFFFFFFFF]
+_vset_seq: list = [((os.getpid() << 20) ^ int(time.time())) & 0xFFFFFFFF]
 
 
 def _vset_ok() -> bool:
     """True when the running build reads the vset block (TASv19+)."""
-    st = shared_state()
-    tl = (st or {}).get("tl") or ""
+    st: dict | None = shared_state()
+    tl: str = (st or {}).get("tl") or ""
     try:
         return int(str(tl).lstrip("TASv")) >= 19
     except (TypeError, ValueError):
@@ -340,7 +340,7 @@ def vset(kind: int, ident: int, value: int) -> bool:
     """Queue a one-shot var/switch write (kind: 1=variable, 2=switch,
     ident: 1-based game id, value: int). Returns False without a
     TASv19+ channel."""
-    addr = _shm_connect()
+    addr: int = _shm_connect()
     if not addr or not _vset_ok():
         return False
     _vset_seq[0] += 1
@@ -413,7 +413,7 @@ def get_game() -> Game:
 
 def _pos(st: dict) -> tuple:
     """Player tile position (x, y) from a state dict."""
-    p = (st or {}).get("player") or {}
+    p: dict = (st or {}).get("player") or {}
     return p.get("x"), p.get("y")
 
 
@@ -423,18 +423,18 @@ def press_until(name: str, changed, timeout: float = 4.0, min_hold: float = 0.0,
     `changed` is a callable taking the normalized state dict.
     Returns (last_state_or_None, success_bool). Key is always released.
     """
-    g = get_game()
+    g: Game = get_game()
     focus_window(g.hwnd)
     key_down(name)
-    t0 = time.time()
+    t0: float = time.time()
     last, ok = None, False
     try:
         while time.time() - t0 < timeout:
-            st = shared_state()
+            st: dict | None = shared_state()
             if st is not None:
-                last = st
+                last: dict = st
                 if time.time() - t0 >= min_hold and changed(st):
-                    ok = True
+                    ok: bool = True
                     break
             time.sleep(poll)
     finally:
@@ -445,7 +445,7 @@ def press_until(name: str, changed, timeout: float = 4.0, min_hold: float = 0.0,
 
 def walk_to(direction: str, timeout: float = 3.0) -> tuple:
     """Hold direction until player tile position changes once."""
-    st0 = wait_state(2.0)
+    st0: dict | None = wait_state(2.0)
     if st0 is None:
         return None, False
     x0, y0 = _pos(st0)
@@ -463,7 +463,7 @@ def walk(direction: str, tiles: int = 1) -> tuple:
 
     Returns (tiles_actually_moved, last_state).
     """
-    moved = 0
+    moved: int = 0
     last = None
     for _ in range(tiles):
         last, ok = walk_to(direction)
@@ -484,7 +484,7 @@ def main() -> None:
 
     if cmd == "state":
         from rxdata_dump import fmt_value
-        st = wait_state(2.0)
+        st: dict | None = wait_state(2.0)
         if st is None:
             print("no state (game not running / channel dead)")
         else:
@@ -492,16 +492,16 @@ def main() -> None:
         return
 
     if cmd == "find":
-        g = get_game()
+        g: Game = get_game()
         print(f"pid={g.pid} hwnd={g.hwnd:#x} title={g.title!r} "
               f"rect={g.rect.left},{g.rect.top} {g.rect.width}x{g.rect.height}")
         g.close()
         return
 
-    g = get_game()
+    g: Game = get_game()
     try:
         if cmd == "cap":
-            out = args[1] if len(args) > 1 else "capture.png"
+            out: str = args[1] if len(args) > 1 else "capture.png"
             w, h, png = __import__("instrument").capture_window(g.hwnd, out)
             print(f"captured {w}x{h} -> {out} ({len(png)} bytes)")
 
@@ -528,20 +528,20 @@ def main() -> None:
         elif cmd == "walk":
             # walk <dir|left|right|up|down> [tiles]
             d = args[1]
-            n = int(args[2]) if len(args) > 2 else 1
-            t0 = time.time()
+            n: int = int(args[2]) if len(args) > 2 else 1
+            t0: float = time.time()
             moved, st = walk(d, n)
             print(f"walked {moved}/{n} tiles in {time.time()-t0:.2f}s")
 
         elif cmd == "hold":
             # hold <key> [timeout] — press until any visible state change
             key = args[1]
-            timeout = float(args[2]) if len(args) > 2 else 3.0
-            st0 = wait_state(2.0)
+            timeout: float = float(args[2]) if len(args) > 2 else 3.0
+            st0: dict | None = wait_state(2.0)
             if st0 is None:
                 print("no state (game not running / channel dead)")
                 return
-            snap0 = (st0.get("scene"), st0.get("map_id"),
+            snap0: tuple = (st0.get("scene"), st0.get("map_id"),
                      (st0.get("player") or {}).get("x"),
                      (st0.get("player") or {}).get("y"),
                      st0.get("vars"), st0.get("switches"),
@@ -562,35 +562,35 @@ def main() -> None:
         elif cmd == "mem":
             sub = args[1]
             if sub == "read":
-                addr = int(args[2], 0)
-                size = int(args[3], 0) if len(args) > 3 else 64
-                data = g.read(addr, size)
+                addr: int = int(args[2], 0)
+                size: int = int(args[3], 0) if len(args) > 3 else 64
+                data: bytes = g.read(addr, size)
                 for i in range(0, len(data), 16):
                     chunk = data[i:i + 16]
                     hexs = " ".join(f"{b:02x}" for b in chunk)
                     asc = "".join(chr(b) if 32 <= b < 127 else "." for b in chunk)
                     print(f"{addr + i:#010x}  {hexs:<47}  {asc}")
             elif sub == "i32":
-                addr = int(args[2], 0)
+                addr: int = int(args[2], 0)
                 print(f"{addr:#x} = {g.read_i32(addr)} ({g.read_i32(addr):#x})")
             elif sub == "f32":
-                addr = int(args[2], 0)
+                addr: int = int(args[2], 0)
                 print(f"{addr:#x} = {g.read_f32(addr)}")
             elif sub == "set":
-                addr = int(args[2], 0)
+                addr: int = int(args[2], 0)
                 g.write_i32(addr, int(args[3], 0))
                 print(f"wrote {int(args[3], 0)} -> {addr:#x}")
             elif sub == "poke":
-                addr = int(args[2], 0)
+                addr: int = int(args[2], 0)
                 data = bytes.fromhex(args[3].replace(" ", ""))
                 g.write(addr, data)
                 print(f"wrote {len(data)} bytes -> {addr:#x}")
             elif sub == "scan":
                 spec = args[2]
                 if spec.startswith("f:"):
-                    hits = g.scan_f32(float(spec[2:]))
+                    hits: list = g.scan_f32(float(spec[2:]))
                 else:
-                    hits = g.scan_i32(int(spec, 0))
+                    hits: list = g.scan_i32(int(spec, 0))
                 print(f"{len(hits)} hit(s)")
                 for h in hits[:200]:
                     print(f"  {h:#x}")

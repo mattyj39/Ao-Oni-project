@@ -15,7 +15,7 @@ import threading
 import time
 import tkinter as tk
 
-HERE = os.path.dirname(os.path.abspath(__file__))
+HERE: str = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
 from instrument import find_pid  # noqa: E402
@@ -24,7 +24,7 @@ from tas import release_all  # noqa: E402
 
 def kill_game() -> int:
     """taskkill /F every Game.exe process; returns count killed."""
-    pids = find_pid("Game.exe")
+    pids: list = find_pid("Game.exe")
     for pid in pids:
         subprocess.run(["taskkill", "/PID", str(pid), "/F"],
                        capture_output=True)
@@ -35,22 +35,22 @@ def kill_tas() -> int:
     """Kill python processes running TAS scripts (run_*.py, tas_gui.py,
     tas.py ...), excluding this killbox itself. Returns count killed."""
     import json
-    ps = ("Get-CimInstance Win32_Process -Filter \"Name like 'python%'\" "
+    ps: str = ("Get-CimInstance Win32_Process -Filter \"Name like 'python%'\" "
           "| Select-Object ProcessId,CommandLine | ConvertTo-Json")
-    exe = r"C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe"
+    exe: str = r"C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe"
     if not os.path.exists(exe):
-        exe = "powershell"
+        exe: str = "powershell"
     try:
         out = subprocess.run(
             [exe, "-NoProfile", "-Command", ps],
             capture_output=True, text=True, timeout=15).stdout
-        procs = json.loads(out) if out.strip() else []
+        procs: list = json.loads(out) if out.strip() else []
         if isinstance(procs, dict):
-            procs = [procs]
+            procs: list = [procs]
     except Exception:
         return 0
-    me = os.getpid()
-    n = 0
+    me: int = os.getpid()
+    n: int = 0
     for p in procs:
         pid = p.get("ProcessId")
         cmd = (p.get("CommandLine") or "").lower()
@@ -66,8 +66,8 @@ def _noactivate(root: tk.Tk) -> None:
     focus, so the game keeps running while the killbox is used."""
     try:
         user32 = ctypes.windll.user32
-        GWL_EXSTYLE = -20
-        WS_EX_NOACTIVATE = 0x08000000
+        GWL_EXSTYLE: int = -20
+        WS_EX_NOACTIVATE: int = 0x08000000
         hwnd = root.winfo_id()
         for _ in range(4):
             if not hwnd:
@@ -86,9 +86,9 @@ def _make_noactivate() -> None:
     Retries until the window exists (title lookup, like tas_gui)."""
     from ctypes import wintypes
     u = ctypes.windll.user32
-    GWL_EXSTYLE = -20
-    WS_EX_NOACTIVATE = 0x08000000
-    found = []
+    GWL_EXSTYLE: int = -20
+    WS_EX_NOACTIVATE: int = 0x08000000
+    found: list = []
 
     @ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
     def cb(hwnd: int, lp: int) -> bool:
@@ -114,7 +114,7 @@ def _make_noactivate() -> None:
 
 def main() -> None:
     """Build the killbox window and run the Tk main loop."""
-    root = tk.Tk()
+    root: tk.Tk = tk.Tk()
     root.title("TAS KILLBOX")
     root.attributes("-topmost", True)
     _noactivate(root)
@@ -132,7 +132,7 @@ def main() -> None:
 
     def refresh() -> None:
         """Refresh the Game.exe pid status line; reschedules itself."""
-        pids = find_pid("Game.exe")
+        pids: list = find_pid("Game.exe")
         status.config(
             text=f"Game.exe: {'pid ' + ', '.join(map(str, pids)) if pids else 'not running'}",
             fg="darkgreen" if pids else "gray")
@@ -141,15 +141,15 @@ def main() -> None:
     def on_kill() -> None:
         """KILL GAME: kill TAS (+release keys), then Game.exe."""
         # kill tas first (releases stuck virtual/OS keys), then the game
-        n_tas = kill_tas()
+        n_tas: int = kill_tas()
         release_all()
-        n = kill_game()
+        n: int = kill_game()
         status.config(
             text=f"killed {n} game + {n_tas} tas process(es)", fg="red")
 
     def on_kill_tas() -> None:
         """KILL TAS: kill python TAS processes, then release keys."""
-        n = kill_tas()
+        n: int = kill_tas()
         release_all()  # a killed script can't send its own key_ups
         status.config(text=f"killed {n} tas process(es)", fg="red")
 

@@ -11,10 +11,10 @@ import zlib
 from marshal_load import load_file, BStr
 from marshal_dump import marshal_dump
 
-GAME_DIR = r"C:\Users\demon\Desktop\Giochi\aooni"
-DEFAULT_OUT = os.path.join(GAME_DIR, "Data", "Scripts.rxdata")
+GAME_DIR: str = r"C:\Users\demon\Desktop\Giochi\aooni"
+DEFAULT_OUT: str = os.path.join(GAME_DIR, "Data", "Scripts.rxdata")
 
-TAS_RUBY = r'''
+TAS_RUBY: str = r'''
 # ==== TAS state dump (injected) ====
 File.open('C:/Users/demon/Desktop/Giochi/aooni/tas_loaded.txt', 'w') {|f| f.write('TASv3 scripts loaded')}
 $tas_n = 0
@@ -706,9 +706,9 @@ end
 def main() -> None:
     """Load Scripts.rxdata, inject the TAS_State entry before 'Main',
     and write the result to --out=<path> (default: game Data dir)."""
-    src_rxdata = sys.argv[1] if len(sys.argv) > 1 and not sys.argv[1].startswith("--") else \
+    src_rxdata: str = sys.argv[1] if len(sys.argv) > 1 and not sys.argv[1].startswith("--") else \
         "extracted/Data/Scripts.rxdata"
-    out = DEFAULT_OUT
+    out: str = DEFAULT_OUT
     for a in sys.argv[1:]:
         if a.startswith("--out="):
             out = a.split("=", 1)[1]
@@ -721,20 +721,20 @@ def main() -> None:
     while new_id in existing_ids:
         new_id += 1
 
-    payload = zlib.compress(TAS_RUBY.encode("utf-8"), 9)
-    title = b"TAS_State"
-    new_entry = [new_id, title, payload]
+    payload: bytes = zlib.compress(TAS_RUBY.encode("utf-8"), 9)
+    title: bytes = b"TAS_State"
+    new_entry: list = [new_id, title, payload]
 
     # Must insert BEFORE the 'Main' script: Main starts the game loop when
     # eval'd, so anything after it never runs during gameplay.
-    insert_at = len(entries)
+    insert_at: int = len(entries)
     for i, e in enumerate(entries):
         if e[1] == b"Main":
-            insert_at = i
+            insert_at: int = i
             break
     entries.insert(insert_at, new_entry)
 
-    data = marshal_dump(entries)
+    data: bytes = marshal_dump(entries)
     os.makedirs(os.path.dirname(out), exist_ok=True)
     with open(out, "wb") as f:
         f.write(data)

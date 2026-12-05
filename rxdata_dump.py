@@ -16,7 +16,7 @@ def fmt_value(v, indent: int = 0) -> str:
     """Format a parsed Marshal object as indented, readable text."""
     pad = "  " * indent
     if isinstance(v, RPGObj):
-        lines = [f"{pad}{v.klass} {{"]
+        lines: list = [f"{pad}{v.klass} {{"]
         for k, val in v.ivars:
             lines.append(f"{pad}  {k} = {fmt_inline(val, indent + 2)}")
         lines.append(f"{pad}}}")
@@ -27,7 +27,7 @@ def fmt_value(v, indent: int = 0) -> str:
     if isinstance(v, list):
         if not v:
             return "[]"
-        lines = [f"{pad}["]
+        lines: list = [f"{pad}["]
         for item in v:
             lines.append(f"{pad}  {fmt_value(item, indent + 1)}")
         lines.append(f"{pad}]")
@@ -35,7 +35,7 @@ def fmt_value(v, indent: int = 0) -> str:
     if isinstance(v, dict):
         if not v:
             return "{}"
-        lines = [f"{pad}{{"]
+        lines: list = [f"{pad}{{"]
         for k, val in v.items():
             lines.append(f"{pad}  {fmt_inline(k, indent + 1)} => {fmt_inline(val, indent + 1)}")
         lines.append(f"{pad}}}")
@@ -48,7 +48,7 @@ def fmt_inline(v, indent: int = 0) -> str:
     get minimal indentation for their continuation lines)."""
     pad = "  " * indent
     if isinstance(v, (RPGObj, StructObj)):
-        s = fmt_value(v, 0)
+        s: str = fmt_value(v, 0)
         if "\n" not in s:
             return s
         # multiline: indent subsequent lines
@@ -85,18 +85,18 @@ def extract_scripts(path: str, outdir: str) -> None:
     if not is_scripts_db(obj):
         print("warning: doesn't look like Scripts.rxdata", file=sys.stderr)
     os.makedirs(outdir, exist_ok=True)
-    index = []
+    index: list = []
     for entry in obj:
         sid, title, payload = entry
-        sid = int(sid)
-        title = title.text() if isinstance(title, BStr) else str(title)
-        raw = bytes(payload) if isinstance(payload, (BStr, bytes)) else b""
+        sid: int = int(sid)
+        title: str = title.text() if isinstance(title, BStr) else str(title)
+        raw: bytes = bytes(payload) if isinstance(payload, (BStr, bytes)) else b""
         try:
-            src = zlib.decompress(raw).decode("utf-8", "replace")
+            src: str = zlib.decompress(raw).decode("utf-8", "replace")
         except zlib.error:
-            src = raw.decode("utf-8", "replace")
-        safe = "".join(c if c.isalnum() or c in "-_ " else "_" for c in title).strip() or "script"
-        fname = f"{sid:03d}_{safe}.rb"
+            src: str = raw.decode("utf-8", "replace")
+        safe: str = "".join(c if c.isalnum() or c in "-_ " else "_" for c in title).strip() or "script"
+        fname: str = f"{sid:03d}_{safe}.rb"
         with open(os.path.join(outdir, fname), "w", encoding="utf-8") as f:
             f.write(f"# id={sid} title={title!r}\n")
             f.write(src)
@@ -119,7 +119,7 @@ def main() -> None:
     path = args[0]
     out = args[1] if len(args) > 1 else None
     obj = load_file(path)
-    text = fmt_value(obj)
+    text: str = fmt_value(obj)
     if out:
         with open(out, "w", encoding="utf-8") as f:
             f.write(text + "\n")

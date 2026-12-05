@@ -8,8 +8,8 @@ import os
 import struct
 import sys
 
-MAGIC = b"RGSSAD\x00"
-DEFAULT_KEY = 0xDEADCAFE
+MAGIC: bytes = b"RGSSAD\x00"
+DEFAULT_KEY: int = 0xDEADCAFE
 
 
 def u32(x: int) -> int:
@@ -24,38 +24,38 @@ def rot(key: int) -> int:
 
 def read_entries(path: str) -> list:
     """Return ordered list of (name, data_bytes)."""
-    entries = []
+    entries: list = []
     with open(path, "rb") as f:
         header = f.read(8)
         if header[:7] != MAGIC or header[7] != 1:
             raise SystemExit(f"bad header: {header!r}")
-        key = DEFAULT_KEY
+        key: int = DEFAULT_KEY
         while True:
             raw_len = f.read(4)
             if len(raw_len) < 4:
                 break
             name_len = struct.unpack("<I", raw_len)[0] ^ key
-            key = rot(key)
+            key: int = rot(key)
             raw_name = f.read(name_len)
-            name = bytearray()
+            name: bytearray = bytearray()
             for b in raw_name:
                 name.append(b ^ (key & 0xFF))
-                key = rot(key)
-            filename = bytes(name).decode("cp1252")
+                key: int = rot(key)
+            filename: str = bytes(name).decode("cp1252")
             raw_size = f.read(4)
             size = struct.unpack("<I", raw_size)[0] ^ key
-            key = rot(key)
-            data_key = key
+            key: int = rot(key)
+            data_key: int = key
             data = f.read(size)
             if len(data) < size:
                 raise SystemExit(f"truncated {filename!r}")
-            kb = bytearray(struct.pack("<I", data_key))
-            out = bytearray(size)
+            kb: bytearray = bytearray(struct.pack("<I", data_key))
+            out: bytearray = bytearray(size)
             for i, b in enumerate(data):
                 out[i] = b ^ kb[i % 4]
                 if i % 4 == 3:
-                    data_key = rot(data_key)
-                    kb = bytearray(struct.pack("<I", data_key))
+                    data_key: int = rot(data_key)
+                    kb: bytearray = bytearray(struct.pack("<I", data_key))
             entries.append((filename, bytes(out)))
     return entries
 
@@ -68,7 +68,7 @@ def enc_int(v: int, key: int) -> tuple:
 def write_entries(path: str, entries: list) -> None:
     """Write (name, data) entries to a new RGSSAD v1 archive at `path`,
     re-deriving the rolling XOR key stream."""
-    key = DEFAULT_KEY
+    key: int = DEFAULT_KEY
     with open(path, "wb") as f:
         f.write(MAGIC + b"\x01")
         for filename, data in entries:
@@ -77,18 +77,18 @@ def write_entries(path: str, entries: list) -> None:
             f.write(e)
             for b in name_b:
                 f.write(bytes([b ^ (key & 0xFF)]))
-                key = rot(key)
+                key: int = rot(key)
             e, key = enc_int(len(data), key)
             f.write(e)
             # file data: 4-byte LE key cycling, rotate every 4 bytes
             dk = key
-            kb = struct.pack("<I", dk)
-            out = bytearray(len(data))
+            kb: bytes = struct.pack("<I", dk)
+            out: bytearray = bytearray(len(data))
             for i, b in enumerate(data):
                 out[i] = b ^ kb[i % 4]
                 if i % 4 == 3:
-                    dk = rot(dk)
-                    kb = struct.pack("<I", dk)
+                    dk: int = rot(dk)
+                    kb: bytes = struct.pack("<I", dk)
             f.write(out)
 
 
@@ -98,11 +98,11 @@ def main() -> None:
         print(__doc__)
         sys.exit(1)
     src, dst, entry_name, new_file = sys.argv[1:5]
-    entries = read_entries(src)
+    entries: list = read_entries(src)
     print(f"read {len(entries)} entries")
     new_data = open(new_file, "rb").read()
     target = entry_name.replace("/", "\\")
-    replaced = 0
+    replaced: int = 0
     for i, (name, data) in enumerate(entries):
         if name.lower() == target.lower():
             entries[i] = (name, new_data)

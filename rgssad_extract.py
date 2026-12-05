@@ -14,8 +14,8 @@ import os
 import struct
 import sys
 
-MAGIC = b"RGSSAD\x00"  # 7-byte magic + 1-byte version = 8-byte header
-DEFAULT_KEY = 0xDEADCAFE
+MAGIC: bytes = b"RGSSAD\x00"  # 7-byte magic + 1-byte version = 8-byte header
+DEFAULT_KEY: int = 0xDEADCAFE
 
 
 def u32(x: int) -> int:
@@ -41,42 +41,42 @@ def main() -> None:
         if header[:7] != MAGIC or header[7] != 1:
             raise SystemExit(f"bad header: {header!r}")
 
-        key = DEFAULT_KEY
-        count = 0
+        key: int = DEFAULT_KEY
+        count: int = 0
         while True:
             raw_len = f.read(4)
             if len(raw_len) < 4:
                 break
             name_len = struct.unpack("<I", raw_len)[0] ^ key
-            key = rot(key)
+            key: int = rot(key)
 
             raw_name = f.read(name_len)
-            name = bytearray()
+            name: bytearray = bytearray()
             for b in raw_name:
                 name.append(b ^ (key & 0xFF))
-                key = rot(key)
-            filename = bytes(name).decode("cp1252")
+                key: int = rot(key)
+            filename: str = bytes(name).decode("cp1252")
 
             raw_size = f.read(4)
             size = struct.unpack("<I", raw_size)[0] ^ key
-            key = rot(key)
-            data_key = key  # data decryption uses its own stream from here
+            key: int = rot(key)
+            data_key: int = key  # data decryption uses its own stream from here
 
             data = f.read(size)
             if len(data) < size:
                 raise SystemExit(f"truncated data for {filename!r}")
 
             # decrypt data: XOR with 4-byte LE key cycling, rotate every 4 bytes
-            kb = bytearray(struct.pack("<I", data_key))
-            out = bytearray(size)
+            kb: bytearray = bytearray(struct.pack("<I", data_key))
+            out: bytearray = bytearray(size)
             for i, b in enumerate(data):
                 out[i] = b ^ kb[i % 4]
                 if i % 4 == 3:
-                    data_key = rot(data_key)
-                    kb = bytearray(struct.pack("<I", data_key))
+                    data_key: int = rot(data_key)
+                    kb: bytearray = bytearray(struct.pack("<I", data_key))
 
-            rel = filename.replace("\\", os.sep).lstrip("/\\")
-            dest = os.path.join(outdir, rel)
+            rel: str = filename.replace("\\", os.sep).lstrip("/\\")
+            dest: str = os.path.join(outdir, rel)
             os.makedirs(os.path.dirname(dest), exist_ok=True)
             with open(dest, "wb") as o:
                 o.write(out)

@@ -22,30 +22,30 @@ gdi32 = ctypes.windll.gdi32
 DWORD = wt.DWORD
 WORD = wt.WORD
 BYTE = wt.BYTE
-ULONG_PTR = ctypes.c_size_t
+ULONG_PTR: type = ctypes.c_size_t
 
-PROCESS_VM_OPERATION = 0x0008
-PROCESS_VM_READ = 0x0010
-PROCESS_VM_WRITE = 0x0020
-PROCESS_QUERY_INFORMATION = 0x0400
+PROCESS_VM_OPERATION: int = 0x0008
+PROCESS_VM_READ: int = 0x0010
+PROCESS_VM_WRITE: int = 0x0020
+PROCESS_QUERY_INFORMATION: int = 0x0400
 
-MEM_COMMIT = 0x1000
-MEM_PRIVATE = 0x20000
-MEM_IMAGE = 0x1000000
-MEM_MAPPED = 0x40000
+MEM_COMMIT: int = 0x1000
+MEM_PRIVATE: int = 0x20000
+MEM_IMAGE: int = 0x1000000
+MEM_MAPPED: int = 0x40000
 
-PAGE_NOACCESS = 0x01
-PAGE_GUARD = 0x100
-_READABLE = {0x02, 0x04, 0x08, 0x20, 0x40, 0x80}  # incl. execute-read variants
+PAGE_NOACCESS: int = 0x01
+PAGE_GUARD: int = 0x100
+_READABLE: set = {0x02, 0x04, 0x08, 0x20, 0x40, 0x80}  # incl. execute-read variants
 
-TH32CS_SNAPPROCESS = 0x2
+TH32CS_SNAPPROCESS: int = 0x2
 INVALID_HANDLE_VALUE = ctypes.c_void_p(-1).value
 
 
 # ---------------------------------------------------------------- processes
 
 class PROCESSENTRY32W(ctypes.Structure):
-    _fields_ = [
+    _fields_: list = [
         ("dwSize", DWORD), ("cntUsage", DWORD), ("th32ProcessID", DWORD),
         ("th32DefaultHeapID", ULONG_PTR), ("th32ModuleID", DWORD),
         ("cntThreads", DWORD), ("th32ParentProcessID", DWORD),
@@ -60,9 +60,9 @@ def find_pid(exe_name: str = "Game.exe") -> list:
     if snap == INVALID_HANDLE_VALUE:
         raise OSError("CreateToolhelp32Snapshot failed")
     try:
-        pe = PROCESSENTRY32W()
+        pe: PROCESSENTRY32W = PROCESSENTRY32W()
         pe.dwSize = ctypes.sizeof(pe)
-        pids = []
+        pids: list = []
         if kernel32.Process32FirstW(snap, ctypes.byref(pe)):
             while True:
                 if pe.szExeFile.lower() == exe_name.lower():
@@ -78,7 +78,7 @@ def find_pid(exe_name: str = "Game.exe") -> list:
 
 class RECT(ctypes.Structure):
     """Win32 RECT (left/top/right/bottom, screen coords)."""
-    _fields_ = [("left", ctypes.c_long), ("top", ctypes.c_long),
+    _fields_: list = [("left", ctypes.c_long), ("top", ctypes.c_long),
                 ("right", ctypes.c_long), ("bottom", ctypes.c_long)]
 
     @property
@@ -92,14 +92,14 @@ class RECT(ctypes.Structure):
         return self.bottom - self.top
 
 
-_WNDENUMPROC = ctypes.WINFUNCTYPE(wt.BOOL, wt.HWND, wt.LPARAM)
+_WNDENUMPROC: type = ctypes.WINFUNCTYPE(wt.BOOL, wt.HWND, wt.LPARAM)
 
 
 def _enum_windows(pid: int = None, title_contains: str = None) -> list:
     """Enumerate visible top-level windows, optionally filtered by pid
     and/or case-insensitive title substring. Skips tiny windows.
     Returns list of (hwnd, pid, title, RECT)."""
-    out = []
+    out: list = []
 
     @ _WNDENUMPROC
     def cb(hwnd: int, lparam: int) -> bool:
@@ -116,7 +116,7 @@ def _enum_windows(pid: int = None, title_contains: str = None) -> list:
         title = buf.value
         if title_contains is not None and title_contains.lower() not in title.lower():
             return True
-        r = RECT()
+        r: RECT = RECT()
         user32.GetWindowRect(hwnd, ctypes.byref(r))
         if r.width < 16 or r.height < 16:
             return True
@@ -127,12 +127,12 @@ def _enum_windows(pid: int = None, title_contains: str = None) -> list:
     return out
 
 
-def find_game_window(pid: int = None, exe_name: str = "Game.exe") -> tuple:
+def find_game_window(pid: int = None, exe_name: str = "Game.exe") -> tuple | None:
     """Locate the game window. Returns (hwnd, pid, title, rect) or None."""
-    pids = [pid] if pid else find_pid(exe_name)
+    pids: list = [pid] if pid else find_pid(exe_name)
     best = None
     for p in pids:
-        wins = _enum_windows(pid=p)
+        wins: list = _enum_windows(pid=p)
         # prefer largest visible window
         wins.sort(key=lambda w: w[3].width * w[3].height, reverse=True)
         if wins:
@@ -148,21 +148,21 @@ def find_game_window(pid: int = None, exe_name: str = "Game.exe") -> tuple:
 
 def _png_chunk(tag: bytes, data: bytes) -> bytes:
     """One PNG chunk: length + tag + data + CRC32(tag+data)."""
-    c = struct.pack(">I", len(data)) + tag + data
+    c: bytes = struct.pack(">I", len(data)) + tag + data
     return c + struct.pack(">I", zlib.crc32(tag + data) & 0xFFFFFFFF)
 
 
 def pixels_to_png(pixels: bytes, width: int, height: int) -> bytes:
     """pixels: top-down BGRA rows (as from GetDIBits with biHeight < 0)."""
-    stride = width * 4
-    raw = bytearray()
+    stride: int = width * 4
+    raw: bytearray = bytearray()
     for y in range(height):
         row = pixels[y * stride:(y + 1) * stride]
         raw.append(0)  # filter: none
         for x in range(width):
             b, g, r, a = row[x * 4:x * 4 + 4]
             raw += bytes((r, g, b))
-    ihdr = struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0)  # 8-bit RGB
+    ihdr: bytes = struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0)  # 8-bit RGB
     return (b"\x89PNG\r\n\x1a\n" + _png_chunk(b"IHDR", ihdr)
             + _png_chunk(b"IDAT", zlib.compress(bytes(raw), 6))
             + _png_chunk(b"IEND", b""))
@@ -170,7 +170,7 @@ def pixels_to_png(pixels: bytes, width: int, height: int) -> bytes:
 
 def capture_window(hwnd: int, out_path: str = None) -> tuple:
     """PrintWindow -> BGRA pixels -> PNG bytes/file. Returns (w, h, png_bytes)."""
-    r = RECT()
+    r: RECT = RECT()
     user32.GetWindowRect(hwnd, ctypes.byref(r))
     w, h = r.width, r.height
 
@@ -184,7 +184,7 @@ def capture_window(hwnd: int, out_path: str = None) -> tuple:
         user32.PrintWindow(hwnd, hdc_mem, 0)
 
     class BITMAPINFOHEADER(ctypes.Structure):
-        _fields_ = [("biSize", DWORD), ("biWidth", ctypes.c_long),
+        _fields_: list = [("biSize", DWORD), ("biWidth", ctypes.c_long),
                     ("biHeight", ctypes.c_long), ("biPlanes", WORD),
                     ("biBitCount", WORD), ("biCompression", DWORD),
                     ("biSizeImage", DWORD), ("biXPelsPerMeter", ctypes.c_long),
@@ -192,9 +192,9 @@ def capture_window(hwnd: int, out_path: str = None) -> tuple:
                     ("biClrUsed", DWORD), ("biClrImportant", DWORD)]
 
     class BITMAPINFO(ctypes.Structure):
-        _fields_ = [("bmiHeader", BITMAPINFOHEADER), ("bmiColors", DWORD * 3)]
+        _fields_: list = [("bmiHeader", BITMAPINFOHEADER), ("bmiColors", DWORD * 3)]
 
-    bmi = BITMAPINFO()
+    bmi: BITMAPINFO = BITMAPINFO()
     bmi.bmiHeader.biSize = ctypes.sizeof(BITMAPINFOHEADER)
     bmi.bmiHeader.biWidth = w
     bmi.bmiHeader.biHeight = -h  # top-down
@@ -209,7 +209,7 @@ def capture_window(hwnd: int, out_path: str = None) -> tuple:
     gdi32.DeleteDC(hdc_mem)
     user32.ReleaseDC(0, hdc_screen)
 
-    png = pixels_to_png(buf.raw, w, h)
+    png: bytes = pixels_to_png(buf.raw, w, h)
     if out_path:
         with open(out_path, "wb") as f:
             f.write(png)
@@ -218,35 +218,35 @@ def capture_window(hwnd: int, out_path: str = None) -> tuple:
 
 # -------------------------------------------------------------------- input
 
-KEYEVENTF_EXTENDEDKEY = 0x0001
-KEYEVENTF_KEYUP = 0x0002
-KEYEVENTF_SCANCODE = 0x0008
+KEYEVENTF_EXTENDEDKEY: int = 0x0001
+KEYEVENTF_KEYUP: int = 0x0002
+KEYEVENTF_SCANCODE: int = 0x0008
 
-INPUT_KEYBOARD = 1
-INPUT_MOUSE = 0
+INPUT_KEYBOARD: int = 1
+INPUT_MOUSE: int = 0
 
 
 class KEYBDINPUT(ctypes.Structure):
-    _fields_ = [("wVk", WORD), ("wScan", WORD), ("dwFlags", DWORD),
+    _fields_: list = [("wVk", WORD), ("wScan", WORD), ("dwFlags", DWORD),
                 ("time", DWORD), ("dwExtraInfo", ULONG_PTR)]
 
 
 class MOUSEINPUT(ctypes.Structure):
-    _fields_ = [("dx", ctypes.c_long), ("dy", ctypes.c_long),
+    _fields_: list = [("dx", ctypes.c_long), ("dy", ctypes.c_long),
                 ("mouseData", DWORD), ("dwFlags", DWORD),
                 ("time", DWORD), ("dwExtraInfo", ULONG_PTR)]
 
 
 class HARDWAREINPUT(ctypes.Structure):
-    _fields_ = [("uMsg", DWORD), ("wParamL", WORD), ("wParamH", WORD)]
+    _fields_: list = [("uMsg", DWORD), ("wParamL", WORD), ("wParamH", WORD)]
 
 
 class _INPUT_UNION(ctypes.Union):
-    _fields_ = [("mi", MOUSEINPUT), ("ki", KEYBDINPUT), ("hi", HARDWAREINPUT)]
+    _fields_: list = [("mi", MOUSEINPUT), ("ki", KEYBDINPUT), ("hi", HARDWAREINPUT)]
 
 
 class INPUT(ctypes.Structure):
-    _fields_ = [("type", DWORD), ("union", _INPUT_UNION)]
+    _fields_: list = [("type", DWORD), ("union", _INPUT_UNION)]
 
 
 VK = {name: code for name, code in [
@@ -279,7 +279,7 @@ VK["rbracket"] = 0xDD
 VK["quote"] = 0xDE
 
 # keys whose scancode is "extended"
-_EXTENDED_VKS = {0x21, 0x22, 0x23, 0x24, 0x25, 0x26, 0x27, 0x28, 0x2D, 0x2E,
+_EXTENDED_VKS: set = {0x21, 0x22, 0x23, 0x24, 0x25, 0x26, 0x27, 0x28, 0x2D, 0x2E,
                  0x5B, 0x5C, 0x5D, 0xA3, 0xA5}
 
 
@@ -294,12 +294,12 @@ def _send(inputs: list) -> None:
 def key_event(vk: int, down: bool) -> None:
     """Inject one keyboard event (scancode-based) for virtual-key `vk`."""
     scan = user32.MapVirtualKeyW(vk, 0)
-    flags = KEYEVENTF_SCANCODE
+    flags: int = KEYEVENTF_SCANCODE
     if vk in _EXTENDED_VKS:
         flags |= KEYEVENTF_EXTENDEDKEY
     if not down:
         flags |= KEYEVENTF_KEYUP
-    inp = INPUT()
+    inp: INPUT = INPUT()
     inp.type = INPUT_KEYBOARD
     inp.union.ki = KEYBDINPUT(0, scan, flags, 0, 0)
     _send([inp])
@@ -307,11 +307,11 @@ def key_event(vk: int, down: bool) -> None:
 
 def vk_of(name: str) -> int:
     """Resolve a key name ('c', 'enter', 'f5', ...) to a virtual-key code."""
-    name = name.lower()
+    name: str = name.lower()
     if name in VK:
         return VK[name]
     if len(name) == 1:
-        o = ord(name.upper())
+        o: int = ord(name.upper())
         if 0x30 <= o <= 0x5A:
             return o
     raise KeyError(f"unknown key name: {name}")
@@ -340,7 +340,7 @@ def focus_window(hwnd: int) -> bool:
 
 def tap_key(name: str, hold_ms: int = 120) -> None:
     """Press and release a key with a short hold (default 120 ms)."""
-    vk = vk_of(name)
+    vk: int = vk_of(name)
     key_event(vk, True)
     time.sleep(hold_ms / 1000)
     key_event(vk, False)
@@ -356,21 +356,21 @@ def key_up(name: str) -> None:
     key_event(vk_of(name), False)
 
 
-MOUSEEVENTF_MOVE = 0x0001
-MOUSEEVENTF_LEFTDOWN = 0x0002
-MOUSEEVENTF_LEFTUP = 0x0004
-MOUSEEVENTF_RIGHTDOWN = 0x0008
-MOUSEEVENTF_RIGHTUP = 0x0010
-MOUSEEVENTF_ABSOLUTE = 0x8000
+MOUSEEVENTF_MOVE: int = 0x0001
+MOUSEEVENTF_LEFTDOWN: int = 0x0002
+MOUSEEVENTF_LEFTUP: int = 0x0004
+MOUSEEVENTF_RIGHTDOWN: int = 0x0008
+MOUSEEVENTF_RIGHTUP: int = 0x0010
+MOUSEEVENTF_ABSOLUTE: int = 0x8000
 
 
 def mouse_move(x: int, y: int) -> None:
     """Move the cursor to absolute screen coords (0..screen w/h)."""
     sw = user32.GetSystemMetrics(0)
     sh = user32.GetSystemMetrics(1)
-    nx = int(x * 65535 / (sw - 1))
-    ny = int(y * 65535 / (sh - 1))
-    inp = INPUT()
+    nx: int = int(x * 65535 / (sw - 1))
+    ny: int = int(y * 65535 / (sh - 1))
+    inp: INPUT = INPUT()
     inp.type = INPUT_MOUSE
     inp.union.mi = MOUSEINPUT(nx, ny, 0, MOUSEEVENTF_MOVE | MOUSEEVENTF_ABSOLUTE, 0, 0)
     _send([inp])
@@ -380,9 +380,9 @@ def mouse_click(x: int, y: int, right: bool = False) -> None:
     """Move to (x, y) and click left (or right if right=True)."""
     mouse_move(x, y)
     time.sleep(0.02)
-    flags = MOUSEEVENTF_RIGHTDOWN | MOUSEEVENTF_RIGHTUP if right else \
+    flags: int = MOUSEEVENTF_RIGHTDOWN | MOUSEEVENTF_RIGHTUP if right else \
         MOUSEEVENTF_LEFTDOWN | MOUSEEVENTF_LEFTUP
-    inp = INPUT()
+    inp: INPUT = INPUT()
     inp.type = INPUT_MOUSE
     inp.union.mi = MOUSEINPUT(0, 0, 0, flags, 0, 0)
     _send([inp])
@@ -399,12 +399,12 @@ class Game:
 
     def __init__(self, exe_name: str = "Game.exe") -> None:
         """Locate Game.exe, its window, and open a memory handle."""
-        pids = find_pid(exe_name)
+        pids: list = find_pid(exe_name)
         if not pids:
             raise RuntimeError(f"{exe_name} not running")
-        self.exe_name = exe_name
+        self.exe_name: str = exe_name
         self.pid = pids[0]
-        found = find_game_window(pid=self.pid, exe_name=exe_name)
+        found: tuple | None = find_game_window(pid=self.pid, exe_name=exe_name)
         if found is None:
             raise RuntimeError(f"no window for pid {self.pid}")
         self.hwnd, self.pid, self.title, self.rect = found
@@ -424,7 +424,7 @@ class Game:
     def read(self, addr: int, size: int) -> bytes:
         """Read `size` bytes at `addr`; raises OSError on failure."""
         buf = ctypes.create_string_buffer(size)
-        n = ctypes.c_size_t(0)
+        n: type = ctypes.c_size_t(0)
         ok = kernel32.ReadProcessMemory(
             self.handle, ctypes.c_void_p(addr), buf, size, ctypes.byref(n))
         if not ok:
@@ -434,7 +434,7 @@ class Game:
 
     def write(self, addr: int, data: bytes) -> None:
         """Write `data` bytes at `addr`; raises OSError on failure."""
-        n = ctypes.c_size_t(0)
+        n: type = ctypes.c_size_t(0)
         ok = kernel32.WriteProcessMemory(
             self.handle, ctypes.c_void_p(addr), data, len(data), ctypes.byref(n))
         if not ok:
@@ -462,16 +462,16 @@ class Game:
         """Yield (base, size, state, protect, type) for every committed
         memory region in the process via VirtualQueryEx."""
         class MBI(ctypes.Structure):
-            _fields_ = [("BaseAddress", ctypes.c_void_p),
+            _fields_: list = [("BaseAddress", ctypes.c_void_p),
                         ("AllocationBase", ctypes.c_void_p),
                         ("AllocationProtect", DWORD), ("__pad", WORD),
                         ("RegionSize", ctypes.c_size_t),
                         ("State", DWORD), ("Protect", DWORD), ("Type", DWORD),
                         ("__pad2", DWORD)]
         assert ctypes.sizeof(MBI) == 48, ctypes.sizeof(MBI)
-        addr = 0
+        addr: int = 0
         while addr < 0x7FFFFFFFFFFF:
-            mbi = MBI()
+            mbi: MBI = MBI()
             r = kernel32.VirtualQueryEx(
                 self.handle, ctypes.c_void_p(addr), ctypes.byref(mbi),
                 ctypes.sizeof(mbi))
@@ -484,24 +484,24 @@ class Game:
 
     def scan_i32(self, value: int, max_results: int = 10000) -> list:
         """Find addresses holding int32 `value`."""
-        needle = struct.pack("<i", value)
+        needle: bytes = struct.pack("<i", value)
         return self._scan(needle, max_results)
 
     def scan_u32(self, value: int, max_results: int = 10000) -> list:
         """Find addresses holding uint32 `value`."""
-        needle = struct.pack("<I", value)
+        needle: bytes = struct.pack("<I", value)
         return self._scan(needle, max_results)
 
     def scan_f32(self, value: float, max_results: int = 10000) -> list:
         """Find addresses holding float32 `value`."""
-        needle = struct.pack("<f", value)
+        needle: bytes = struct.pack("<f", value)
         return self._scan(needle, max_results)
 
     def _scan(self, needle: bytes, max_results: int) -> list:
         """Scan all readable committed regions for `needle`; returns a
         list of matching addresses (capped at max_results)."""
-        results = []
-        CHUNK = 1 << 20
+        results: list = []
+        CHUNK: int = 1 << 20
         for base, size, state, protect, mtype in self._regions():
             if state != MEM_COMMIT:
                 continue
@@ -511,15 +511,15 @@ class Game:
                 continue
             if (protect & 0xFF) not in _READABLE:
                 continue
-            pos = 0
-            overlap = len(needle) - 1
+            pos: int = 0
+            overlap: int = len(needle) - 1
             while pos < size:
                 want = min(CHUNK, size - pos)
                 try:
-                    data = self.read(base + pos, want)
+                    data: bytes = self.read(base + pos, want)
                 except OSError:
                     break
-                start = 0
+                start: int = 0
                 while True:
                     i = data.find(needle, start)
                     if i < 0:
@@ -527,7 +527,7 @@ class Game:
                     results.append(base + pos + i)
                     if len(results) >= max_results:
                         return results
-                    start = i + 1
+                    start: int = i + 1
                 pos += want - overlap if want > overlap else want
                 if want <= overlap:
                     break
@@ -535,7 +535,7 @@ class Game:
 
 
 if __name__ == "__main__":
-    g = Game()
+    g: Game = Game()
     print(f"pid={g.pid} hwnd={g.hwnd:#x} title={g.title!r} "
           f"rect={g.rect.left},{g.rect.top} {g.rect.width}x{g.rect.height}")
     g.close()
