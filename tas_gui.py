@@ -556,7 +556,8 @@ class App:
         lines.append("")
         lines.append("VARIABLES != 0:")
         if nz:
-            lines += [f"  [{i}] {n} = {_t(v)}" for i, n, v in nz]
+            lines += [f"  [{'!' if i in always else ''}{i}] {n} = {_t(v)}"
+                      for i, n, v in nz]
         else:
             lines.append("  (none)")
 
