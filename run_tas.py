@@ -742,7 +742,6 @@ def seg_crate_statue(tas: TAS):
 
 def seg_takeshi_oni_dodge(tas: TAS, cheat: bool = False):
     _expect_map(tas, 16)
-    tas.set_var(31, 0)
     tas.walk(direction="up", tiles=9)
     tas.wait_map(46)
     tas.walk(direction="up", tiles=1)
@@ -787,7 +786,7 @@ def seg_takeshi_oni_dodge(tas: TAS, cheat: bool = False):
     # ['A',0] -> true). var12 keeps the wrong code on failure — the
     # fail branch doesn't reset it like maps 8/17 do — so
     # self_switch is the only reliable accept signal.
-    if not cheat:
+    if cheat:
         code: str = ["528", "290", "361"][tas.var(31)]
         if not tas.num_set(code, timeout=30):
             raise RuntimeError(f"num_set({code}) failed")

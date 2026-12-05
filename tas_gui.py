@@ -546,9 +546,13 @@ class App:
             lines.append("SWITCHES ON: (none)")
 
         vs = s.get("vars") or []
+        # var31 is 0-indexed (0/1/2 -> safe codes 528/290/361), so 0 is
+        # a meaningful value there — show it even when zero
+        always = {31}
         nz = [(i, self.var_names.get(i, f"#{i}"), v)
               for i, v in enumerate(vs)
-              if v is not None and v is not False and v != 0]
+              if i in always or (v is not None and v is not False
+                                 and v != 0)]
         lines.append("")
         lines.append("VARIABLES != 0:")
         if nz:
