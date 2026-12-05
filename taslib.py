@@ -425,7 +425,7 @@ class TAS:
         except TimeoutError:
             return False
 
-    def num_set(self, code, timeout=30.0):
+    def num_set(self, code, timeout=30.0, reverse=False):
         """Enter `code` (digit string) into the open number-input window
         (safe dials, combination locks). Requires TASv18+ — earlier
         builds' virtual repeat? never fires inside
@@ -440,10 +440,12 @@ class TAS:
         confirm with C.
 
         The window's dials all start at 0 (@number = 0 in
-        Window_InputNumber#initialize), so digits past the last
-        non-zero one are already correct — num_set only writes
-        positions 0..last_nonzero, saving the cursor trips and
-        up/down taps a trailing-zero code (e.g. "1200") would cost."""
+        Window_InputNumber#initialize), so zero digits are already
+        correct without input. Forward (default) writes positions
+        0..last_nonzero, skipping trailing zeros; `reverse=True`
+        writes positions digs-1..first_nonzero right-to-left —
+        the cursor still starts at the leftmost index, so the first
+        trip is all the way right — skipping leading zeros."""
         code = str(code)
         t0 = time.time()
         ni = self.num_input()
@@ -451,8 +453,12 @@ class TAS:
             return False
         digs = ni.get("digits") or len(code)
         code = code.zfill(digs)[-digs:]  # left-pad/truncate to width
-        last = max((i for i, ch in enumerate(code)
-                    if ch.isdigit() and ch != "0"), default=-1)
+        nz = [i for i, ch in enumerate(code)
+              if ch.isdigit() and ch != "0"]
+        if reverse:
+            positions = range(digs - 1, (min(nz) if nz else digs) - 1, -1)
+        else:
+            positions = range((max(nz) if nz else -1) + 1)
         deadline = t0 + timeout
         self._focus()
 
@@ -462,12 +468,16 @@ class TAS:
         # costs a top-up round for that position — never corrupts
         # later digits. Falls back to the per-step loop if a
         # position won't settle.
-        for pos in range(last + 1):
+        for pos in positions:
             tgt = int(code[pos]) if code[pos].isdigit() else 0
             if not self._num_cursor_to(pos, digs, deadline):
-                return self._num_set_slow(code, max(1.0, deadline - time.time()))
+                return self._num_set_slow(
+                    code, max(1.0, deadline - time.time()),
+                    reverse=reverse)
             if not self._num_digit_to(pos, tgt, deadline):
-                return self._num_set_slow(code, max(1.0, deadline - time.time()))
+                return self._num_set_slow(
+                    code, max(1.0, deadline - time.time()),
+                    reverse=reverse)
         return True
 
     def _num_tap(self, key):
@@ -517,7 +527,7 @@ class TAS:
                 self._num_tap(key)
         return False
 
-    def _num_set_slow(self, code, timeout=30.0, poll=0.08):
+    def _num_set_slow(self, code, timeout=30.0, poll=0.08, reverse=False):
         """Per-step verified num_set fallback — taps once, re-reads
         seq after every press. Slower but immune to dropped presses."""
         t0 = time.time()
@@ -526,9 +536,13 @@ class TAS:
             return False
         digs = ni.get("digits") or len(code)
         code = code.zfill(digs)[-digs:]
-        last = max((i for i, ch in enumerate(code)
-                    if ch.isdigit() and ch != "0"), default=-1)
-        for pos in range(last + 1):
+        nz = [i for i, ch in enumerate(code)
+              if ch.isdigit() and ch != "0"]
+        if reverse:
+            positions = range(digs - 1, (min(nz) if nz else digs) - 1, -1)
+        else:
+            positions = range((max(nz) if nz else -1) + 1)
+        for pos in positions:
             # --- move cursor to `pos` (left/right wrap) ---
             while True:
                 ni = self.num_input()
