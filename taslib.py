@@ -1096,7 +1096,19 @@ class TAS:
                         t_last = time.time()
                         continue
                     p = self._pos_of(st)
-                    if p == target:
+                    # reached OR passed the target along the walk axis:
+                    # state reads can stall through an event and miss
+                    # intermediate tiles, so p can jump over `target`
+                    # between polls — an exact p == target check would
+                    # then never fire and the held key walks on past
+                    # the destination until the deadline.
+                    if d in ("left", "right"):
+                        prog = ((p[0] - x0) * dx
+                                if p[0] is not None else None)
+                    else:
+                        prog = ((p[1] - y0) * dy
+                                if p[1] is not None else None)
+                    if prog is not None and prog >= tiles:
                         last = p
                         reached = True
                         break

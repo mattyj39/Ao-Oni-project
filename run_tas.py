@@ -760,6 +760,7 @@ def seg_takeshi_oni_dodge(tas: TAS):
     tas.skip_dialog()
     tas.open_item_menu()
     tas.item_use(32)
+    tas.spam("c", lambda s: not tas.can_move(), timeout=15, what="light bulb in doll")
     tas.spam("c", lambda _: tas.can_move(), timeout=15, what="light bulb in doll")
     tas.walk(direction="left", tiles=3)
     tas.walk(direction="up", tiles=5)
@@ -782,6 +783,7 @@ def seg_takeshi_oni_dodge(tas: TAS):
     tas.spam("c", lambda _: tas.in_dialog(), timeout=10, what="doll safe")
     tas.skip_dialog()
     tas.walk(direction="right", tiles=3)
+    tas.wait(lambda _: tas.switch(95), timeout=20, what="takeshi fell")
     tas.walk(direction="up", tiles=1)
     tas.wait_map(46)
     tas.walk(direction="right", tiles=6)
@@ -797,6 +799,12 @@ def seg_takeshi_oni_dodge(tas: TAS):
     tas.skip_dialog()
     tas.wait_map(2)
     _done(tas, "takeshi_oni_dodge")
+
+
+def seg_double_oni_dodge(tas: TAS):
+    _expect_map(tas, 2)
+
+    _done(tas, "double_oni_dodge")
 
 
 SEGMENTS = [
