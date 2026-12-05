@@ -169,7 +169,7 @@ class App:
 
         self.txt_frame = tk.Frame(root)
         self.txt_frame.pack(fill="both", expand=True, padx=6, pady=4)
-        self.txt = tk.Text(self.txt_frame, width=52, height=10,
+        self.txt = tk.Text(self.txt_frame, width=110, height=10,
                            font=("Consolas", 9), state="disabled")
         self.txt.pack(side="left", fill="both", expand=True)
         self.sb = tk.Scrollbar(self.txt_frame, command=self.txt.yview)
@@ -464,8 +464,12 @@ class App:
                       f"can_move={p.get('can_move')}"))
             tmr = s.get("timer")
             tmr_txt = f"{tmr:.0f}s" if isinstance(tmr, (int, float)) else "-"
+            actors = s.get("actors") or []
+            hero = next((a for a in actors if a.get("id") == 2),
+                        actors[0] if actors else {})
             self.lbl_misc.config(
-                text=(f"gold={s.get('gold')} steps={s.get('steps')} "
+                text=(f"name={hero.get('name', '-')} "
+                      f"steps={s.get('steps')} "
                       f"timer={tmr_txt}"))
         else:
             self.lbl_map.config(text="map: (no game map)")
@@ -535,15 +539,16 @@ class App:
         else:
             self.lbl_actors.config(text="actors: -")
 
-        lines = []
+        # three side-by-side columns: switches | variables | self-switches
+        cols = []
+
         sw = s.get("switches") or []
         active = [(i, self.sw_names.get(i, f"#{i}"))
                   for i, v in enumerate(sw) if v is True]
-        if active:
-            lines.append("SWITCHES ON:")
-            lines += [f"  [{i}] {n}" for i, n in active]
-        else:
-            lines.append("SWITCHES ON: (none)")
+        c1 = ["SWITCHES ON:"] + [f"[{i}] {n}" for i, n in active]
+        if len(c1) == 1:
+            c1.append("  (none)")
+        cols.append(c1)
 
         vs = s.get("vars") or []
         # var31 is 0-indexed (0/1/2 -> safe codes 528/290/361), so 0 is
@@ -553,13 +558,33 @@ class App:
               for i, v in enumerate(vs)
               if i in always or (v is not None and v is not False
                                  and v != 0)]
-        lines.append("")
-        lines.append("VARIABLES != 0:")
-        if nz:
-            lines += [f"  [{'!' if i in always else ''}{i}] {n} = {_t(v)}"
-                      for i, n, v in nz]
-        else:
-            lines.append("  (none)")
+        c2 = ["VARIABLES != 0:"]
+        c2 += ([f"[{'!' if i in always else ''}{i}] {n} = {_t(v)}"
+                for i, n, v in nz] or ["  (none)"])
+        cols.append(c2)
+
+        evnames = {e.get("id"): _t(e.get("name"))
+                   for e in s.get("events") or []
+                   if e.get("id") is not None}
+        ssw = s.get("ssw") or {}
+        c3 = ["SELF-SWITCHES:"]
+        c3 += ([f"EV{eid} {evnames.get(eid, '')}: "
+                f"{' '.join(ssw[eid])}"
+                for eid in sorted(ssw)] or ["  (none)"])
+        cols.append(c3)
+
+        # pad each column to its widest cell (capped) so rows line up
+        widths = [min(max(len(c) for c in col) + 2, 48) for col in cols]
+        rows = max(len(c) for c in cols)
+        lines = []
+        for r in range(rows):
+            parts = []
+            for ci, col in enumerate(cols):
+                cell = col[r] if r < len(col) else ""
+                if len(cell) > widths[ci]:
+                    cell = cell[:widths[ci] - 1] + "…"
+                parts.append(cell.ljust(widths[ci]))
+            lines.append("".join(parts).rstrip())
 
         # preserve scroll fraction — the text is rebuilt every poll and
         # a naive delete/insert would jump back to the top each time
