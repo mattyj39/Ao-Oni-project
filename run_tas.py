@@ -740,8 +740,9 @@ def seg_crate_statue(tas: TAS):
     _done(tas, "crate_statue")
 
 
-def seg_takeshi_oni_dodge(tas: TAS):
+def seg_takeshi_oni_dodge(tas: TAS, cheat: bool = False):
     _expect_map(tas, 16)
+    tas.set_var(31, 0)
     tas.walk(direction="up", tiles=9)
     tas.wait_map(46)
     tas.walk(direction="up", tiles=1)
@@ -777,8 +778,35 @@ def seg_takeshi_oni_dodge(tas: TAS):
     tas.item_use(29)
     tas.spam("c", lambda _: tas.can_move(), timeout=15, what="doll puzzle")
     tas.spam("c", lambda _: tas.in_dialog(), timeout=10, what="doll safe")
-    if not tas.num_set("290", timeout=20):
-        raise RuntimeError("num_set(290) failed")
+    # the input window lags the message window by a few frames —
+    # num_set reads it once at entry, so wait for it explicitly
+    tas.wait(lambda s: tas.num_input(s), timeout=10,
+             what="safe input window")
+    # doll safe = map 53 event 6 (EV006); a correct code flips
+    # self-switch 'A' ON (command_123 is inverted in this build:
+    # ['A',0] -> true). var12 keeps the wrong code on failure — the
+    # fail branch doesn't reset it like maps 8/17 do — so
+    # self_switch is the only reliable accept signal.
+    if not cheat:
+        code: str = ["528", "290", "361"][tas.var(31)]
+        if not tas.num_set(code, timeout=30):
+            raise RuntimeError(f"num_set({code}) failed")
+        tas.tap_until("c", lambda _: not tas.in_dialog(), timeout=20)
+        tas.wait(lambda _: tas.self_switch(6, "A"), timeout=10,
+                 what="doll safe open")
+    else:
+        for code in ("290", "361", "528"):
+            if not tas.num_set(code, timeout=30):
+                raise RuntimeError(f"num_set({code}) failed")
+            tas.tap_until("c", lambda _: not tas.in_dialog(), timeout=20)
+            if tas.self_switch(6, "A"):
+                break
+            # wrong code: C re-triggers the safe -> dialog -> input
+            tas.tap_until("c", lambda _: tas.in_dialog(), timeout=20)
+            tas.wait(lambda s: tas.num_input(s), timeout=10,
+                     what="safe input window")
+        else:
+            raise RuntimeError("no doll-safe code worked")
     tas.tap_until("c", lambda _: not tas.in_dialog(), timeout=20)
     tas.spam("c", lambda _: tas.in_dialog(), timeout=10, what="doll safe")
     tas.skip_dialog()
@@ -803,8 +831,146 @@ def seg_takeshi_oni_dodge(tas: TAS):
 
 def seg_double_oni_dodge(tas: TAS):
     _expect_map(tas, 2)
-
+    tas.open_item_menu()
+    tas.item_use(12)
+    tas.walk(direction="up", tiles=1)
+    tas.walk(direction="left", tiles=9)
+    tas.walk(direction="down", tiles=1)
+    tas.wait_map(32)
+    tas.walk(direction="left", tiles=2)
+    tas.spam("c", lambda _: tas.event_running(), timeout=10, what="push plant")
+    tas.walk(direction="left", tiles=1)
+    tas.turn("up")
+    tas.spam("c", lambda _: tas.event_running(), timeout=10, what="push plant")
+    tas.walk(direction="right", tiles=3)
+    tas.walk(direction="up", tiles=1)
+    tas.wait_map(2)
+    tas.walk(direction="right", tiles=13)
+    tas.wait_map(27)
+    tas.walk(direction="right", tiles=4)
+    tas.walk(direction="up", tiles=5)
+    tas.spam("c", lambda _: tas.in_dialog(), timeout=10, what="numpad lock")
+    if not tas.num_set("1237", timeout=20):
+        raise RuntimeError("num_set(1237) failed")
+    tas.spam("c", lambda _: not tas.in_dialog(), timeout=10, what="numpad lock")
+    tas.walk(direction="right", tiles=1)
+    tas.walk(direction="up", tiles=1)
+    tas.wait_map(40)
+    tas.walk(direction="up", tiles=11) # statistically good, non-deterministic
+    tas.walk(direction="left", tiles=3)
+    tas.walk(direction="right", tiles=1)
+    tas.walk(direction="up", tiles=6)
+    tas.walk(direction="left", tiles=2)
+    tas.wait_map(43)
+    tas.walk(direction="up", tiles=3)
+    tas.wait(lambda _: tas.oni_distance() == 1, timeout=20, what="oni wait")
+    tas.walk(direction="left", tiles=7)
+    tas.walk(direction="down", tiles=5)
+    tas.walk(direction="right", tiles=7)
+    tas.walk(direction="up", tiles=2)
+    tas.walk(direction="right", tiles=1)
+    tas.wait_map(40)
+    tas.walk(direction="left", tiles=1)
+    tas.wait_map(43)
     _done(tas, "double_oni_dodge")
+
+
+def seg_secret_key(tas: TAS):
+    _expect_map(tas, 43)
+    tas.walk(direction="left", tiles=8)
+    tas.walk(direction="up", tiles=3)
+    tas.spam("c", lambda _: tas.in_dialog(), timeout=20, what="talk to takuro")
+    tas.skip_dialog()
+    tas.wait_dialog_open()
+    tas.skip_dialog()
+    tas.walk(direction="down", tiles=3)
+    tas.walk(direction="right", tiles=9)
+    tas.wait_map(40)
+    tas.walk(direction="down", tiles=6)
+    tas.walk(direction="left", tiles=2)
+    tas.wait_map(69)
+    print("nice ;)")
+    tas.walk(direction="left", tiles=4)
+    tas.walk(direction="down", tiles=1)
+    tas.spam("c", lambda _: tas.in_dialog(), timeout=10, what="disk")
+    tas.skip_dialog()
+    tas.walk(direction="up", tiles=1)
+    tas.walk(direction="right", tiles=5)
+    tas.wait_map(40)
+    tas.walk(direction="right", tiles=4)
+    tas.walk(direction="down", tiles=12)
+    tas.wait_map(27)
+    tas.walk(direction="down", tiles=5)
+    tas.walk(direction="left", tiles=6)
+    tas.wait_map(2)
+    tas.walk(direction="left", tiles=12)
+    tas.walk(direction="up", tiles=3)
+    tas.wait_map(38)
+    tas.walk(direction="left", tiles=3)
+    tas.walk(direction="up", tiles=3)
+    tas.spam("c", lambda _: tas.event_running(), timeout=10, what="curtain")
+    tas.walk(direction="up", tiles=3)
+    tas.walk(direction="left", tiles=1)
+    tas.turn("down")
+    tas.spam("c", lambda _: tas.in_dialog(), timeout=20, what="empty bathtub")
+    tas.skip_dialog()
+    tas.spam("c", lambda _: tas.event_running(), timeout=20, what="move bathtub")
+    tas.walk(direction="down", tiles=1)
+    tas.wait_map(39)
+    tas.walk(direction="up", tiles=3)
+    tas.open_item_menu()
+    tas.item_use(23)
+    tas.wait_dialog_open()
+    tas.skip_dialog()
+    tas.wait_dialog_open()
+    tas.skip_dialog()
+    tas.spam("c", lambda _: tas.in_dialog(), timeout=10, what="iron door")
+    tas.skip_dialog()
+    tas.walk(direction="up", tiles=11)
+    tas.spam("c", lambda _: tas.in_dialog(), timeout=10, what="red picture")
+    tas.skip_dialog()
+    tas.walk(direction="right", tiles=2)
+    tas.turn("up")
+    tas.spam("c", lambda _: tas.in_dialog(), timeout=10, what="yellow picture")
+    tas.skip_dialog()
+    tas.spam("c", lambda _: tas.in_dialog(), timeout=10, what="yellow picture")
+    tas.skip_dialog()
+    tas.walk(direction="left", tiles=4)
+    tas.turn("up")
+    tas.spam("c", lambda _: tas.in_dialog(), timeout=10, what="blue picture")
+    tas.skip_dialog()
+    tas.walk(direction="right", tiles=4)
+    tas.turn("up")
+    tas.spam("c", lambda _: tas.in_dialog(), timeout=10, what="yellow picture")
+    tas.skip_dialog()
+    tas.walk(direction="left", tiles=2)
+    tas.turn("up")
+    tas.spam("c", lambda _: tas.in_dialog(), timeout=10, what="red picture")
+    tas.skip_dialog()
+    tas.spam("c", lambda _: tas.in_dialog(), timeout=10, what="pick iron bar")
+    tas.skip_dialog()
+    tas.walk(direction="down", tiles=14)
+    tas.walk(direction="right", tiles=1)
+    tas.wait_map(38)
+    tas.open_item_menu()
+    tas.item_use(24)
+    tas.wait_dialog_open()
+    tas.skip_dialog()
+    tas.wait(lambda _: not tas.can_move(), timeout=10, what="secret key")
+    tas.spam("c", lambda _: tas.in_dialog(), timeout=20, what="secret key")
+    tas.skip_dialog()
+    tas.walk(direction="right", tiles=3)
+    tas.walk(direction="down", tiles=6)
+    tas.wait_map(2)
+    tas.walk(direction="down", tiles=2)
+    tas.walk(direction="right", tiles=13)
+    tas.wait_map(27)
+    tas.walk(direction="right", tiles=5)
+    tas.walk(direction="down", tiles=1)
+    tas.spam("c", lambda _: tas.in_dialog(), timeout=20, what="secret key")
+    tas.skip_dialog()
+    tas.wait_map(70)
+    _done(tas, "secret_key")
 
 
 SEGMENTS = [
@@ -822,7 +988,9 @@ SEGMENTS = [
     ("doll", seg_doll, "map 16 -> map 46 -> map 53 -> map 46 -> map 16 -> map 47 -> map 56 (doll)"),
     ("fireplace_oni_dodge", seg_fireplace_oni_dodge, "map 56 -> map 47 -> map 52 -> map 59 (oni dodge)"),
     ("crate_statue", seg_crate_statue, "map 59 --> map 56 --> map 24 --> map 45 --> map 14 -> map 16 (crate and statue)"),
-    ("takeshi_oni_dodge", seg_takeshi_oni_dodge, "")
+    ("takeshi_oni_dodge", seg_takeshi_oni_dodge, "map 16 --> map 54 --> map 53 --> map 2 (takeshi oni dodge)"),
+    ("double_oni_dodge", seg_double_oni_dodge, "map 2 -> map 32 --> map 27 --> map 43 (double oni dodge)"),
+    ("secret_key", seg_secret_key, "")
 ]
 
 
