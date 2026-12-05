@@ -7,6 +7,7 @@ so a runaway/wedged run can't leave the game (or your keyboard) stuck.
 Usage: run in a separate terminal before/alongside a TAS script:
     python killbox.py
 """
+import ctypes
 import os
 import subprocess
 import sys
@@ -15,31 +16,8 @@ import tkinter as tk
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
-from instrument import find_pid, key_up  # noqa: E402
-from tas import vclear  # noqa: E402
-
-# every key taslib/instrument can hold — released before killing so a
-# stuck key_down doesn't leak into other apps after Game.exe dies
-HELD_KEYS = ["up", "down", "left", "right", "q", "x", "z", "c",
-             "enter", "space", "shift", "ctrl", "alt"] + \
-            [f"f{i}" for i in range(1, 13)]
-
-
-def release_all():
-    """Best-effort release of every key the TAS might be holding.
-
-    Two channels: OS key_ups for physical/fallback input, and vclear()
-    for the TASv15+ virtual channel — a killed TAS can't send its own
-    vrelease, so its last hold mask would stay latched in shm forever."""
-    try:
-        vclear()
-    except Exception:
-        pass
-    for k in HELD_KEYS:
-        try:
-            key_up(k)
-        except Exception:
-            pass
+from instrument import find_pid  # noqa: E402
+from tas import release_all  # noqa: E402
 
 
 def kill_game():
@@ -81,15 +59,35 @@ def kill_tas():
     return n
 
 
+def _noactivate(root):
+    """WS_EX_NOACTIVATE: clicking the window never steals foreground
+    focus, so the game keeps running while the killbox is used."""
+    try:
+        user32 = ctypes.windll.user32
+        GWL_EXSTYLE = -20
+        WS_EX_NOACTIVATE = 0x08000000
+        hwnd = root.winfo_id()
+        for _ in range(4):
+            if not hwnd:
+                break
+            ex = user32.GetWindowLongW(hwnd, GWL_EXSTYLE)
+            user32.SetWindowLongW(hwnd, GWL_EXSTYLE,
+                                  ex | WS_EX_NOACTIVATE)
+            hwnd = user32.GetParent(hwnd)
+    except Exception:
+        pass
+
+
 def main():
     root = tk.Tk()
     root.title("TAS KILLBOX")
     root.attributes("-topmost", True)
+    _noactivate(root)
     root.resizable(False, False)
 
     tk.Label(root, text="Ao Oni TAS — emergency stop",
              font=("Consolas", 10, "bold")).pack(padx=12, pady=(10, 4))
-    tk.Label(root, text="Clicking steals game focus (stops held keys)\n"
+    tk.Label(root, text="Unfocusable — clicks don't pause the game\n"
                         "KILL GAME also kills TAS + releases keys",
              font=("Consolas", 8), justify="left").pack(padx=12)
 

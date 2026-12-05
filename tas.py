@@ -383,6 +383,29 @@ def vclear():
     return vwrite()
 
 
+# every key taslib/instrument can hold — released on cleanup so a
+# dead/killed TAS can't leave keys latched in either input channel
+HELD_KEYS = ["up", "down", "left", "right", "q", "x", "z", "c",
+             "enter", "space", "shift", "ctrl", "alt"] + \
+            [f"f{i}" for i in range(1, 13)]
+
+
+def release_all():
+    """Release every key the TAS might be holding, on both channels:
+    vclear() zeroes the virtual hold mask in shm (a killed process
+    can't send its own vrelease), then OS key_ups cover physical
+    input. Safe to call when the game/channel is gone."""
+    try:
+        vclear()
+    except Exception:
+        pass
+    for k in HELD_KEYS:
+        try:
+            key_up(k)
+        except Exception:
+            pass
+
+
 def get_game():
     """Return a Game handle for the running Game.exe (raises if absent)."""
     return Game()

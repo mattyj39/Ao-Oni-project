@@ -36,6 +36,7 @@ from time import sleep
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
+from tas import release_all  # noqa: E402
 from taslib import TAS, ensure_game  # noqa: E402
 
 
@@ -997,10 +998,334 @@ def seg_secret_key(tas: TAS):
     _done(tas, "secret_key")
 
 
+def seg_takuro_death(tas: TAS):
+    _expect_map(tas, 70)
+    tas.walk(direction="down", tiles=7)
+    tas.walk(direction="right", tiles=8)
+    tas.wait_map(71)
+    tas.walk(direction="right", tiles=7)
+    tas.walk(direction="up", tiles=4)
+    tas.spam("c", lambda _: tas.in_dialog(), timeout=20, what="ladder")
+    tas.skip_dialog()
+    tas.walk(direction="down", tiles=4)
+    tas.walk(direction="left", tiles=8)
+    tas.wait_map(70)
+    tas.walk(direction="left", tiles=7)
+    tas.walk(direction="up", tiles=8)
+    tas.wait_map(27)
+    tas.walk(direction="up", tiles=7)
+    tas.wait_map(40)
+    tas.walk(direction="up", tiles=12)
+    tas.walk(direction="left", tiles=1)
+    tas.walk(direction="up", tiles=5)
+    tas.walk(direction="left", tiles=3)
+    tas.wait_map(43)
+    tas.walk(direction="left", tiles=8)
+    tas.walk(direction="up", tiles=3)
+    tas.spam("c", lambda _: tas.in_dialog(), timeout=10, what="talk to takuro")
+    tas.skip_dialog()
+    tas.wait_dialog_open()
+    tas.skip_dialog()
+    tas.walk(direction="down", tiles=3)
+    tas.walk(direction="right", tiles=9)
+    tas.wait_map(40)
+    tas.walk(direction="right", tiles=2)
+    tas.walk(direction="down", tiles=5)
+    tas.walk(direction="right", tiles=1)
+    tas.walk(direction="down", tiles=13)
+    tas.wait_map(27)
+    tas.walk(direction="down", tiles=7)
+    tas.wait_map(70)
+    tas.walk(direction="down", tiles=7)
+    tas.walk(direction="right", tiles=8)
+    tas.hold_until("q", lambda _: tas.map_id() == 27, timeout=60, what="cutscene")
+    tas.walk(direction="right", tiles=1)
+    tas.walk(direction="up", tiles=4)
+    tas.walk(direction="left", tiles=6)
+    tas.walk(direction="down", tiles=3)
+    tas.walk(direction="right", tiles=5)
+    tas.walk(direction="down", tiles=2)
+    tas.wait_map(70)
+    tas.walk(direction="down", tiles=7)
+    tas.walk(direction="right", tiles=8)
+    tas.wait_map(71)
+    _done(tas, "takuro_death")
+
+
+def seg_last_building(tas: TAS):
+    _expect_map(tas, 71)
+    tas.walk(direction="up", tiles=1)
+    tas.walk(direction="right", tiles=6)
+    tas.spam("c", lambda _: tas.in_dialog(), timeout=10, what="pick backdoor key")
+    tas.skip_dialog()
+    tas.walk(direction="left", tiles=7)
+    tas.wait_map(70)
+    tas.walk(direction="left", tiles=7)
+    tas.walk(direction="up", tiles=8)
+    tas.wait_map(27)
+    tas.walk(direction="up", tiles=1)
+    tas.walk(direction="left", tiles=6)
+    tas.wait_map(2)
+    tas.walk(direction="left", tiles=3)
+    tas.walk(direction="down", tiles=2)
+    tas.wait_map(23)
+    tas.walk(direction="down", tiles=5)
+    tas.walk(direction="right", tiles=5)
+    tas.walk(direction="up", tiles=1)
+    tas.wait_map(55)
+    tas.walk(direction="up", tiles=1)
+    tas.walk(direction="left", tiles=8)
+    tas.walk(direction="down", tiles=7)
+    tas.wait_dialog_open()
+    tas.skip_dialog()
+    tas.wait_map(42)
+    tas.walk(direction="left", tiles=2)
+    tas.wait_map(16)
+    tas.walk(direction="left", tiles=3)
+    tas.walk(direction="up", tiles=5)
+    tas.wait_map(46)
+    tas.walk(direction="up", tiles=1)
+    tas.walk(direction="right", tiles=3)
+    tas.walk(direction="down", tiles=1)
+    tas.wait_map(54)
+    tas.walk(direction="right", tiles=3)
+    tas.turn("up")
+    tas.open_item_menu()
+    tas.item_use(6)
+    tas.wait(lambda s: s.get("scene") == "Scene_Map", timeout=10, what="uncover door")
+    tas.walk(direction="up", tiles=1)
+    tas.wait_dialog_open()
+    tas.skip_dialog()
+    tas.wait_map(34)
+    tas.walk(direction="right", tiles=13)
+    tas.wait_map(48)
+    tas.walk(direction="right", tiles=6)
+    tas.walk(direction="down", tiles=15)
+    tas.wait_map(49)
+    _done(tas, "last_building")
+
+
+def seg_altar(tas: TAS):
+    _expect_map(tas, 49)
+    tas.walk(direction="down", tiles=11)
+    tas.walk(direction="right", tiles=11)
+    tas.walk(direction="up", tiles=1)
+    tas.wait_map(58)
+    tas.walk(direction="up", tiles=6)
+    tas.walk(direction="right", tiles=1)
+    tas.spam("c", lambda _: tas.in_dialog(), timeout=10, what="press button")
+    tas.skip_dialog()
+    tas.walk(direction="left", tiles=2)
+    tas.spam("c", lambda _: tas.in_dialog(), timeout=10, what="press button")
+    tas.skip_dialog()
+    tas.walk(direction="down", tiles=2)
+    tas.turn("left")
+    tas.spam("c", lambda _: tas.in_dialog(), timeout=10, what="press button")
+    tas.skip_dialog()
+    tas.walk(direction="up", tiles=4)
+    tas.turn("left")
+    tas.spam("c", lambda _: tas.in_dialog(), timeout=10, what="press button")
+    tas.skip_dialog()
+    tas.walk(direction="down", tiles=5)
+    tas.walk(direction="right", tiles=4)
+    tas.turn("up")
+    tas.spam("c", lambda _: tas.in_dialog(), timeout=10, what="press button")
+    tas.skip_dialog()
+    tas.walk(direction="left", tiles=2)
+    tas.walk(direction="up", tiles=1)
+    tas.turn("right")
+    tas.spam("c", lambda _: tas.in_dialog(), timeout=10, what="press button")
+    tas.skip_dialog()
+    tas.walk(direction="up", tiles=4)
+    tas.turn("right")
+    tas.spam("c", lambda _: tas.in_dialog(), timeout=10, what="press button")
+    tas.skip_dialog()
+    tas.wait(lambda _: not tas.can_move(), timeout=20, what="altar moving")
+    tas.wait(lambda _: tas.can_move(), timeout=20, what="altar moving")
+    tas.walk(direction="left", tiles=1)
+    tas.walk(direction="up", tiles=5)
+    tas.wait_map(65)
+    tas.walk(direction="down", tiles=7)
+    tas.wait_map(66)
+    tas.walk(direction="down", tiles=1)
+    tas.walk(direction="left", tiles=6)
+    tas.walk(direction="down", tiles=3)
+    tas.wait_map(44)
+    _done(tas, "altar")
+
+
+def seg_blue_piece_1(tas: TAS):
+    _expect_map(tas, 44)
+    tas.open_item_menu()
+    tas.item_use(12)
+    tas.walk(direction="down", tiles=8)
+    tas.walk(direction="left", tiles=8)
+    tas.turn("up")
+    tas.spam("c", lambda _: tas.in_dialog(), timeout=10, what="candle")
+    tas.skip_dialog()
+    tas.walk(direction="left", tiles=3)
+    tas.walk(direction="up", tiles=1)
+    tas.open_item_menu()
+    tas.item_use(37)
+    tas.wait_dialog_open()
+    tas.skip_dialog()
+    tas.walk(direction="down", tiles=1)
+    tas.walk(direction="right", tiles=11)
+    tas.walk(direction="up", tiles=9)
+    tas.wait_map(66)
+    tas.walk(direction="left", tiles=3)
+    tas.walk(direction="up", tiles=3)
+    tas.wait_map(73)
+    tas.walk(direction="right", tiles=4)
+    tas.walk(direction="up", tiles=5)
+    tas.spam("c", lambda _: tas.in_dialog(), timeout=10, what="curtain")
+    tas.skip_dialog()
+    tas.walk(direction="left", tiles=4)
+    tas.walk(direction="down", tiles=6)
+    tas.wait_map(66)
+    tas.walk(direction="right", tiles=9)
+    tas.walk(direction="up", tiles=2)
+    tas.wait_map(65)
+    tas.walk(direction="up", tiles=7)
+    tas.wait_map(58)
+    tas.walk(direction="down", tiles=13)
+    tas.wait_map(49)
+    tas.walk(direction="down", tiles=1)
+    tas.walk(direction="right", tiles=4)
+    tas.open_item_menu()
+    tas.item_use(39)
+    tas.wait(lambda s: s.get("scene") == "Scene_Map", timeout=10, what="rope ladder")
+    tas.walk(direction="right", tiles=1)
+    tas.wait_map(74)
+    tas.open_item_menu()
+    tas.item_use(12)
+    tas.walk(direction="down", tiles=7)
+    tas.walk(direction="left", tiles=3)
+    tas.turn("down")
+    tas.spam("c", lambda _: tas.in_dialog(), timeout=20, what="first blue piece")
+    tas.skip_dialog()
+    tas.walk(direction="right", tiles=3)
+    tas.walk(direction="up", tiles=8)
+    tas.wait_map(49)
+    _done(tas, "blue_piece_1")
+
+
+def seg_block_oni_dodge(tas: TAS):
+    _expect_map(tas, 49)
+    tas.walk(direction="left", tiles=18)
+    tas.walk(direction="up", tiles=1)
+    tas.wait_map(50)
+    tas.walk(direction="up", tiles=1)
+    tas.walk(direction="right", tiles=1)
+    tas.walk(direction="down", tiles=8)
+    tas.walk(direction="right", tiles=5)
+    tas.walk(direction="up", tiles=1)
+    tas.wait_dialog_open()
+    tas.skip_dialog()
+    tas.wait_map(62)
+    tas.walk(direction="right", tiles=7)
+    tas.walk(direction="up", tiles=6)
+    tas.wait(lambda _: not tas.can_move(), timeout=10, what="glass break")
+    tas.wait(lambda _: tas.can_move(), timeout=10, what="glass break")
+    tas.walk(direction="up", tiles=3)
+    tas.open_item_menu()
+    tas.item_use(15)
+    tas.spam("c", lambda _: not tas.can_move(), timeout=20, what="unscrew")
+    tas.spam("c", lambda _: tas.can_move(), timeout=20, what="unscrew")
+    tas.walk(direction="down", tiles=5)
+    tas.walk(direction="left", tiles=6)
+    tas.wait(lambda _: not tas.can_move(), timeout=20, what="cat runs")
+    tas.wait(lambda _: tas.can_move(), timeout=20, what="cat runs")
+    tas.walk(direction="left", tiles=1)
+    tas.wait(lambda _: not tas.can_move(), timeout=10, what="block oni appears")
+    tas.wait(lambda _: tas.can_move(), timeout=10, what="block oni appears")
+    tas.walk(direction="down", tiles=5)
+    tas.wait_map(50)
+    tas.walk(direction="left", tiles=3)
+    tas.walk(direction="up", tiles=8)
+    tas.walk(direction="left", tiles=3)
+    tas.walk(direction="down", tiles=2)
+    tas.wait_map(49)
+    tas.walk(direction="right", tiles=6)
+    tas.walk(direction="up", tiles=1)
+    tas.wait_map(51)
+    tas.walk(direction="down", tiles=1)
+    tas.wait_map(49)
+    tas.walk(direction="left", tiles=6)
+    tas.walk(direction="up", tiles=1)
+    tas.wait_map(50)
+    tas.walk(direction="up", tiles=1)
+    tas.walk(direction="right", tiles=1)
+    tas.walk(direction="down", tiles=8)
+    tas.walk(direction="right", tiles=5)
+    tas.walk(direction="up", tiles=1)
+    tas.wait_map(62)
+    _done(tas, "block_oni_dodge")
+
+
+def seg_blue_piece_2(tas: TAS):
+    _expect_map(tas, 62)
+    tas.walk(direction="right", tiles=2)
+    tas.walk(direction="up", tiles=6)
+    tas.turn("left")
+    for _ in range(4):
+        tas.spam("c", lambda _: tas.event_running(), timeout=10, what="push chair")
+        tas.walk(direction="left", tiles=1)
+    tas.spam("c", lambda _: tas.event_running(), timeout=10, what="push chair")
+    tas.walk(direction="down", tiles=1)
+    tas.walk(direction="left", tiles=2)
+    tas.turn("up")
+    tas.spam("c", lambda _: tas.event_running(), timeout=10, what="push chair")
+    tas.walk(direction="up", tiles=1)
+    tas.spam("c", lambda _: tas.in_dialog(), timeout=10, what="studio safe")
+    if not tas.num_set("3045", timeout=30, reverse=True):
+        raise RuntimeError("num_set(3045) failed")
+    tas.spam("c", lambda _: not tas.in_dialog(), timeout=10, what="studio safe")
+    tas.spam("c", lambda _: tas.in_dialog(), timeout=10, what="studio safe")
+    tas.skip_dialog()
+    tas.spam("c", lambda _: not tas.event_running(), timeout=10, what="studio safe")
+    tas.walk(direction="right", tiles=4)
+    tas.walk(direction="down", tiles=7)
+    tas.wait_map(50)
+    tas.walk(direction="left", tiles=3)
+    tas.walk(direction="up", tiles=7)
+    tas.walk(direction="right", tiles=1)
+    tas.wait_map(61)
+    tas.walk(direction="right", tiles=8)
+    tas.walk(direction="down", tiles=2)
+    tas.spam("c", lambda _: tas.in_dialog(), timeout=10, what="second blue piece")
+    tas.skip_dialog()
+    tas.walk(direction="up", tiles=2)
+    tas.walk(direction="left", tiles=9)
+    tas.wait_map(50)
+    tas.walk(direction="up", tiles=1)
+    tas.walk(direction="left", tiles=3)
+    tas.walk(direction="down", tiles=2)
+    tas.wait_map(49)
+    tas.walk(direction="right", tiles=13)
+    tas.walk(direction="up", tiles=1)
+    tas.wait_map(58)
+    tas.walk(direction="up", tiles=13)
+    tas.wait_map(65)
+    tas.walk(direction="down", tiles=7)
+    tas.wait_map(66)
+    tas.walk(direction="down", tiles=1)
+    tas.walk(direction="left", tiles=6)
+    tas.walk(direction="down", tiles=3)
+    tas.wait_map(44)
+    tas.walk(direction="down", tiles=9)
+    tas.walk(direction="left", tiles=12)
+    tas.walk(direction="down", tiles=1)
+    tas.wait_dialog_open()
+    tas.skip_dialog()
+    tas.wait_map(68)
+    _done(tas, "blue_piece_2")
+
+
 SEGMENTS = [
-    ("plate", seg_plate, "map 10 -> map 6 (plate + hall)"),
-    ("library_key", seg_library_key, "map 6 -> map 1 (chair + transit)"),
-    ("library", seg_library, "map 1 -> map 9 (door + oni dodge)"),
+    ("plate", seg_plate, "map 10 -> map 6 (plate)"),
+    ("library_key", seg_library_key, "map 6 -> map 1 (chair)"),
+    ("library", seg_library, "map 1 -> map 9 (oni dodge)"),
     ("doorknob", seg_doorknob, "map 9 -> map 26 -> map 8 (doorknob)"),
     ("piano", seg_piano, "map 8 -> map 13 (piano puzzle)"),
     ("lighter_fuel", seg_lighter_fuel, "map 13 -> map 25 -> map 5 (lighter fuel)"),
@@ -1014,7 +1339,13 @@ SEGMENTS = [
     ("crate_statue", seg_crate_statue, "map 59 --> map 56 --> map 24 --> map 45 --> map 14 -> map 16 (crate and statue)"),
     ("takeshi_oni_dodge", seg_takeshi_oni_dodge, "map 16 --> map 54 --> map 53 --> map 2 (takeshi oni dodge)"),
     ("double_oni_dodge", seg_double_oni_dodge, "map 2 -> map 32 --> map 27 --> map 43 (double oni dodge)"),
-    ("secret_key", seg_secret_key, "")
+    ("secret_key", seg_secret_key, "map 43 --> map 69 --> map 38 -> map 39 --> map 27 -> map 70 (secret key)"),
+    ("takuro_death", seg_takuro_death, "map 70 -> map 71 --> map 43 --> map 71 --> map 27 --> map 71 (takuro death)"),
+    ("last_building", seg_last_building, "map 71 --> map 23 -> map 55 --> map 54 -> map 34 -> map 48 -> map 49 (last building)"),
+    ("altar", seg_altar, "map 49 -> map 58 -> map 65 -> map 66 -> map 44 (altar)"),
+    ("blue_piece_1", seg_blue_piece_1, "map 44 --> map 73 --> map 74 -> map 49 (blue piece 1)"),
+    ("block_oni_dodge", seg_block_oni_dodge, ""),
+    ("blue_piece_2", seg_blue_piece_2, "")
 ]
 
 
@@ -1095,29 +1426,38 @@ def main(argv=None):
     ensure_game()
     tas = TAS(watchdog=True)  # die instantly on gameover/closed game
 
-    if boot == "new":
-        new_game(tas, name=name, cheat=bool(cheat))
-    elif boot == "load":
-        load_game(tas, slot)
-    elif boot != "none":
-        raise SystemExit(f"unknown boot '{boot}' (new|load|none)")
+    try:
+        if boot == "new":
+            new_game(tas, name=name, cheat=bool(cheat))
+        elif boot == "load":
+            load_game(tas, slot)
+        elif boot != "none":
+            raise SystemExit(f"unknown boot '{boot}' (new|load|none)")
 
-    start = time.time()
-    for name in sel:
-        fn = dict((n, f) for n, f, _ in SEGMENTS)[name]
-        print(f">>> segment {name}", flush=True)
-        # pass --cheat only to segments that declare a cheat param;
-        # others keep their own defaults when the flag is absent
-        if cheat is not None and "cheat" in inspect.signature(fn).parameters:
-            fn(tas, cheat=cheat)
-        else:
-            fn(tas)
-    dt = time.time() - start
+        start = time.time()
+        for name in sel:
+            fn = dict((n, f) for n, f, _ in SEGMENTS)[name]
+            print(f">>> segment {name}", flush=True)
+            # pass --cheat only to segments that declare a cheat param;
+            # others keep their own defaults when the flag is absent
+            sstart = time.time()
+            if cheat is not None and "cheat" in inspect.signature(fn).parameters:
+                fn(tas, cheat=cheat)
+            else:
+                fn(tas)
+            dg = time.time() - sstart
+            print(f"Segment {name} ended in: {dg:3f} s")
+        dt = time.time() - start
 
-    st = tas.state()
-    print(">>> ALL DONE: scene=%s map=%s pos=%s" % (
-        st.get("scene"), st.get("map_id"), tas.pos()))
-    print(f"Time elapsed: {dt:3f} s")
+        st = tas.state()
+        print(">>> ALL DONE: scene=%s map=%s pos=%s" % (
+            st.get("scene"), st.get("map_id"), tas.pos()))
+        print(f"Time elapsed: {dt:3f} s")
+    finally:
+        # never leave a held key latched — covers clean finishes and
+        # exceptions alike (watchdog os._exit bypasses this, hence
+        # killbox's release path exists too)
+        release_all()
 
 
 if __name__ == "__main__":
