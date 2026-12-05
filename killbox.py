@@ -90,7 +90,7 @@ def main():
     tk.Label(root, text="Ao Oni TAS — emergency stop",
              font=("Consolas", 10, "bold")).pack(padx=12, pady=(10, 4))
     tk.Label(root, text="Clicking steals game focus (stops held keys)\n"
-                        "then kills Game.exe",
+                        "KILL GAME also kills TAS + releases keys",
              font=("Consolas", 8), justify="left").pack(padx=12)
 
     status = tk.Label(root, text="", font=("Consolas", 8), fg="gray")
@@ -104,9 +104,12 @@ def main():
         root.after(1000, refresh)
 
     def on_kill():
-        n = kill_game()
+        # kill tas first (releases stuck virtual/OS keys), then the game
+        n_tas = kill_tas()
         release_all()
-        status.config(text=f"killed {n} game process(es)", fg="red")
+        n = kill_game()
+        status.config(
+            text=f"killed {n} game + {n_tas} tas process(es)", fg="red")
 
     def on_kill_tas():
         n = kill_tas()
