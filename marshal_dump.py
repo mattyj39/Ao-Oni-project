@@ -2,6 +2,8 @@
 arrays, fixnums, strings. No symlinks emitted (always valid).
 """
 
+from typing import Any
+
 
 def enc_long(v: int) -> bytes:
     """Marshal 'long' (signed 32-bit packed) encoding."""
@@ -38,7 +40,8 @@ def enc_string(data: bytes) -> bytes:
     return b'"' + enc_long(len(data)) + data
 
 
-def enc_array(items: list) -> bytes:
+def enc_array(items: list[None | bool | int | bytes | bytearray | str | list[Any] | tuple[Any] | dict[Any, Any]] |
+                     tuple[None | bool | int | bytes | bytearray | str | list[Any] | tuple[Any] | dict[Any, Any]]) -> bytes:
     """Encode a list/tuple as a Marshal array ('[' + count + items)."""
     out: bytearray = bytearray(b"[")
     out += enc_long(len(items))
@@ -47,13 +50,13 @@ def enc_array(items: list) -> bytes:
     return bytes(out)
 
 
-def enc_value(v) -> bytes:
+def enc_value(v: None | bool | int | bytes | bytearray | str | list[Any] | tuple[Any] | dict[Any, Any]) -> bytes:
     """Encode one Python value as a Marshal 4.8 value (no links)."""
     if v is None:
         return b"0"
-    if v is True:
+    if isinstance(v, bool) and v:
         return b"T"
-    if v is False:
+    if isinstance(v, bool) and not v:
         return b"F"
     if isinstance(v, int):
         return enc_int(v)
@@ -73,6 +76,6 @@ def enc_value(v) -> bytes:
     raise TypeError(f"cannot marshal {type(v)}")
 
 
-def marshal_dump(obj) -> bytes:
+def marshal_dump(obj: None | bool | int | bytes | bytearray | str | list[Any] | tuple[Any] | dict[Any, Any]) -> bytes:
     """Serialize `obj` to a complete Marshal 4.8 blob."""
     return b"\x04\x08" + enc_value(obj)

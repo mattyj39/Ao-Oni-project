@@ -23,15 +23,14 @@ sys.path.insert(0, HERE)
 
 from tas import shared_state, _norm, walk_to  # noqa: E402
 from taslib import TAS  # noqa: E402
-from instrument import (Game, tap_key, key_down, key_up, focus_window,  # noqa: E402
-                        find_pid, user32)
+from instrument import Game, key_down, key_up, focus_window, find_pid, user32 # noqa: E402
 from marshal_load import load_file, BStr  # noqa: E402
 
 
 _LAST_ST: list = [None]
 
 
-def _poll_state(timeout: float = 0.0) -> dict | None:
+def _poll_state() -> dict | None:
     """Shared-memory state; last good state when the channel is stale
     (keeps the dashboard frozen instead of erroring). `timeout` kept
     for call-site compat — shm-only now, never blocks."""
@@ -42,6 +41,7 @@ def _poll_state(timeout: float = 0.0) -> dict | None:
     return _LAST_ST[0]
 
 
+# noinspection PyUnresolvedReferences,PyBroadException
 def _noactivate(root: tk.Tk) -> None:
     """WS_EX_NOACTIVATE: clicking the GUI never steals foreground focus.
 
@@ -50,7 +50,7 @@ def _noactivate(root: tk.Tk) -> None:
     style clicks still reach the widgets but the game stays foreground
     and keeps ticking. Keyboard focus is sacrificed (monitoring GUI)."""
     try:
-        user32 = ctypes.windll.user32
+        _user32 = ctypes.windll.user32
         GWL_EXSTYLE: int = -20
         WS_EX_NOACTIVATE: int = 0x08000000
         # winfo_id may be a child HWND on some Tk builds — walk up and
@@ -59,10 +59,10 @@ def _noactivate(root: tk.Tk) -> None:
         for _ in range(4):
             if not hwnd:
                 break
-            ex = user32.GetWindowLongW(hwnd, GWL_EXSTYLE)
-            user32.SetWindowLongW(hwnd, GWL_EXSTYLE,
-                                  ex | WS_EX_NOACTIVATE)
-            hwnd = user32.GetParent(hwnd)
+            ex = _user32.GetWindowLongW(hwnd, GWL_EXSTYLE)
+            _user32.SetWindowLongW(hwnd, GWL_EXSTYLE,
+                                   ex | WS_EX_NOACTIVATE)
+            hwnd = _user32.GetParent(hwnd)
     except Exception:
         pass
 
@@ -74,6 +74,7 @@ def _name(v) -> str:
     return str(v)
 
 
+# noinspection PyBroadException
 def _load_translations() -> dict:
     """Load translations.json (JP->EN); {} on any error."""
     try:
@@ -93,6 +94,7 @@ def _t(s: str) -> str:
     return s
 
 
+# noinspection PyBroadException
 def load_names() -> tuple:
     """variable/switch id -> Japanese name, from System.rxdata."""
     try:
@@ -106,6 +108,7 @@ def load_names() -> tuple:
         return {}, {}
 
 
+# noinspection PyTypeChecker
 class App:
     POLL_SEC: float = 0.1  # ~10 Hz — shm reads are ~0.03 ms, faster just floods the queue
 
@@ -185,7 +188,8 @@ class App:
         self.root.after(50, self.drain)
 
     # ---- game access ----
-    def ensure_game(self) -> object:
+    # noinspection PyBroadException
+    def ensure_game(self) -> object | Game | None:
         """Return the Game handle, (re)creating it if needed; focuses
         the window on first attach. None if the game isn't running.
         A cached handle whose window is gone (game restarted) is
@@ -215,7 +219,8 @@ class App:
         """Launch/focus Game.exe via taslib.ensure_game (threaded)."""
         threading.Thread(target=self._run_game, daemon=True).start()
 
-    def _run_game(self) -> None:
+    @staticmethod
+    def _run_game() -> None:
         """Worker: launch/focus Game.exe (runs off the UI thread)."""
         try:
             from taslib import ensure_game
@@ -261,12 +266,12 @@ class App:
                 print(f"[act] {name}: {'moved' if ok else 'bump/timeout'} "
                       f"pos=({p.get('x')},{p.get('y')})", flush=True)
                 return
-            st0: dict | None = _poll_state(timeout=2.0)
+            st0: dict | None = _poll_state()
             snap0: tuple = self._snap(st0)
 
-            def changed(st: dict) -> bool:
+            def changed(ist: dict) -> bool:
                 """True when any watched field differs from snap0."""
-                return self._snap(st) != snap0
+                return self._snap(ist) != snap0
 
             status, st = self.tas.tap_until(name, changed,
                                             timeout=2.5, max_retries=2)
@@ -277,7 +282,7 @@ class App:
 
     def toggle_q(self) -> None:
         """Toggle holding the skip key (q -> engine L) for cutscenes."""
-        g = self.ensure_game()
+        g: Game | object = self.ensure_game()
         if not g:
             return
         focus_window(g.hwnd)
@@ -296,7 +301,7 @@ class App:
         n: int = 0
         while True:
             try:
-                st: dict | None = _poll_state(timeout=2.0)
+                st: dict | None = _poll_state()
                 if st is None:
                     time.sleep(0.2)  # game not up yet / channel dead
                     continue
@@ -315,6 +320,7 @@ class App:
                 self.q.put(("err", str(e)))
             time.sleep(self.POLL_SEC)
 
+    # noinspection PyBroadException
     def drain(self) -> None:
         """Tk main-loop callback: render queued states, reschedule."""
         try:
@@ -446,6 +452,7 @@ class App:
             return "-"
         return f"{(h[-1][1] - h[0][1]) / (h[-1][0] - h[0][0]):.0f}"
 
+    # noinspection PyBroadException
     def show(self, s: dict) -> None:
         """Render one state dict into all dashboard labels/text."""
         scene: str = s.get("scene", "?") if hasattr(s, "get") else "?"
@@ -513,7 +520,6 @@ class App:
         ilist: list = it.get("list") or []
         if ilist:
             iidx = it.get("iidx")
-            cur: dict = ilist[iidx] if isinstance(iidx, int) and 0 <= iidx < len(ilist) else {}
             parts = [(">" if i == iidx else " ") +
                      f"{e.get('nm')}({e.get('id')})x{e.get('num')}"
                      for i, e in enumerate(ilist)]
@@ -602,6 +608,7 @@ class App:
         self.txt.yview_moveto(frac)
 
 
+# noinspection PyUnresolvedReferences
 def _make_noactivate() -> None:
     """WS_EX_NOACTIVATE on the Tk toplevel: clickable but never steals
     focus, so the game stays foreground while pressing GUI buttons."""
@@ -610,13 +617,14 @@ def _make_noactivate() -> None:
     WS_EX_NOACTIVATE: int = 0x08000000
     found: list = []
 
+    # noinspection PyUnresolvedReferences
     @ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
-    def cb(hwnd: int, lp: int) -> bool:
+    def cb(ihwnd: int, _: int) -> bool:
         """EnumWindows callback: find the 'Ao Oni TAS' toplevel."""
         buf = ctypes.create_unicode_buffer(64)
-        u.GetWindowTextW(hwnd, buf, 64)
+        u.GetWindowTextW(ihwnd, buf, 64)
         if buf.value == "Ao Oni TAS":
-            found.append(hwnd)
+            found.append(ihwnd)
         return True
 
     for _ in range(50):

@@ -7,8 +7,9 @@ Default out: <game dir>/Data/Scripts.rxdata
 import os
 import sys
 import zlib
+from typing import Any
 
-from marshal_load import load_file, BStr
+from marshal_load import load_file, BStr, RPGObj, StructObj
 from marshal_dump import marshal_dump
 
 GAME_DIR: str = r"C:\Users\demon\Desktop\Giochi\aooni"
@@ -713,24 +714,24 @@ def main() -> None:
         if a.startswith("--out="):
             out = a.split("=", 1)[1]
 
-    obj = load_file(src_rxdata)
-    entries = [[int(e[0]), bytes(e[1]), bytes(e[2])] for e in obj]
+    obj: object | list[Any] | list[tuple[Any, Any | BStr, Any | BStr | bytes]] | tuple[Any] | tuple[tuple[Any, Any | BStr, Any | BStr | bytes]] | RPGObj | StructObj | BStr | bytes = load_file(src_rxdata)
+    entries: list[tuple[int, bytes, bytes]] = [(int(e[0]), bytes(e[1]), bytes(e[2])) for e in obj]
 
-    existing_ids = {e[0] for e in entries}
-    new_id = max(existing_ids) + 1
+    existing_ids: set[int] = {e[0] for e in entries}
+    new_id: int = max(existing_ids) + 1
     while new_id in existing_ids:
         new_id += 1
 
     payload: bytes = zlib.compress(TAS_RUBY.encode("utf-8"), 9)
     title: bytes = b"TAS_State"
-    new_entry: list = [new_id, title, payload]
+    new_entry: tuple[int, bytes, bytes] = (new_id, title, payload)
 
     # Must insert BEFORE the 'Main' script: Main starts the game loop when
     # eval'd, so anything after it never runs during gameplay.
     insert_at: int = len(entries)
     for i, e in enumerate(entries):
         if e[1] == b"Main":
-            insert_at: int = i
+            insert_at= i
             break
     entries.insert(insert_at, new_entry)
 

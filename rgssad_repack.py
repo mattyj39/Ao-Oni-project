@@ -22,31 +22,31 @@ def rot(key: int) -> int:
     return u32(key * 7 + 3)
 
 
-def read_entries(path: str) -> list:
+def read_entries(path: str) -> list[tuple[str, bytes]]:
     """Return ordered list of (name, data_bytes)."""
-    entries: list = []
+    entries: list[tuple[str, bytes]] = []
     with open(path, "rb") as f:
-        header = f.read(8)
+        header: bytes = f.read(8)
         if header[:7] != MAGIC or header[7] != 1:
             raise SystemExit(f"bad header: {header!r}")
         key: int = DEFAULT_KEY
         while True:
-            raw_len = f.read(4)
+            raw_len: bytes = f.read(4)
             if len(raw_len) < 4:
                 break
-            name_len = struct.unpack("<I", raw_len)[0] ^ key
+            name_len: int = struct.unpack("<I", raw_len)[0] ^ key
             key: int = rot(key)
-            raw_name = f.read(name_len)
+            raw_name: bytes = f.read(name_len)
             name: bytearray = bytearray()
             for b in raw_name:
                 name.append(b ^ (key & 0xFF))
                 key: int = rot(key)
             filename: str = bytes(name).decode("cp1252")
-            raw_size = f.read(4)
-            size = struct.unpack("<I", raw_size)[0] ^ key
+            raw_size: bytes = f.read(4)
+            size: int = struct.unpack("<I", raw_size)[0] ^ key
             key: int = rot(key)
             data_key: int = key
-            data = f.read(size)
+            data: bytes = f.read(size)
             if len(data) < size:
                 raise SystemExit(f"truncated {filename!r}")
             kb: bytearray = bytearray(struct.pack("<I", data_key))
@@ -60,19 +60,19 @@ def read_entries(path: str) -> list:
     return entries
 
 
-def enc_int(v: int, key: int) -> tuple:
-    """XOR-encode a uint32 with `key`; returns (bytes, next_key)."""
+def enc_int(v: int, key: int) -> tuple[bytes, int]:
+    """XOR-encode an uint32 with `key`; returns (bytes, next_key)."""
     return struct.pack("<I", u32(v) ^ key), rot(key)
 
 
-def write_entries(path: str, entries: list) -> None:
+def write_entries(path: str, entries: list[tuple[str, bytes]]) -> None:
     """Write (name, data) entries to a new RGSSAD v1 archive at `path`,
     re-deriving the rolling XOR key stream."""
     key: int = DEFAULT_KEY
     with open(path, "wb") as f:
         f.write(MAGIC + b"\x01")
         for filename, data in entries:
-            name_b = filename.encode("cp1252")
+            name_b: bytes = filename.encode("cp1252")
             e, key = enc_int(len(name_b), key)
             f.write(e)
             for b in name_b:
@@ -81,7 +81,7 @@ def write_entries(path: str, entries: list) -> None:
             e, key = enc_int(len(data), key)
             f.write(e)
             # file data: 4-byte LE key cycling, rotate every 4 bytes
-            dk = key
+            dk: int = key
             kb: bytes = struct.pack("<I", dk)
             out: bytearray = bytearray(len(data))
             for i, b in enumerate(data):
@@ -98,10 +98,10 @@ def main() -> None:
         print(__doc__)
         sys.exit(1)
     src, dst, entry_name, new_file = sys.argv[1:5]
-    entries: list = read_entries(src)
+    entries: list[tuple[str, bytes]] = read_entries(src)
     print(f"read {len(entries)} entries")
-    new_data = open(new_file, "rb").read()
-    target = entry_name.replace("/", "\\")
+    new_data: bytes = open(new_file, "rb").read()
+    target: str = entry_name.replace("/", "\\")
     replaced: int = 0
     for i, (name, data) in enumerate(entries):
         if name.lower() == target.lower():

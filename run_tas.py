@@ -31,8 +31,8 @@ import inspect
 import os
 import sys
 import time
-from shutil import which
 from time import sleep
+from typing import Any, Callable
 
 HERE: str = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -68,11 +68,11 @@ def _done(tas: TAS, name: str) -> None:
 #   GODMODE   -> switch 150
 #   HIROSI    -> switch 47
 #   TIMER     -> switch 43
-SECRET_NAMES: set = {"JMU", "BLOCKMAN", "SOUTHPARK",
-                "GODMODE", "HIROSI", "TIMER"}
+SECRET_NAMES: set[str] = {"JMU", "BLOCKMAN", "SOUTHPARK",
+                          "GODMODE", "HIROSI", "TIMER"}
 
 
-def new_game(tas: TAS, name: str = None, cheat: bool = False) -> None:
+def new_game(tas: TAS, name: str | None = None, cheat: bool = False) -> None:
     """Scene_Title -> new game -> skip opening -> name entry -> map 10.
     `name` types a custom hero name via tas.name_set; secret names
     (SECRET_NAMES) require cheat=True."""
@@ -121,16 +121,16 @@ def _select_save_slot(tas: TAS, target: int) -> None:
     save_file() feedback — shortest up/down path, verified per step."""
     for _ in range(8):
         fv: dict = tas.save_file()
-        cur = fv.get("index")
+        cur: int | Any | None = fv.get("index")
         if cur is None or cur == target:
             return
-        diff = (target - cur) % 4
+        diff: int = (target - cur) % 4
         tas.tap("down" if diff <= 2 else "up")
         sleep(0.15)
     print(f">>> WARN: could not reach save slot {target + 1}", flush=True)
 
 
-def load_game(tas: TAS, slot: int = None) -> None:
+def load_game(tas: TAS, slot: int | None = None) -> None:
     """Scene_Title -> load -> in-game. `slot` is 1-4 (File1-4); the
     cursor is navigated there before confirming. None = whatever the
     scene pre-selects (newest save)."""
@@ -146,15 +146,14 @@ def load_game(tas: TAS, slot: int = None) -> None:
             tas.tap("up")
         else:
             break
-    tas.spam("c", lambda s: s.get("scene") == "Scene_Load",
+    tas.spam("c", lambda _: tas.scene() == "Scene_Load",
              timeout=60, what="load menu")
     print(">>> title confirm")
     if slot is not None:
         _select_save_slot(tas, slot - 1)
         print(f">>> save slot {slot} selected: {tas.save_file()}",
               flush=True)
-    tas.tap("c")
-    tas.wait(lambda _: tas.can_move(), timeout=180, what="Loading")
+    tas.spam("c", lambda _: tas.can_move(), timeout=180, what="Loading")
     _done(tas, "load_game")
 
 
@@ -163,7 +162,7 @@ def load_game(tas: TAS, slot: int = None) -> None:
 def seg_plate(tas: TAS) -> None:
     """map 10 -> map 6: grab the plate, cross the hall."""
     _expect_map(tas, 10)
-    tas.wait(lambda s: tas.can_move())
+    tas.wait(lambda _: tas.can_move())
     tas.walk("right", 8)
     tas.wait_map(11)
     tas.walk(direction="up", tiles=6)
@@ -219,7 +218,7 @@ def seg_library_key(tas: TAS) -> None:
 def seg_library(tas: TAS) -> None:
     """map 1 -> map 9: library door + oni-distance dodging."""
     _expect_map(tas, 1)
-    tas.wait(lambda s: tas.can_move(), timeout=60)
+    tas.wait(lambda _: tas.can_move(), timeout=60)
     tas.walk(direction="up", tiles=2)
     tas.walk(direction="left", tiles=10)
     tas.walk(direction="up", tiles=5)
@@ -227,28 +226,28 @@ def seg_library(tas: TAS) -> None:
     # object pages arm only while switch 49 (oni-appears) is OFF.
     # Soft-wait so a wrong guess can't deadlock the segment.
     try:
-        tas.wait(lambda s: not tas.switch(49), timeout=20,
+        tas.wait(lambda _: not tas.switch(49), timeout=20,
                  what="switch49 clear")
     except TimeoutError:
         pass
     tas.spam("c", lambda _: tas.in_dialog(), diag_every=5,
              what="map1 object")
     tas.skip_dialog()
-    tas.wait(lambda s: tas.can_move(), timeout=60)
+    tas.wait(lambda _: tas.can_move(), timeout=60)
     tas.walk(direction="down", tiles=5)
     tas.walk(direction="right", tiles=10)
     tas.walk(direction="down", tiles=2)
-    tas.wait(lambda _: tas.oni_distance() == 1, timeout=60,
+    tas.wait(lambda _: tas.oni()["dist"] == 1, timeout=60,
              what="oni close")
     tas.walk(direction="down", tiles=1)
     tas.wait_map(10)
     tas.walk(direction="left", tiles=3)
-    tas.wait(lambda _: tas.oni_distance() == 1, timeout=60,
+    tas.wait(lambda _: tas.oni()["dist"] == 1, timeout=60,
              what="oni close")
     tas.walk(direction="left", tiles=1)
     tas.wait_map(4)
     tas.walk(direction="left", tiles=10)
-    tas.wait(lambda _: tas.oni_distance() == 4, timeout=60,
+    tas.wait(lambda _: tas.oni()["dist"] == 4, timeout=60,
              what="oni close")
     tas.walk(direction="left", tiles=1)
     tas.wait_map(9)
@@ -259,7 +258,7 @@ def seg_library(tas: TAS) -> None:
     tas.wait_map(15)
     tas.walk(direction="left", tiles=4)
     try:
-        tas.wait(lambda s: not tas.switch(49), timeout=20,
+        tas.wait(lambda _: not tas.switch(49), timeout=20,
                  what="switch49 clear")
     except TimeoutError:
         pass
@@ -333,7 +332,7 @@ def seg_piano(tas: TAS, cheat: bool = False) -> None:
     tas.spam("c", lambda _: tas.switch(22), timeout=60, what="piano room shelf")
     tas.spam("c", lambda _: tas.in_dialog(), timeout=60, what="piano room safe")
     if cheat:
-        code: str = ["9761", "6392", "1416", "6799", "5156"][tas.var(16) - 1]
+        code: str = ("9761", "6392", "1416", "6799", "5156")[tas.var(16) - 1]
         if not tas.num_set(code, timeout=30):
             raise RuntimeError(f"num_set({code}) failed")
         tas.tap_until("c", lambda _: not tas.in_dialog(), timeout=20)
@@ -423,6 +422,7 @@ def seg_lighter_fuel(tas: TAS) -> None:
     tas.wait_map(5)
     _done(tas, "lighter_fuel")
 
+
 def seg_tatami_dodge(tas: TAS) -> None:
     """map 5 -> map 72 -> map 4 -> map 13 -> map 25 -> map 13
     -> map 4 -> map 72 -> map 5: timed run through the tatami
@@ -445,7 +445,7 @@ def seg_tatami_dodge(tas: TAS) -> None:
     tas.wait_map(25)
     tas.walk(direction="right", tiles=2)
     tas.walk(direction="left", tiles=2)
-    tas.walk(direction="down", tiles=1) # extremely tight timing
+    tas.walk(direction="down", tiles=1)  # extremely tight timing
     tas.wait_map(13)
     tas.walk(direction="right", tiles=4)
     tas.walk(direction="down", tiles=3)
@@ -475,14 +475,14 @@ def seg_dark_room(tas: TAS) -> None:
     tas.item_use(7)
     tas.open_item_menu()
     tas.item_use(8)
-    tas.wait(lambda s: s.get("scene") == "Scene_Map", timeout=10, what="use item")
+    tas.wait(lambda _: tas.scene() == "Scene_Map", timeout=10, what="use item")
     tas.wait_dialog_open()
     tas.skip_dialog()
     tas.walk(direction="up", tiles=1)
     tas.wait_map(7)
     tas.open_item_menu()
     tas.item_use(12)
-    tas.wait(lambda s: s.get("scene") == "Scene_Map", timeout=10, what="use item")
+    tas.wait(lambda _: tas.scene() == "Scene_Map", timeout=10, what="use item")
     tas.walk(direction="left", tiles=3)
     tas.walk(direction="up", tiles=7)
     tas.spam("c", lambda _: tas.switch(23), timeout=10, what="move shelf")
@@ -513,24 +513,24 @@ def seg_cell_dodge(tas: TAS) -> None:
     while True:
         pos: tuple = tas.pos()
         if pos == (8, 6):
-            gate = lambda o: o is not None and \
-                (o["rx"] > 896 or o["ry"] < 896) and o["d"] > 4
+            gate: Callable[[Any], bool | Any] = lambda o: o is not None and \
+                                                          (o["rx"] > 896 or o["ry"] < 896) and o["d"] > 4
             choose = lambda o: "down" if o["ry"] < 896 else "left"
         elif pos == (7, 6):
-            gate = lambda o: o is not None and \
-                (o["rx"] < 1024 or o["ry"] < 896) and o["d"] % 4 == 0
+            gate: Callable[[Any], bool | Any] = lambda o: o is not None and \
+                             (o["rx"] < 1024 or o["ry"] < 896) and o["d"] % 4 == 0
             choose = lambda o: "down" if o["ry"] < 896 else "right"
         elif pos == (8, 7):
-            gate = lambda o: o is not None and \
-                (o["rx"] > 896 or o["ry"] > 768) and o["d"] % 4 == 2
-            choose = lambda o: "left" if o["rx"] > 896 else "up"
+            gate: Callable[[Any], bool | Any] = lambda o: o is not None and \
+                             (o["rx"] > 896 or o["ry"] > 768) and o["d"] % 4 == 2
+            choose: Callable[[Any], str] = lambda o: "left" if o["rx"] > 896 else "up"
         else:
             break  # (7,7) or escaped — straight down to the door
         # fresh oni() per poll inside the gate; the branch decision
         # reuses the wait's final state so rx/ry/d can't tear across
         # frames between the gate check and the direction pick
         st: dict = tas.wait(lambda _: gate(tas.oni()), timeout=10,
-                      what="oni gate")
+                            what="oni gate")
         tas.walk(choose(tas.oni(st)), tiles=1)
     tas.walk(direction="down", tiles=5)
     tas.wait_map(7)
@@ -680,7 +680,7 @@ def seg_fireplace_oni_dodge(tas: TAS) -> None:
     tas.wait_map(47)
     tas.walk(direction="down", tiles=8)
     tas.walk(direction="left", tiles=3)
-    tas.wait(lambda _: tas.oni_distance() == 1, timeout=30, what="oni wait")
+    tas.wait(lambda _: tas.oni()["dist"] == 1, timeout=30, what="oni wait")
     tas.walk(direction="up", tiles=1)
     tas.wait_map(52)
     tas.walk(direction="up", tiles=1)
@@ -823,7 +823,7 @@ def seg_takeshi_oni_dodge(tas: TAS, cheat: bool = False) -> None:
     tas.skip_dialog()
     tas.open_item_menu()
     tas.item_use(32)
-    tas.spam("c", lambda s: not tas.can_move(), timeout=15, what="light bulb in doll")
+    tas.spam("c", lambda _: not tas.can_move(), timeout=15, what="light bulb in doll")
     tas.spam("c", lambda _: tas.can_move(), timeout=15, what="light bulb in doll")
     tas.walk(direction="left", tiles=3)
     tas.walk(direction="up", tiles=5)
@@ -850,7 +850,7 @@ def seg_takeshi_oni_dodge(tas: TAS, cheat: bool = False) -> None:
     # fail branch doesn't reset it like maps 8/17 do — so
     # self_switch is the only reliable accept signal.
     if cheat:
-        code: str = ["528", "290", "361"][tas.var(31)]
+        code: str = ("528", "290", "361")[tas.var(31)]
         if not tas.num_set(code, timeout=30):
             raise RuntimeError(f"num_set({code}) failed")
         tas.tap_until("c", lambda _: not tas.in_dialog(), timeout=20)
@@ -921,14 +921,14 @@ def seg_double_oni_dodge(tas: TAS) -> None:
     tas.walk(direction="right", tiles=1)
     tas.walk(direction="up", tiles=1)
     tas.wait_map(40)
-    tas.walk(direction="up", tiles=11) # statistically good, non-deterministic
+    tas.walk(direction="up", tiles=11)  # statistically good, non-deterministic
     tas.walk(direction="left", tiles=3)
     tas.walk(direction="right", tiles=1)
     tas.walk(direction="up", tiles=6)
     tas.walk(direction="left", tiles=2)
     tas.wait_map(43)
     tas.walk(direction="up", tiles=3)
-    tas.wait(lambda _: tas.oni_distance() == 1, timeout=20, what="oni wait")
+    tas.wait(lambda _: tas.oni()["dist"] == 1, timeout=20, what="oni wait")
     tas.walk(direction="left", tiles=7)
     tas.walk(direction="down", tiles=5)
     tas.walk(direction="right", tiles=7)
@@ -1143,7 +1143,7 @@ def seg_last_building(tas: TAS) -> None:
     tas.turn("up")
     tas.open_item_menu()
     tas.item_use(6)
-    tas.wait(lambda s: s.get("scene") == "Scene_Map", timeout=10, what="uncover door")
+    tas.wait(lambda _: tas.scene() == "Scene_Map", timeout=10, what="uncover door")
     tas.walk(direction="up", tiles=1)
     tas.wait_dialog_open()
     tas.skip_dialog()
@@ -1250,7 +1250,7 @@ def seg_blue_piece_1(tas: TAS) -> None:
     tas.walk(direction="right", tiles=4)
     tas.open_item_menu()
     tas.item_use(39)
-    tas.wait(lambda s: s.get("scene") == "Scene_Map", timeout=10, what="rope ladder")
+    tas.wait(lambda _: tas.scene() == "Scene_Map", timeout=10, what="rope ladder")
     tas.walk(direction="right", tiles=1)
     tas.wait_map(74)
     tas.open_item_menu()
@@ -1418,12 +1418,12 @@ def seg_blue_piece_3(tas: TAS) -> None:
     tas.wait_map(67)
     tas.walk(direction="right", tiles=1)
     tas.turn("down")
-    tas.spam("x", lambda s: s.get("scene") == "Scene_Menu", timeout=10, what="takuro oni appears")
-    tas.spam("x", lambda s: s.get("scene") == "Scene_Map", timeout=10, what="takuro oni appears")
+    tas.spam("x", lambda _: tas.scene() == "Scene_Menu", timeout=10, what="takuro oni appears")
+    tas.spam("x", lambda _: tas.scene() == "Scene_Map", timeout=10, what="takuro oni appears")
     tas.walk(direction="left", tiles=2)
     tas.wait_map(66)
     tas.walk(direction="left", tiles=16)
-    tas.wait(lambda _: tas.oni_distance() == 1, timeout=30, what="oni wait")
+    tas.wait(lambda _: tas.oni()["dist"] == 1, timeout=30, what="oni wait")
     tas.walk(direction="down", tiles=2)
     tas.walk(direction="right", tiles=8)
     tas.walk(direction="up", tiles=2)
@@ -1433,17 +1433,17 @@ def seg_blue_piece_3(tas: TAS) -> None:
     tas.turn("down")
     tas.open_item_menu()
     tas.item_use(40)
-    tas.spam("c", lambda s: s.get("scene") == "Scene_Map", timeout=10, what="blue piece 1")
+    tas.spam("c", lambda _: tas.scene() == "Scene_Map", timeout=10, what="blue piece 1")
     tas.spam("c", lambda _: not tas.can_move(), timeout=10, what="blue piece 1")
     tas.spam("c", lambda _: tas.can_move(), timeout=10, what="blue piece 1")
     tas.open_item_menu()
     tas.item_use(41)
-    tas.spam("c", lambda s: s.get("scene") == "Scene_Map", timeout=10, what="blue piece 2")
+    tas.spam("c", lambda _: tas.scene() == "Scene_Map", timeout=10, what="blue piece 2")
     tas.spam("c", lambda _: not tas.can_move(), timeout=10, what="blue piece 2")
     tas.spam("c", lambda _: tas.can_move(), timeout=10, what="blue piece 2")
     tas.open_item_menu()
     tas.item_use(42)
-    tas.spam("c", lambda s: s.get("scene") == "Scene_Map", timeout=10, what="blue piece 3")
+    tas.spam("c", lambda _: tas.scene() == "Scene_Map", timeout=10, what="blue piece 3")
     tas.spam("c", lambda _: not tas.can_move(), timeout=10, what="blue piece 3")
     tas.spam("c", lambda _: tas.can_move(), timeout=10, what="blue piece 3")
     tas.walk(direction="up", tiles=11)
@@ -1457,7 +1457,14 @@ def seg_blue_piece_3(tas: TAS) -> None:
     _done(tas, "blue_piece_3")
 
 
-SEGMENTS: list = [
+SEGMENTS: tuple[tuple[str, Callable, str], tuple[str, Callable, str], tuple[str, Callable, str],
+                tuple[str, Callable, str], tuple[str, Callable, str], tuple[str, Callable, str],
+                tuple[str, Callable, str], tuple[str, Callable, str], tuple[str, Callable, str],
+                tuple[str, Callable, str], tuple[str, Callable, str], tuple[str, Callable, str],
+                tuple[str, Callable, str], tuple[str, Callable, str], tuple[str, Callable, str],
+                tuple[str, Callable, str], tuple[str, Callable, str], tuple[str, Callable, str],
+                tuple[str, Callable, str], tuple[str, Callable, str], tuple[str, Callable, str],
+                tuple[str, Callable, str], tuple[str, Callable, str], tuple[str, Callable, str]] = (
     ("plate", seg_plate, "map 10 -> map 6 (plate)"),
     ("library_key", seg_library_key, "map 6 -> map 1 (chair)"),
     ("library", seg_library, "map 1 -> map 9 (oni dodge)"),
@@ -1471,18 +1478,21 @@ SEGMENTS: list = [
     ("mika_oni_dodge", seg_mika_oni_dodge, "map 22 -> map (mika oni dodge)"),
     ("doll", seg_doll, "map 16 -> map 46 -> map 53 -> map 46 -> map 16 -> map 47 -> map 56 (doll)"),
     ("fireplace_oni_dodge", seg_fireplace_oni_dodge, "map 56 -> map 47 -> map 52 -> map 59 (oni dodge)"),
-    ("crate_statue", seg_crate_statue, "map 59 --> map 56 --> map 24 --> map 45 --> map 14 -> map 16 (crate and statue)"),
+    ("crate_statue", seg_crate_statue,
+     "map 59 --> map 56 --> map 24 --> map 45 --> map 14 -> map 16 (crate and statue)"),
     ("takeshi_oni_dodge", seg_takeshi_oni_dodge, "map 16 --> map 54 --> map 53 --> map 2 (takeshi oni dodge)"),
     ("double_oni_dodge", seg_double_oni_dodge, "map 2 -> map 32 --> map 27 --> map 43 (double oni dodge)"),
     ("secret_key", seg_secret_key, "map 43 --> map 69 --> map 38 -> map 39 --> map 27 -> map 70 (secret key)"),
     ("takuro_death", seg_takuro_death, "map 70 -> map 71 --> map 43 --> map 71 --> map 27 --> map 71 (takuro death)"),
-    ("last_building", seg_last_building, "map 71 --> map 23 -> map 55 --> map 54 -> map 34 -> map 48 -> map 49 (last building)"),
+    ("last_building", seg_last_building,
+     "map 71 --> map 23 -> map 55 --> map 54 -> map 34 -> map 48 -> map 49 (last building)"),
     ("altar", seg_altar, "map 49 -> map 58 -> map 65 -> map 66 -> map 44 (altar)"),
     ("blue_piece_1", seg_blue_piece_1, "map 44 --> map 73 --> map 74 -> map 49 (blue piece 1)"),
     ("block_oni_dodge", seg_block_oni_dodge, "map 49 -> map 50 -> map 62 --> map 51 --> map 62 (block oni dodge)"),
     ("blue_piece_2", seg_blue_piece_2, "map 62 --> map 68 (blue piece 2)"),
-    ("blue_piece_3", seg_blue_piece_3, "map 68 --> map 67 --> map 67 -> map 77 -> map 29 -> map 30 (blue piece 3 - end game)")
-]
+    ("blue_piece_3", seg_blue_piece_3,
+     "map 68 --> map 67 --> map 67 -> map 77 -> map 29 -> map 30 (blue piece 3 - end game)")
+)
 
 
 def seg_credits(tas: TAS) -> None:
@@ -1491,20 +1501,20 @@ def seg_credits(tas: TAS) -> None:
     tas.hold_until("q", lambda _: tas.map_id() == 35, timeout=120, what="cutscene")
 
 
-def _parse(argv: list) -> tuple:
+def _parse(argv: list[str]) -> tuple[str, list[str], int | None, bool, str | None, bool]:
     """Parse CLI args -> (boot, segment names, save slot or None,
     cheat flag or None, name or None, credits flag)."""
     boot: str = "new"
-    only = None
-    start = None
-    end = None
-    slot = None
-    cheat = None
-    name = None
-    credits: bool = False
+    only: str | None = None
+    start: str | None = None
+    end: str | None = None
+    slot: int | None = None
+    cheat: bool = False
+    name: str | None = None
+    cred: bool = False
     i: int = 0
     while i < len(argv):
-        a = argv[i]
+        a: str = argv[i]
         if a == "--list":
             for n, _, d in SEGMENTS:
                 print(f"  {n:14s} {d}")
@@ -1528,11 +1538,11 @@ def _parse(argv: list) -> tuple:
             name = argv[i + 1]
             i += 1
         elif a == "--cheat" and i + 1 < len(argv):
-            v = argv[i + 1].lower()
+            v: str = argv[i + 1].lower()
             if v in ("on", "true", "1", "yes"):
-                cheat: bool = True
+                cheat = True
             elif v in ("off", "false", "0", "no"):
-                cheat: bool = False
+                cheat = False
             else:
                 raise SystemExit(
                     f"--cheat expects on|off, got '{argv[i + 1]}'")
@@ -1540,20 +1550,20 @@ def _parse(argv: list) -> tuple:
         elif a == "--no-cheat":
             cheat: bool = False
         elif a == "--credits":
-            credits: bool = True
+            cred: bool = True
         i += 1
     if slot is not None and not 1 <= slot <= 4:
         raise SystemExit("--slot must be 1-4")
-    names = [n for n, _, _ in SEGMENTS]
+    names: list[str] = [n for n, _, _ in SEGMENTS]
     if only:
-        sel: list = [only] if only in names else (_ for _ in ()).throw(
+        sel: list[str] = [only] if only in names else (_ for _ in ()).throw(
             SystemExit(f"unknown segment '{only}' — try --list"))
     elif start:
         if start not in names:
             raise SystemExit(f"unknown segment '{start}' — try --list")
-        sel = names[names.index(start):]
+        sel: list[str] = names[names.index(start):]
     else:
-        sel = names
+        sel: list[str] = names
     if end is not None:
         if end not in names:
             raise SystemExit(f"unknown segment '{end}' — try --list")
@@ -1562,19 +1572,20 @@ def _parse(argv: list) -> tuple:
                 f"--to '{end}' is not reachable from the selection "
                 f"(starts at '{sel[0]}')")
         sel = sel[:sel.index(end) + 1]
-    if credits and sel[-1] != names[-1]:
+    if cred and sel[-1] != names[-1]:
         raise SystemExit(
             "--credits requires the run to reach the last segment "
             f"('{names[-1]}') — selection ends at '{sel[-1]}'; "
             "drop --to/--only or extend it")
-    return boot, sel, slot, cheat, name, credits
+    return boot, sel, slot, cheat, name, cred
 
 
-def main(argv: list = None) -> None:
+# noinspection PyTypeHints
+def main(argv: list[str] | None = None) -> None:
     """Entry point: parse args, ensure the game is running, boot,
     run the selected segments (+ optional credits), always release
     held keys on exit."""
-    boot, sel, slot, cheat, name, credits = _parse(
+    boot, sel, slot, cheat, name, cred = _parse(
         sys.argv[1:] if argv is None else argv)
     ensure_game()
     tas: TAS = TAS(watchdog=True)  # die instantly on gameover/closed game
@@ -1589,7 +1600,7 @@ def main(argv: list = None) -> None:
 
         start: float = time.time()
         for name in sel:
-            fn = dict((n, f) for n, f, _ in SEGMENTS)[name]
+            fn: callable = dict((n, f) for n, f, _ in SEGMENTS)[name]
             print(f">>> segment {name}", flush=True)
             # pass --cheat only to segments that declare a cheat param;
             # others keep their own defaults when the flag is absent
@@ -1606,7 +1617,7 @@ def main(argv: list = None) -> None:
         print(">>> ALL DONE: scene=%s map=%s pos=%s" % (
             st.get("scene"), st.get("map_id"), tas.pos()))
         print(f"Time elapsed: {dt:3f} s")
-        if credits:
+        if cred:
             print(">>> credits", flush=True)
             seg_credits(tas)
     finally:

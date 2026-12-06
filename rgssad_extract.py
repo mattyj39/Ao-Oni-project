@@ -34,35 +34,36 @@ def main() -> None:
         print(f"usage: {sys.argv[0]} <archive.rgssad> <outdir>")
         sys.exit(1)
 
-    archive_path, outdir = sys.argv[1], sys.argv[2]
+    archive_path: str = sys.argv[1]
+    outdir: str = sys.argv[2]
 
     with open(archive_path, "rb") as f:
-        header = f.read(8)
+        header: bytes = f.read(8)
         if header[:7] != MAGIC or header[7] != 1:
             raise SystemExit(f"bad header: {header!r}")
 
         key: int = DEFAULT_KEY
         count: int = 0
         while True:
-            raw_len = f.read(4)
+            raw_len: bytes = f.read(4)
             if len(raw_len) < 4:
                 break
-            name_len = struct.unpack("<I", raw_len)[0] ^ key
+            name_len: int = struct.unpack("<I", raw_len)[0] ^ key
             key: int = rot(key)
 
-            raw_name = f.read(name_len)
+            raw_name: bytes = f.read(name_len)
             name: bytearray = bytearray()
             for b in raw_name:
                 name.append(b ^ (key & 0xFF))
                 key: int = rot(key)
             filename: str = bytes(name).decode("cp1252")
 
-            raw_size = f.read(4)
-            size = struct.unpack("<I", raw_size)[0] ^ key
+            raw_size: bytes = f.read(4)
+            size: int = struct.unpack("<I", raw_size)[0] ^ key
             key: int = rot(key)
             data_key: int = key  # data decryption uses its own stream from here
 
-            data = f.read(size)
+            data: bytes = f.read(size)
             if len(data) < size:
                 raise SystemExit(f"truncated data for {filename!r}")
 

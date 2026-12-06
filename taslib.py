@@ -23,9 +23,9 @@ import threading
 import time
 from collections import deque, namedtuple
 
-from tas import (shared_state, press_until, tap_key, key_down,
+from tas import (shared_state, press_until, key_down,
                  key_up, engine_key, GAME_DIR,
-                 vtap, vpress, vrelease, vdir4, vclear,
+                 vtap, vpress, vrelease, vdir4,
                  vset_var, vset_switch)
 from instrument import Game, focus_window, user32, find_pid
 from marshal_load import load_file, BStr
@@ -924,14 +924,6 @@ class TAS:
         if o is None or o.get("x") is None or o.get("y") is None:
             return None
         return Pos(o["x"], o["y"])
-
-    def oni_distance(self, st: dict = None) -> int | None:
-        """Oni tile distance as Pos(x, y), or None when there is no
-        oni candidate on the current map."""
-        o: dict | None = self.oni(st)
-        if o is None or o.get("x") is None or o.get("y") is None:
-            return None
-        return abs(self.pos()[0]-o["x"])+abs(self.pos()[1]-o["y"])
 
     # ---------- names ----------
     def var_name(self, i: int) -> str:
