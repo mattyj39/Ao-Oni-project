@@ -10,11 +10,12 @@ Segments (post-boot), in order:
   library_key   map 6  -> map 1   (chair/switch16 + transit)
   library       map 1  -> map 9   (door + oni-distance dodging)
   bathroom      map 9  -> map 15 -> map 9
+  ...
 
 Usage:
   python run_tas.py                      # boot new + all segments
   python run_tas.py --list               # show segments
-  python run_tas.py --from library_key   # run library_key..bathroom
+  python run_tas.py --from library_key   # run library_key..blue_piece_3
   python run_tas.py --from library_key --to library   # stop after library
   python run_tas.py --to piano           # plate..piano (from the start)
   python run_tas.py --only plate         # just one segment
@@ -32,13 +33,14 @@ import os
 import sys
 import time
 from time import sleep
-from typing import Any, Callable
+from typing import Any
 
 HERE: str = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
 from tas import release_all  # noqa: E402
 from taslib import TAS, ensure_game  # noqa: E402
+from marshal_load import BStr
 
 
 def _expect_map(tas: TAS, mid: int, timeout: float = 20.0) -> None:
@@ -50,7 +52,7 @@ def _expect_map(tas: TAS, mid: int, timeout: float = 20.0) -> None:
 
 def _done(tas: TAS, name: str) -> None:
     """Log end-of-segment state for audit/replay."""
-    st: dict = tas.state()
+    st: dict[Any, Any] | list[Any] | BStr | object | None | Any = tas.state()
     print(f">>> {name} DONE: scene={st.get('scene')} "
           f"map={st.get('map_id')} pos={tas.pos()} "
           f"gold={st.get('gold')}", flush=True)
@@ -88,11 +90,11 @@ def new_game(tas: TAS, name: str | None = None, cheat: bool = False) -> None:
             tas.tap("down")
         else:
             break
-    tas.spam("c", lambda s: s.get("scene") == "Scene_Map")
+    tas.spam("c", lambda _: tas.scene() == "Scene_Map")
     print(">>> title confirm")
 
     # 3. opening cutscene (Scene_Map) -> skip with q -> name entry
-    tas.hold_until("q", lambda s: s.get("scene") == "Scene_Name",
+    tas.hold_until("q", lambda _: tas.scene() == "Scene_Name",
                    timeout=10, what="Scene_Name")
     print(">>> name entry")
 
@@ -110,7 +112,7 @@ def new_game(tas: TAS, name: str | None = None, cheat: bool = False) -> None:
 
     # 5. back to cutscene -> skip -> first playable map
     print(">>> cutscene started, skipping with q")
-    tas.hold_until("q", lambda s: s.get("map_id") == 10,
+    tas.hold_until("q", lambda _: tas.map_id() == 10,
                    timeout=300, what="map 10")
     tas.wait(lambda _: tas.can_move())
     _done(tas, "new_game")
@@ -120,8 +122,8 @@ def _select_save_slot(tas: TAS, target: int) -> None:
     """Move the Scene_File cursor to slot `target` (0-3) using
     save_file() feedback — shortest up/down path, verified per step."""
     for _ in range(8):
-        fv: dict = tas.save_file()
-        cur: int | Any | None = fv.get("index")
+        fv: dict[str | Any, int | list[dict[str, bool | int | float | Any]] | Any] = tas.save_file()
+        cur: int | None = fv.get("index")
         if cur is None or cur == target:
             return
         diff: int = (target - cur) % 4
@@ -491,6 +493,7 @@ def seg_dark_room(tas: TAS) -> None:
     _done(tas, "dark_room")
 
 
+# noinspection PyTypeHints
 def seg_cell_dodge(tas: TAS) -> None:
     """map 12 -> map 7 -> map 5 -> map 72 -> map 17: cell room —
     open/close the cell door, grab the key, then dodge the oni
@@ -513,17 +516,17 @@ def seg_cell_dodge(tas: TAS) -> None:
     while True:
         pos: tuple = tas.pos()
         if pos == (8, 6):
-            gate: Callable[[Any], bool | Any] = lambda o: o is not None and \
+            gate: callable = lambda o: o is not None and \
                                                           (o["rx"] > 896 or o["ry"] < 896) and o["d"] > 4
             choose = lambda o: "down" if o["ry"] < 896 else "left"
         elif pos == (7, 6):
-            gate: Callable[[Any], bool | Any] = lambda o: o is not None and \
+            gate: callable = lambda o: o is not None and \
                              (o["rx"] < 1024 or o["ry"] < 896) and o["d"] % 4 == 0
             choose = lambda o: "down" if o["ry"] < 896 else "right"
         elif pos == (8, 7):
-            gate: Callable[[Any], bool | Any] = lambda o: o is not None and \
+            gate: callable = lambda o: o is not None and \
                              (o["rx"] > 896 or o["ry"] > 768) and o["d"] % 4 == 2
-            choose: Callable[[Any], str] = lambda o: "left" if o["rx"] > 896 else "up"
+            choose: callable = lambda o: "left" if o["rx"] > 896 else "up"
         else:
             break  # (7,7) or escaped — straight down to the door
         # fresh oni() per poll inside the gate; the branch decision
@@ -1457,14 +1460,15 @@ def seg_blue_piece_3(tas: TAS) -> None:
     _done(tas, "blue_piece_3")
 
 
-SEGMENTS: tuple[tuple[str, Callable, str], tuple[str, Callable, str], tuple[str, Callable, str],
-                tuple[str, Callable, str], tuple[str, Callable, str], tuple[str, Callable, str],
-                tuple[str, Callable, str], tuple[str, Callable, str], tuple[str, Callable, str],
-                tuple[str, Callable, str], tuple[str, Callable, str], tuple[str, Callable, str],
-                tuple[str, Callable, str], tuple[str, Callable, str], tuple[str, Callable, str],
-                tuple[str, Callable, str], tuple[str, Callable, str], tuple[str, Callable, str],
-                tuple[str, Callable, str], tuple[str, Callable, str], tuple[str, Callable, str],
-                tuple[str, Callable, str], tuple[str, Callable, str], tuple[str, Callable, str]] = (
+# noinspection PyTypeHints
+SEGMENTS: tuple[tuple[str, callable, str], tuple[str, callable, str], tuple[str, callable, str],
+                tuple[str, callable, str], tuple[str, callable, str], tuple[str, callable, str],
+                tuple[str, callable, str], tuple[str, callable, str], tuple[str, callable, str],
+                tuple[str, callable, str], tuple[str, callable, str], tuple[str, callable, str],
+                tuple[str, callable, str], tuple[str, callable, str], tuple[str, callable, str],
+                tuple[str, callable, str], tuple[str, callable, str], tuple[str, callable, str],
+                tuple[str, callable, str], tuple[str, callable, str], tuple[str, callable, str],
+                tuple[str, callable, str], tuple[str, callable, str], tuple[str, callable, str]] = (
     ("plate", seg_plate, "map 10 -> map 6 (plate)"),
     ("library_key", seg_library_key, "map 6 -> map 1 (chair)"),
     ("library", seg_library, "map 1 -> map 9 (oni dodge)"),
@@ -1498,7 +1502,7 @@ SEGMENTS: tuple[tuple[str, Callable, str], tuple[str, Callable, str], tuple[str,
 def seg_credits(tas: TAS) -> None:
     """Post-run: hold skip through the ending cutscene until
     map 35 (credits)."""
-    tas.hold_until("q", lambda _: tas.map_id() == 35, timeout=120, what="cutscene")
+    tas.hold_until("q", lambda _: tas.map_id() == 35, timeout=300, what="cutscene")
 
 
 def _parse(argv: list[str]) -> tuple[str, list[str], int | None, bool, str | None, bool]:
@@ -1532,7 +1536,7 @@ def _parse(argv: list[str]) -> tuple[str, list[str], int | None, bool, str | Non
             end = argv[i + 1]
             i += 1
         elif a == "--slot" and i + 1 < len(argv):
-            slot: int = int(argv[i + 1])
+            slot = int(argv[i + 1])
             i += 1
         elif a == "--name" and i + 1 < len(argv):
             name = argv[i + 1]
@@ -1548,9 +1552,9 @@ def _parse(argv: list[str]) -> tuple[str, list[str], int | None, bool, str | Non
                     f"--cheat expects on|off, got '{argv[i + 1]}'")
             i += 1
         elif a == "--no-cheat":
-            cheat: bool = False
+            cheat = False
         elif a == "--credits":
-            cred: bool = True
+            cred = True
         i += 1
     if slot is not None and not 1 <= slot <= 4:
         raise SystemExit("--slot must be 1-4")
@@ -1602,9 +1606,9 @@ def main(argv: list[str] | None = None) -> None:
         for name in sel:
             fn: callable = dict((n, f) for n, f, _ in SEGMENTS)[name]
             print(f">>> segment {name}", flush=True)
+            sstart: float = time.time()
             # pass --cheat only to segments that declare a cheat param;
             # others keep their own defaults when the flag is absent
-            sstart: float = time.time()
             if cheat is not None and "cheat" in inspect.signature(fn).parameters:
                 fn(tas, cheat=cheat)
             else:
@@ -1613,9 +1617,8 @@ def main(argv: list[str] | None = None) -> None:
             print(f"Segment {name} ended in: {dg:3f} s")
         dt: float = time.time() - start
 
-        st: dict = tas.state()
         print(">>> ALL DONE: scene=%s map=%s pos=%s" % (
-            st.get("scene"), st.get("map_id"), tas.pos()))
+            tas.scene(), tas.map_id(), tas.pos()))
         print(f"Time elapsed: {dt:3f} s")
         if cred:
             print(">>> credits", flush=True)

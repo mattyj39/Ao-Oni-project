@@ -80,7 +80,7 @@ def is_scripts_db(obj: object | list[Any] | tuple[Any]) -> bool:
 def extract_scripts(path: str, outdir: str) -> None:
     """Inflate every zlib-compressed script in Scripts.rxdata into
     <outdir>/<id>_<title>.rb plus an _index.txt."""
-    obj: object | list[Any] | list[tuple[Any, Any | BStr, Any | BStr | bytes]] | tuple[Any] | tuple[tuple[Any, Any | BStr, Any | BStr | bytes]] | RPGObj | StructObj | BStr | bytes = load_file(path)
+    obj: object | list[Any] | list[tuple[Any, Any | BStr, Any | BStr | bytes]] | tuple[Any] | tuple[tuple[Any, Any | BStr, Any | BStr | bytes]] | RPGObj | StructObj | BStr | bytes | dict[Any, Any] = load_file(path)
     if not is_scripts_db(obj):
         print("warning: doesn't look like Scripts.rxdata", file=sys.stderr)
     os.makedirs(outdir, exist_ok=True)
@@ -117,7 +117,7 @@ def main() -> None:
         sys.exit(1)
     path: str = args[0]
     out: str | None = args[1] if len(args) > 1 else None
-    obj: object | list[Any] | list[tuple[Any, Any | BStr, Any | BStr | bytes]] | tuple[Any] | tuple[tuple[Any, Any | BStr, Any | BStr | bytes]] | RPGObj | StructObj | BStr | bytes = load_file(path)
+    obj: object | list[Any] | list[tuple[Any, Any | BStr, Any | BStr | bytes]] | tuple[Any] | tuple[tuple[Any, Any | BStr, Any | BStr | bytes]] | RPGObj | StructObj | BStr | bytes | dict[Any, Any] = load_file(path)
     text: str = fmt_value(obj)
     if out:
         with open(out, "w", encoding="utf-8") as f:

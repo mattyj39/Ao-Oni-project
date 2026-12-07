@@ -22,13 +22,14 @@ import subprocess
 import threading
 import time
 from collections import deque, namedtuple
+from typing import Any
 
 from tas import (shared_state, press_until, key_down,
                  key_up, engine_key, GAME_DIR,
                  vtap, vpress, vrelease, vdir4,
                  vset_var, vset_switch)
 from instrument import Game, focus_window, user32, find_pid
-from marshal_load import load_file, BStr
+from marshal_load import load_file, BStr, RPGObj, StructObj
 
 HERE: str = os.path.dirname(os.path.abspath(__file__))
 GAME_EXE: str = os.path.join(GAME_DIR, "Game.exe")
@@ -37,13 +38,13 @@ Pos: type = namedtuple("Pos", "x y")  # tile position with .x/.y access
 
 # Window_NameInput::CHARACTER_TABLE — 90 cells (5 cols x 9 rows x 2
 # sections), index 90 = OK. Mirrors the game's cursor wrap rules.
-_NAME_TABLE = (
+_NAME_TABLE: list[str] = (
     list("ABCDEFGHIJKLMNOPQRSTUVWXYZ") + [" "] * 4 +
     list("+-*/!") + list("12345") + [""] * 5 +
     list("abcdefghijklmnopqrstuvwxyz") + [" "] * 4 +
     list("#$%&@") + list("67890") + [""] * 5
 )
-_NAME_CHAR_IDX: dict = {}
+_NAME_CHAR_IDX: dict[str, int] = {}
 for _i, _c in enumerate(_NAME_TABLE):
     if _c and _c not in _NAME_CHAR_IDX:
         _NAME_CHAR_IDX[_c] = _i
@@ -72,12 +73,12 @@ def _name_step(idx: int, key: str) -> int:
     return idx
 
 
-def _name_route(cur: int, tgt: int) -> list | None:
+def _name_route(cur: int, tgt: int) -> list[str] | None:
     """BFS shortest direction sequence cur->tgt on the name grid."""
-    prev: dict = {cur: (None, None)}
+    prev: dict[int, tuple[None | int, None | str]] = {cur: (None, None)}
     q: deque = deque([cur])
     while q:
-        u = q.popleft()
+        u: int = q.popleft()
         if u == tgt:
             break
         for k in ("up", "down", "left", "right"):
@@ -87,40 +88,41 @@ def _name_route(cur: int, tgt: int) -> list | None:
                 q.append(v)
     if tgt not in prev:
         return None
-    keys: list = []
-    u: int = tgt
+    keys: list[str] = []
+    u = tgt
     while prev[u][0] is not None:
         u, k = prev[u]
         keys.append(k)
     return keys[::-1]
-_NAMES = None
+_NAMES: dict[tuple[str, int], str] | None = None
 
 
-def _bstr_text(v) -> str:
+def _bstr_text(v: BStr | Any) -> str:
     """Return the text of a BStr, or str() of anything else."""
     return v.text() if isinstance(v, BStr) else str(v)
 
 
-def _names() -> dict:
+# noinspection PyBroadException
+def _names() -> dict[tuple[str, int], str]:
     """id -> English name for vars/switches/maps (System.rxdata + translations.json)."""
     global _NAMES
     if _NAMES is not None:
         return _NAMES
-    trans: dict = {}
+    trans: dict[str, str] = {}
     try:
         with open(os.path.join(HERE, "translations.json"), encoding="utf-8") as f:
             trans = json.load(f)
     except Exception:
         pass
-    out: dict = {}
+    out: dict[tuple[str, int], str] = {}
     try:
-        sys_obj = load_file(os.path.join(HERE, "extracted", "Data", "System.rxdata"))
+        sys_obj: object | list[Any] | list[tuple[Any, BStr | Any, BStr | bytes | Any]] | tuple[Any] | tuple[tuple[Any, BStr | Any, BStr | bytes | Any]] | RPGObj | StructObj | BStr | bytes | dict[Any, Any] = load_file(os.path.join(HERE, "extracted", "Data", "System.rxdata"))
         for kind, ivar in (("var", "@variables"), ("sw", "@switches")):
             for i, v in enumerate(sys_obj.get(ivar) or []):
                 if v is not None:
                     jp: str = _bstr_text(v)
                     out[(kind, i)] = trans.get(jp, jp)
-        mi = load_file(os.path.join(HERE, "extracted", "Data", "MapInfos.rxdata"))
+        mi: object | list[Any] | list[tuple[Any, BStr | Any, BStr | bytes | Any]] | tuple[Any] | tuple[tuple[Any, BStr | Any, BStr | bytes | Any]] | RPGObj | StructObj | BStr | bytes | dict[Any, Any] = load_file(os.path.join(HERE, "extracted", "Data", "MapInfos.rxdata"))
         for mid, m in mi.items():
             if m is not None:
                 jp: str = _bstr_text(m.get("@name"))
@@ -131,6 +133,7 @@ def _names() -> dict:
     return out
 
 
+# noinspection PyTypeHints
 class TAS:
     def __init__(self, verbose: bool = True, watchdog: bool = False) -> None:
         """Create a TAS session; `verbose` enables per-action logging.
@@ -139,16 +142,19 @@ class TAS:
         continuing a TAS run past either is pointless. Opt-in: tas_gui
         shares this class and must not be killed."""
         self.verbose: bool = verbose
-        self._last: dict = {}
-        self._game = None
-        self._map_id_seen = None
-        self._map_change_frame = None
+        self._last: dict[Any, Any] | list[Any] | BStr | object | None | Any = {}
+        self._game: Game | None = None
+        self._map_id_seen: int | None = None
+        self._map_change_frame: int | None = None
+        self._shm_ok: bool = False
         self._log("TAS ready")
         if watchdog:
             threading.Thread(target=self._death_watch,
                              daemon=True).start()
 
-    def _death_watch(self, poll: float = 0.5) -> None:
+    # noinspection PyBroadException
+    @staticmethod
+    def _death_watch(poll: float = 0.5) -> None:
         """Poll for a dead run: Game.exe gone or Scene_Gameover.
 
         shared_state() is ~free; find_pid uses a Toolhelp snapshot —
@@ -165,7 +171,7 @@ class TAS:
         armed: bool = False
         while True:
             try:
-                st: dict | None = shared_state()
+                st: dict[Any, Any] | list[Any] | BStr | object | None | Any = shared_state()
                 if st is not None:
                     if st.get("scene") == "Scene_Gameover":
                         if armed:
@@ -173,7 +179,7 @@ class TAS:
                                   "killing TAS", flush=True)
                             os._exit(3)
                     else:
-                        armed: bool = True
+                        armed = True
                 if armed and not find_pid("Game.exe"):
                     print("[watchdog] Game.exe gone — killing TAS",
                           flush=True)
@@ -183,6 +189,7 @@ class TAS:
             time.sleep(poll)
 
     # ---------- logging ----------
+    # noinspection PyBroadException
     def _log(self, msg: str) -> None:
         """Print a timestamped-by-frame log line when verbose."""
         if self.verbose:
@@ -193,13 +200,14 @@ class TAS:
                 print(msg, flush=True)
 
     # ---------- state ----------
+    # noinspection PyBroadException
     def _focus(self) -> None:
         """Best-effort focus of the game window (game pauses when
         unfocused, which stalls the state channel). A cached handle
         whose window is gone (game restarted) is dropped and re-found."""
         try:
             if self._game is None or not user32.IsWindow(self._game.hwnd):
-                self._game: Game = Game()
+                self._game = Game()
             focus_window(self._game.hwnd)
         except Exception:
             try:
@@ -209,24 +217,24 @@ class TAS:
                 pass
             self._game = None
 
-    def state(self, timeout: float = 2.0) -> dict:
+    def state(self) -> dict[Any, Any] | list[Any] | BStr | object | None | Any:
         """Fetch the latest state via shared memory. Returns None when
         the channel is stale — keep polling; self._last retains the
-        last good state for the accessors. `timeout` kept for compat."""
-        st: dict | None = shared_state()
-        self._shm_ok: bool = st is not None
+        last good state for the accessors."""
+        st: dict[Any, Any] | list[Any] | BStr | object | None | Any = shared_state()
+        self._shm_ok = st is not None
         if st is not None:
-            self._last: dict = st
+            self._last = st
             self._track_map(st)
         return st
 
-    def _track_map(self, st: dict) -> None:
+    def _track_map(self, st: dict[Any, Any] | list[Any] | BStr | object | None | Any) -> None:
         """Record the frame of the last map_id change (transfer drift
         window for walk()'s settle)."""
-        st: dict = st or {}
-        mid = st.get("map_id")
+        st: dict[Any, Any] | list[Any] | BStr | object | None | Any = st or {}
+        mid: int | None = st.get("map_id")
         if mid != self._map_id_seen:
-            fr = st.get("frame")
+            fr: int | None = st.get("frame")
             if fr is not None:
                 self._map_change_frame = fr
             self._map_id_seen = mid
@@ -234,9 +242,10 @@ class TAS:
     def _poll_delay(self, poll: float) -> float:
         """Shared-memory reads are ~free, so poll tighter when live;
         fall back to the caller's interval on the file protocol."""
-        return min(poll, 0.03) if getattr(self, "_shm_ok", False) else poll
+        return min(poll, 0.025) if getattr(self, "_shm_ok", False) else poll
 
-    def _ensure(self) -> dict:
+    # noinspection PyBroadException
+    def _ensure(self) -> dict[Any, Any] | list[Any] | BStr | object | None | Any:
         """Return live state: fetch fresh every call (shared-memory
         reads are ~free), falling back to the last known state when
         the channel is down. All accessors built on this self-refresh,
@@ -248,15 +257,15 @@ class TAS:
         return self._last or {}
 
     @property
-    def _p(self) -> dict:
+    def _p(self) -> dict[Any, Any]:
         """The 'player' sub-dict of the last state ({} if absent)."""
         return self._ensure().get("player") or {}
 
-    def pos(self) -> tuple:
+    def pos(self) -> tuple[int | None, int | None]:
         """Player tile position as (x, y)."""
         return self._p.get("x"), self._p.get("y")
 
-    def scene(self) -> str:
+    def scene(self) -> str | None:
         """Current scene class name (e.g. 'Scene_Map', 'Scene_Title')."""
         return self._ensure().get("scene")
 
@@ -264,19 +273,19 @@ class TAS:
         """Current map id, or None outside a map scene."""
         return self._ensure().get("map_id")
 
-    def direction(self) -> int:
+    def direction(self) -> int | None:
         """Player facing direction (RPG Maker int: 2/4/6/8)."""
         return self._p.get("d")
 
-    def moving(self) -> bool:
+    def moving(self) -> bool | None:
         """True while the player sprite is mid-move."""
         return self._p.get("moving")
 
-    def frame(self) -> int:
+    def frame(self) -> int | None:
         """Rendered-frame counter (Graphics.update ticks)."""
         return self._ensure().get("frame")
 
-    def fps(self) -> float:
+    def fps(self) -> float | None:
         """Game-reported rendered fps (0/None if unknown)."""
         return self._ensure().get("fps")
 
@@ -284,7 +293,7 @@ class TAS:
         """Input-tick counter; use as baseline for trig() comparisons."""
         return self._ensure().get("in") or 0
 
-    def down(self) -> list:
+    def down(self) -> list[str]:
         """Engine symbols currently held (e.g. ['C', 'UP'])."""
         return list(self._ensure().get("down") or [])
 
@@ -292,7 +301,7 @@ class TAS:
         """Input-tick stamp of `key`'s last trigger, or None."""
         return (self._ensure().get("trig") or {}).get(engine_key(key))
 
-    def dlg(self) -> dict:
+    def dlg(self) -> dict[Any, Any]:
         """Dialog/message-window state dict ({} when unavailable).
 
         Fields: open (window showing), showing (message active),
@@ -304,10 +313,10 @@ class TAS:
 
     def in_dialog(self) -> bool:
         """True while a message window is open or showing text."""
-        d: dict = self.dlg()
+        d: dict[Any, Any] = self.dlg()
         return bool(d.get("open") or d.get("showing"))
 
-    def running_event(self) -> dict:
+    def running_event(self) -> dict[str | Any, int | str | bool | None | Any]:
         """Info about the currently running map/common event, or {}.
 
         Returns {'eid': map event id, 'ename': name,
@@ -316,29 +325,29 @@ class TAS:
                  whichever apply. 'ce'/'cename' is set when a common
                  event is the active context (called via command_117,
                  autorun, or parallel trigger). TASv20+ build."""
-        st: dict = self._ensure()
+        st: dict[Any, Any] | list[Any] | BStr | object | None | Any = self._ensure()
         return st.get("ev") or {}
 
-    def num_input(self, st: dict = None) -> dict:
+    def num_input(self, st: dict[Any, Any] | list[Any] | BStr | object | None | Any = None) -> dict[str | Any, int | str | None | Any]:
         """Number-input (combination entry) window state, or {}.
 
         Fields: value (whole number), index (digit cursor, 0 = leftmost),
-        digits (width), var (target $game_variables id), seq (zero-
-        padded digit string). Requires the TASv9+ build. Self-refreshes
+        digits (width), var (target $game_variables id), seq (zero-padded
+        digit string). Requires the TASv9+ build. Self-refreshes
         via _ensure() — safe to poll in a loop."""
         if st is None:
-            st: dict = self._ensure()
-        d: dict = (st.get("dlg") or {})
+            st = self._ensure()
+        d: dict[Any, Any] = (st.get("dlg") or {})
         if not d.get("num"):
             return {}
-        val = d.get("numval")
+        val: int | None = d.get("numval")
         digs: int = d.get("numdigits") or 0
         seq: str = (f"{val:0{digs}d}" if isinstance(val, int) and digs
                else str(val))
         return {"value": val, "index": d.get("numidx"),
                 "digits": digs, "var": d.get("numvar"), "seq": seq}
 
-    def name_input(self, st: dict = None) -> dict:
+    def name_input(self, st: dict[Any, Any] | list[Any] | BStr | object | None | Any = None) -> dict[str | Any, int | str | None | Any]:
         """Scene_Name (hero name entry) state, or {} outside it.
 
         {'name': current buffer, 'nidx': edit cursor (0..max),
@@ -346,7 +355,7 @@ class TAS:
          'ch': selected char ('' empty slot, ' ' space, None at OK)}.
         TASv23+ build; self-refreshes via _ensure()."""
         if st is None:
-            st: dict = self._ensure()
+            st = self._ensure()
         return st.get("namein") or {}
 
     def _name_goto(self, tgt: int, deadline: float) -> bool:
@@ -354,8 +363,8 @@ class TAS:
         route from the live cursor, taps fired in batches and
         re-verified — a dropped press just re-routes."""
         while time.time() < deadline:
-            ni: dict = self.name_input()
-            cur = ni.get("iidx")
+            ni: dict[str | Any, int | str | None | Any] = self.name_input()
+            cur: int | None = ni.get("iidx")
             if cur is None:
                 return False
             if tgt >= 90:
@@ -363,15 +372,15 @@ class TAS:
                     return True
             elif cur == tgt:
                 return True
-            keys: list | None = _name_route(cur, tgt)
+            keys: list[str] | None = _name_route(cur, tgt)
             if not keys:
                 return False
             for k in keys:
                 self.tap(k)
-                time.sleep(0.06)
+                time.sleep(0.025)
         return False
 
-    def name_set(self, name: str, timeout: float = 30.0) -> bool:
+    def name_set(self, name: str | Any, timeout: float = 30.0) -> bool:
         """Type `name` into Scene_Name and confirm with OK.
 
         Clears the default-name buffer with B (x/esc — one char per
@@ -380,24 +389,24 @@ class TAS:
         the scene leaves Scene_Name. Raises ValueError on chars the
         game's CHARACTER_TABLE doesn't contain."""
         name: str = str(name)
-        ni: dict = self.name_input()
+        ni: dict[str | Any, int | str | None | Any] = self.name_input()
         if not ni:
             return False
         maxc: int = ni.get("max") or 10
         name = name[:maxc]
-        bad = [c for c in name if c not in _NAME_CHAR_IDX]
+        bad: list[str] = [c for c in name if c not in _NAME_CHAR_IDX]
         if bad:
             raise ValueError(f"name_set: unsupported chars {bad!r}")
         deadline: float = time.time() + timeout
         # clear buffer: B deletes one char per press until nidx == 0
         while time.time() < deadline:
-            ni: dict = self.name_input()
+            ni = self.name_input()
             if not ni:
                 return False
             if (ni.get("nidx") or 0) == 0:
                 break
             self.tap("x")
-            time.sleep(0.08)
+            time.sleep(0.025)
         else:
             return False
         for pos, ch in enumerate(name):
@@ -409,23 +418,23 @@ class TAS:
             want: int = pos + 1
             t0: float = time.time()
             while time.time() - t0 < 2.0:
-                ni: dict = self.name_input()
+                ni = self.name_input()
                 if ni and (ni.get("nidx") or 0) >= want:
                     break
-                time.sleep(0.05)
+                time.sleep(0.025)
             else:
                 return False
         if not self._name_goto(90, deadline):
             return False
         self.tap("c")
         try:
-            self.wait(lambda s: s.get("scene") != "Scene_Name",
+            self.wait(lambda _: self.scene() != "Scene_Name",
                       timeout=5, what="name confirm")
             return True
         except TimeoutError:
             return False
 
-    def num_set(self, code: str, timeout: float = 30.0, reverse: bool = False) -> bool:
+    def num_set(self, code: str | int | Any, timeout: float = 30.0, reverse: bool = False) -> bool:
         """Enter `code` (digit string) into the open number-input window
         (safe dials, combination locks). Requires TASv18+ — earlier
         builds' virtual repeat? never fires inside
@@ -448,12 +457,12 @@ class TAS:
         skipping both leading and trailing zeros."""
         code: str = str(code)
         t0: float = time.time()
-        ni: dict = self.num_input()
+        ni: dict[str | Any, int | str | None | Any] = self.num_input()
         if not ni:
             return False
         digs: int = ni.get("digits") or len(code)
         code = code.zfill(digs)[-digs:]  # left-pad/truncate to width
-        positions: list = self._num_positions(code, reverse)
+        positions: list[int] = self._num_positions(code, reverse)
         deadline: float = t0 + timeout
         self._focus()
 
@@ -476,40 +485,41 @@ class TAS:
         return True
 
     @staticmethod
-    def _num_positions(code: str, reverse: bool) -> list:
+    def _num_positions(code: str, reverse: bool) -> list[int]:
         """Ordered dial positions num_set should visit. Dials init at
         0, so positions whose target is '0' never need input — the
         visit list is bounded to first/last nonzero and any trailing
         zero-target positions are dropped (they'd only cost a final
         cursor trip in reverse order; forward always ends on
         last_nonzero so the trim is a no-op there)."""
-        nz = [i for i, ch in enumerate(code)
+        nz: list[int] = [i for i, ch in enumerate(code)
               if ch.isdigit() and ch != "0"]
         if not nz:
             return []
         if reverse:
             lo, hi = min(nz), max(nz)
-            pos = ([0] if lo == 0 else []) + \
+            pos: list[int] = ([0] if lo == 0 else []) + \
                 list(range(hi, lo - 1 if lo else 0, -1))
         else:
-            pos: list = list(range(max(nz) + 1))
+            pos: list[int] = list(range(max(nz) + 1))
         while pos and not (code[pos[-1]].isdigit()
                            and code[pos[-1]] != "0"):
             pos.pop()
         return pos
 
-    def _num_tap(self, key: str) -> None:
+    @staticmethod
+    def _num_tap(key: str, hold: float = 0.05) -> None:
         """One fast repeat?-edge press: 50ms hold + 50ms release —
         each phase spans >=1 input tick at 40fps so the press always
         registers as exactly one step."""
-        vtap(key, hold=0.05)
-        time.sleep(0.05)
+        vtap(key, hold=hold)
+        time.sleep(hold)
 
     def _num_cursor_to(self, pos: int, digs: int, deadline: float, rounds: int = 6) -> bool:
         """Batch-tap the digit cursor to `pos`, verifying index after
         each round of taps. True when index == pos."""
         for _ in range(rounds):
-            ni: dict = self.num_input()
+            ni: dict[str | Any, int | str | None | Any] = self.num_input()
             if not ni:
                 return False
             idx: int = ni.get("index") or 0
@@ -528,7 +538,7 @@ class TAS:
         """Batch-tap up/down until digit `pos` equals `tgt`,
         verifying seq after each round. True on match."""
         for _ in range(rounds):
-            ni: dict = self.num_input()
+            ni: dict[str | Any, int | str | None | Any] = self.num_input()
             if not ni:
                 return False
             seq: str = ni.get("seq") or ""
@@ -549,7 +559,7 @@ class TAS:
         """Per-step verified num_set fallback — taps once, re-reads
         seq after every press. Slower but immune to dropped presses."""
         t0: float = time.time()
-        ni: dict = self.num_input()
+        ni: dict[str | Any, int | str | None | Any] = self.num_input()
         if not ni:
             return False
         digs: int = ni.get("digits") or len(code)
@@ -557,21 +567,21 @@ class TAS:
         for pos in self._num_positions(code, reverse):
             # --- move cursor to `pos` (left/right wrap) ---
             while True:
-                ni: dict = self.num_input()
+                ni = self.num_input()
                 if not ni:
                     return False
                 idx: int = ni.get("index") or 0
                 if idx == pos:
                     break
-                rd = (pos - idx) % digs
-                ld = (idx - pos) % digs
+                rd: int = (pos - idx) % digs
+                ld: int = (idx - pos) % digs
                 self.tap("right" if rd <= ld else "left")
                 if time.time() - t0 > timeout:
                     return False
                 time.sleep(poll)
             # --- set digit at `pos` ---
             while True:
-                ni: dict = self.num_input()
+                ni = self.num_input()
                 if not ni:
                     return False
                 seq: str = ni.get("seq") or ""
@@ -588,7 +598,7 @@ class TAS:
                 time.sleep(poll)
         return True
 
-    def save_file(self, st: dict = None) -> dict:
+    def save_file(self, st: dict[str | Any, int | str | None | Any] | None = None) -> dict[str | Any, int | list[dict[str, bool | int | float | Any]] | Any]:
         """Scene_File (load/save screen) cursor + slot info, or {}.
 
         {'index': 0-3, 'slots': [{'exists', 'sec', 'mtime'}]} —
@@ -596,7 +606,7 @@ class TAS:
         save's playtime in seconds, mtime the file's mtime epoch.
         Works for both Scene_Load and Scene_Save. TASv10+ build."""
         if st is None:
-            st: dict = self._ensure()
+            st = self._ensure()
         return st.get("file") or {}
 
     def event_running(self) -> bool:
@@ -614,7 +624,7 @@ class TAS:
         field is unavailable (old build)."""
         return (self._ensure().get("player") or {}).get("can_move")
 
-    def cmd(self) -> dict:
+    def cmd(self) -> dict[str | Any, int | list[Any] | dict[str | Any, int | bool | list[dict[Any, Any]] | list[Any] | Any] | Any]:
         """Command-window cursor state {'i': index, 'items': [...]} —
         title menu and other Window_Command scenes. {} when absent."""
         return self._ensure().get("cmd") or {}
@@ -626,7 +636,7 @@ class TAS:
         self-refreshes, so the cursor index is always current."""
         return self.cmd().get("i")
 
-    def item_state(self) -> dict:
+    def item_state(self) -> dict[str | Any, int | bool | list[dict[Any, Any | None]] | list[Any | None] | Any]:
         """Scene_Item menu state, or {} outside the item scene.
 
         {'iidx': list cursor, 'iact': list window active,
@@ -654,8 +664,8 @@ class TAS:
         the cursor reaches `idx`."""
         deadline: float = time.time() + timeout
         while time.time() < deadline:
-            it: dict = self.item_state()
-            cur = it.get("iidx")
+            it: dict[str | Any, int | bool | list[dict[Any, Any | None]] | list[Any | None] | Any] = self.item_state()
+            cur: int | None = it.get("iidx")
             n: int = it.get("imax") or len(it.get("list") or [])
             if cur == idx:
                 return True
@@ -671,7 +681,6 @@ class TAS:
                 else:
                     return False
             else:
-                rows: int = (n + 1) // 2
                 rcur, ridx = cur // 2, idx // 2
                 if ridx > rcur:
                     self.tap("down")
@@ -698,9 +707,9 @@ class TAS:
         self.tap("c")
         # wait for the target window (or the scene to exit on items
         # that run a common event directly)
-        deadline = time.time() + min(timeout, 5.0)
+        deadline: float = time.time() + min(timeout, 5.0)
         while time.time() < deadline:
-            it: dict = self.item_state()
+            it: dict[str | Any, int | bool | list[dict[Any, Any | None]] | list[Any | None] | Any] = self.item_state()
             if not it:
                 return True  # scene already left Scene_Item
             if it.get("tact"):
@@ -715,23 +724,23 @@ class TAS:
         selects the item command -> Scene_Item. Returns True once
         Scene_Item is reached; False on timeout (spam already logs
         the failure detail)."""
-        if not self.spam("x", lambda s: s.get("scene") == "Scene_Menu",
+        if not self.spam("x", lambda _: self.scene() == "Scene_Menu",
                          timeout=timeout, what="menu"):
             return False
-        return self.spam("c", lambda s: s.get("scene") == "Scene_Item",
+        return self.spam("c", lambda _: self.scene() == "Scene_Item",
                          timeout=timeout, what="items menu")
 
-    def gold(self) -> int:
+    def gold(self) -> int | None:
         """Party gold."""
         return self._ensure().get("gold")
 
-    def steps(self) -> int:
+    def steps(self) -> int | None:
         """Step counter."""
         return self._ensure().get("steps")
 
     def var(self, i: int) -> int | None:
         """Value of game variable `i` (None if out of range)."""
-        vs: list = self._ensure().get("vars") or []
+        vs: list[Any] = self._ensure().get("vars") or []
         return vs[i] if i < len(vs) else None
 
     def set_var(self, i: int, value: int, timeout: float = 1.5) -> bool:
@@ -745,10 +754,10 @@ class TAS:
         while time.time() < deadline:
             if self.var(i) == value:
                 return True
-            time.sleep(0.03)
+            time.sleep(0.025)
         return False
 
-    def set_switch(self, i: int, value: bool = True, timeout: float = 1.5) -> bool:
+    def set_switch(self, i: int, value: bool | Any = True, timeout: float = 1.5) -> bool:
         """Set $game_switches[i] = bool(value) at runtime (TASv19+).
         Same confirm-on-readback contract as set_var."""
         if not vset_switch(i, value):
@@ -757,12 +766,12 @@ class TAS:
         while time.time() < deadline:
             if self.switch(i) == bool(value):
                 return True
-            time.sleep(0.03)
+            time.sleep(0.025)
         return False
 
-    def switch(self, i: int) -> bool:
+    def switch(self, i: int | str | Any) -> bool:
         """Value of game switch `i`; accepts int or numeric string."""
-        sw: list = self._ensure().get("switches") or []
+        sw: list[Any] = self._ensure().get("switches") or []
         i: int = int(i)
         return bool(sw[i]) if i < len(sw) else False
 
@@ -771,10 +780,11 @@ class TAS:
         `event_id` on the current map. Safe/door events flip these on
         success — the only reliable "code accepted" signal on safes
         that don't reset var12. TASv22+ build; False otherwise."""
-        ssw: dict = self._ensure().get("ssw") or {}
+        ssw: dict[Any, Any] = self._ensure().get("ssw") or {}
         return ch in (ssw.get(event_id) or [])
 
-    def switch_by_name(self, name: str) -> int | None:
+    @staticmethod
+    def switch_by_name(name: str | Any) -> int | None:
         """Switch id whose (translated) name matches, case-insensitive."""
         nl: str = str(name).lower()
         for (kind, i), n in _names().items():
@@ -782,17 +792,17 @@ class TAS:
                 return i
         return None
 
-    def switches_on(self) -> list:
+    def switches_on(self) -> list[int | Any]:
         """List of ids of all switches currently ON."""
-        sw: list = self._ensure().get("switches") or []
+        sw: list[int | Any] = self._ensure().get("switches") or []
         return [i for i, v in enumerate(sw) if v]
 
-    def vars_set(self) -> dict:
+    def vars_set(self) -> dict[int, int | None | bool | Any]:
         """Dict of {id: value} for variables that aren't 0/None/False."""
-        vs: list = self._ensure().get("vars") or []
+        vs: list[int | None | bool | Any] = self._ensure().get("vars") or []
         return {i: v for i, v in enumerate(vs) if v not in (None, 0, False)}
 
-    def events(self) -> list:
+    def events(self) -> list[int | str | bool | float | dict[Any, Any] | Any]:
         """Live list of map-event dicts (empty outside a map scene).
 
         Each entry: id, name, x, y, d, moving, opacity, through,
@@ -802,7 +812,7 @@ class TAS:
         Requires the TASv8+ game build."""
         return list(self._ensure().get("events") or [])
 
-    def timer(self) -> int:
+    def timer(self) -> int | None:
         """RPG Maker system timer in seconds (None if not running)."""
         return self._ensure().get("timer")
 
@@ -816,26 +826,26 @@ class TAS:
     # 15 時間 (sec since last encounter), 27 別館廊下青鬼位置,
     # 33 青２ＩＤ, 42 時間180 (re-appearance threshold), 43 乱数2.
     _ONI_NAMES: tuple[str, ...] = ("青鬼", "青", "ao")
-    _ONI_VARS: dict = {
+    _ONI_VARS: dict[str, int] = {
         "pattern": 1, "id": 5, "rand": 6, "lib_fix": 7,
         "last_encounter": 11, "elapsed": 15, "annex_pos": 27,
-        "id2": 33, "threshold": 42, "rand2": 43,
+        "id2": 33, "threshold": 42, "rand2": 43
     }
-    _ONI_SWITCHES: dict = {
+    _ONI_SWITCHES: dict[str, int | tuple[int, int]] = {
         "disabled": 48, "appears": 49, "rat": 89,
         "appears2": 121, "appears3": 153,
-        "reappear": (157, 158), "ruins2f": 160,
+        "reappear": (157, 158), "ruins2f": 160
     }
 
-    def oni_events(self, st: dict = None) -> list:
+    def oni_events(self, st: dict[Any, Any] | list[Any] | BStr | object | None | Any = None) -> list[dict[Any, Any]]:
         """Map events that look like the Ao Oni: name/graphic match,
         a battler attachment, or contact attack enabled.
 
         Each returned dict is the raw event entry plus 'dist' —
         Manhattan distance to the player (None if unknown)."""
-        s: dict = st if st is not None else self._ensure()
+        s: dict[Any, Any] | list[Any] | BStr | object | None | Any = st if st is not None else self._ensure()
         px, py = self._pos_of(s)
-        out: list = []
+        out: list[dict[Any, Any]] = []
         for ev in s.get("events") or []:
             name: str = str(ev.get("name") or "")
             gfx: str = str(ev.get("graphic") or "")
@@ -844,7 +854,7 @@ class TAS:
                    or ev.get("attack"))
             if not hit:
                 continue
-            e: dict = dict(ev)
+            e: dict[Any, Any] = dict(ev)
             if ev.get("x") is not None and ev.get("y") is not None:
                 e["pos"] = (ev["x"], ev["y"])
             if ev.get("rx") is not None and ev.get("ry") is not None:
@@ -855,25 +865,25 @@ class TAS:
             out.append(e)
         return out
 
-    def oni(self, st: dict = None) -> dict | None:
+    def oni(self, st: dict[Any, Any] | list[Any] | BStr | object | None | Any = None) -> dict[Any, Any] | None:
         """The Ao Oni candidate closest to the player, or None."""
-        cands: list = self.oni_events(st)
+        cands: list[dict[Any, Any]] = self.oni_events(st)
         if not cands:
             return None
         return min(cands, key=lambda e: e.get("dist") or 1 << 30)
 
-    def oni_active(self, st: dict = None) -> bool:
+    def oni_active(self, st: dict[Any, Any] | list[Any] | BStr | object | None | Any = None) -> bool:
         """True when an Ao Oni candidate is present AND showing a
         sprite (non-empty graphic), has contact attack on, a live
         battler, or is mid-move — i.e. not just an invisible marker."""
-        o: dict | None = self.oni(st)
+        o: dict[Any, Any] | None = self.oni(st)
         if o is None:
             return False
-        b: dict = o.get("battler") or {}
+        b: dict[Any, Any] = o.get("battler") or {}
         return bool(o.get("graphic") or o.get("attack") or o.get("moving")
                     or (b and not b.get("dead")))
 
-    def oni_clock(self) -> dict:
+    def oni_clock(self) -> dict[str, int | float | None | Any]:
         """Oni persistence clock: seconds since the last encounter
         (var15 時間 = playtime - var11), the re-appearance threshold
         (var42 時間180), and the last-encounter playtime (var11)."""
@@ -885,10 +895,10 @@ class TAS:
         """Oni-related variable by role name (see _ONI_VARS):
         pattern, id, rand, lib_fix, last_encounter, elapsed,
         annex_pos, id2, threshold, rand2. None if unknown/out of range."""
-        i = self._ONI_VARS.get(key)
+        i: Any | None = self._ONI_VARS.get(key)
         return self.var(i) if i is not None else None
 
-    def oni_vars(self) -> dict:
+    def oni_vars(self) -> dict[str, int | None]:
         """{role: value} for every oni-related variable."""
         return {k: self.var(i) for k, i in self._ONI_VARS.items()}
 
@@ -896,14 +906,14 @@ class TAS:
         """Oni-related switch by role name (see _ONI_SWITCHES):
         disabled, appears, rat, appears2, appears3, reappear, ruins2f.
         Roles mapping to several ids (reappear = 157|158) are OR-ed."""
-        ids = self._ONI_SWITCHES.get(key)
+        ids: int | tuple[int, int] | tuple[None, ...] | tuple[int] = self._ONI_SWITCHES.get(key)
         if ids is None:
             return False
         if isinstance(ids, int):
-            ids: tuple[None, ...] = (ids,)
+            ids = (ids,)
         return any(self.switch(i) for i in ids)
 
-    def oni_switches(self) -> dict:
+    def oni_switches(self) -> dict[str, bool]:
         """{role: bool} for every oni-related switch."""
         return {k: self.oni_switch(k) for k in self._ONI_SWITCHES}
 
@@ -917,20 +927,22 @@ class TAS:
         re-spawns after a map change / timed absence."""
         return self.oni_switch("reappear")
 
-    def oni_pos(self, st: dict = None) -> Pos | None:
+    def oni_pos(self, st: dict[Any, Any] | list[Any] | BStr | object | None | Any = None) -> Pos | None:
         """Oni tile position as Pos(x, y), or None when there is no
         oni candidate on the current map."""
-        o: dict | None = self.oni(st)
+        o: dict[Any, Any] | None = self.oni(st)
         if o is None or o.get("x") is None or o.get("y") is None:
             return None
         return Pos(o["x"], o["y"])
 
     # ---------- names ----------
-    def var_name(self, i: int) -> str:
+    @staticmethod
+    def var_name(i: int) -> str:
         """English (or Japanese fallback) name of variable `i`."""
         return _names().get(("var", i), f"var{i}")
 
-    def switch_name(self, i: int) -> str:
+    @staticmethod
+    def switch_name(i: int) -> str:
         """English (or Japanese fallback) name of switch `i`."""
         return _names().get(("sw", i), f"sw{i}")
 
@@ -939,18 +951,18 @@ class TAS:
         return _names().get(("map", self.map_id()), "?")
 
     # ---------- waits ----------
-    def wait(self, pred, timeout: float = 30.0, what: str = "condition", poll: float = 0.12) -> dict:
+    # noinspection PyTypeHints,PyBroadException
+    def wait(self, pred: callable, timeout: float = 30.0, what: str = "condition", poll: float = 0.12) -> dict[Any, Any] | list[Any] | BStr | object | None | Any:
         """Poll state until pred(state) is true. Returns final state.
         The ok log includes frames elapsed — distinguishes game-side
         processing time (+Nf) from channel lag (~0f)."""
         t0: float = time.time()
-        last = None
-        f0 = None
+        f0: int | None = None
         while time.time() - t0 < timeout:
             try:
-                last: dict = self.state(timeout=1.5)
+                last: dict[Any, Any] | list[Any] | BStr | object | None | Any = self.state()
             except Exception:
-                last = None
+                last: None = None
             if last is not None:
                 if f0 is None:
                     f0 = last.get("frame")
@@ -963,66 +975,66 @@ class TAS:
         self._log(f"wait {what}: TIMEOUT after {timeout}s")
         raise TimeoutError(f"wait {what} timed out")
 
-    def wait_pos(self, x: int, y: int, timeout: float = 30.0) -> dict:
+    def wait_pos(self, x: int, y: int, timeout: float = 30.0) -> dict[Any, Any] | list[Any] | BStr | object | None | Any:
         """Wait until the player stands on tile (x, y)."""
-        return self.wait(lambda s: self._pos_of(s) == (x, y),
+        return self.wait(lambda _: self.pos() == (x, y),
                          timeout, f"pos=({x},{y})")
 
-    def wait_map(self, map_id: int, timeout: float = 60.0) -> dict:
+    def wait_map(self, map_id: int, timeout: float = 60.0) -> dict[Any, Any] | list[Any] | BStr | object | None | Any:
         """Wait until the current map id equals `map_id`."""
-        return self.wait(lambda s: s.get("map_id") == map_id,
+        return self.wait(lambda _: self.map_id() == map_id,
                          timeout, f"map={map_id}")
 
-    def wait_scene(self, name: str, timeout: float = 30.0) -> dict:
+    def wait_scene(self, name: str, timeout: float = 30.0) -> dict[Any, Any] | list[Any] | BStr | object | None | Any:
         """Wait until the scene class name equals `name`."""
-        return self.wait(lambda s: s.get("scene") == name,
+        return self.wait(lambda _: self.scene() == name,
                          timeout, f"scene={name}")
 
-    def wait_switch(self, i: int, value: bool = True, timeout: float = 60.0) -> dict:
+    def wait_switch(self, i: int, value: bool = True, timeout: float = 60.0) -> dict[Any, Any] | list[Any] | BStr | object | None | Any:
         """Wait until switch `i` equals `value` (default: ON)."""
-        return self.wait(lambda s: self._sw_of(s, i) == value,
+        return self.wait(lambda _: self.switch(i) == value,
                          timeout, f"switch[{i}]={value}")
 
-    def wait_var(self, i: int, value: int, timeout: float = 60.0) -> dict:
+    def wait_var(self, i: int, value: int, timeout: float = 60.0) -> dict[Any, Any] | list[Any] | BStr | object | None | Any:
         """Wait until variable `i` equals `value`."""
-        return self.wait(lambda s: self._var_of(s, i) == value,
+        return self.wait(lambda _: self.var(i) == value,
                          timeout, f"var[{i}]={value}")
 
-    def wait_frames(self, n: int, timeout: float = 30.0) -> dict:
+    def wait_frames(self, n: int, timeout: float = 30.0) -> dict[Any, Any] | list[Any] | BStr | object | None | Any:
         """Wait until at least `n` rendered frames have elapsed."""
-        st0: dict = self.state()
+        st0: dict[Any, Any] | list[Any] | BStr | object | None | Any = self.state()
         f0: int = st0.get("frame") or 0
-        return self.wait(lambda s: (s.get("frame") or 0) - f0 >= n,
+        return self.wait(lambda _: (self.frame() or 0) - f0 >= n,
                          timeout, f"{n} frames")
 
-    def wait_moving(self, flag: bool = True, timeout: float = 10.0) -> dict:
+    def wait_moving(self, flag: bool = True, timeout: float = 10.0) -> dict[Any, Any] | list[Any] | BStr | object | None | Any:
         """Wait until the player is (flag=True) or isn't moving."""
         return self.wait(lambda s: bool((s.get("player") or {}).get("moving")) == flag,
                          timeout, f"moving={flag}")
 
-    def wait_dialog_open(self, timeout: float = 30.0) -> dict:
+    def wait_dialog_open(self, timeout: float = 30.0) -> dict[Any, Any] | list[Any] | BStr | object | None | Any:
         """Wait until a message window is open or showing text."""
         return self.wait(
-            lambda s: bool(((s.get("dlg") or {}).get("open")) or
-                           ((s.get("dlg") or {}).get("showing"))),
+            lambda _: bool(((self.dlg() or {}).get("open")) or
+                           ((self.dlg() or {}).get("showing"))),
             timeout, "dialog open")
 
-    def wait_dialog_closed(self, timeout: float = 60.0) -> dict:
+    def wait_dialog_closed(self, timeout: float = 60.0) -> dict[Any, Any] | list[Any] | BStr | object | None | Any:
         """Wait until no message window is open/showing."""
         return self.wait(
-            lambda s: not (((s.get("dlg") or {}).get("open")) or
-                           ((s.get("dlg") or {}).get("showing"))),
+            lambda _: not (((self.dlg() or {}).get("open")) or
+                           ((self.dlg() or {}).get("showing"))),
             timeout, "dialog closed")
 
-    def wait_text_ready(self, timeout: float = 30.0) -> dict:
+    def wait_text_ready(self, timeout: float = 30.0) -> dict[Any, Any] | list[Any] | BStr | object | None | Any:
         """Wait until text finished typing and the ▼ indicator shows
         (i.e. a `c` press will advance rather than fast-forward)."""
-        return self.wait(lambda s: bool((s.get("dlg") or {}).get("wait")),
+        return self.wait(lambda _: bool((self.dlg() or {}).get("wait")),
                          timeout, "text ready")
 
-    def wait_choice(self, timeout: float = 30.0) -> dict:
+    def wait_choice(self, timeout: float = 30.0) -> dict[Any, Any] | list[Any] | BStr | object | None | Any:
         """Wait until the dialog shows a choice menu."""
-        return self.wait(lambda s: bool((s.get("dlg") or {}).get("choice")),
+        return self.wait(lambda _: bool((self.dlg() or {}).get("choice")),
                          timeout, "choice")
 
     # ---------- actions ----------
@@ -1033,7 +1045,8 @@ class TAS:
         vtap(key)
         time.sleep(0.05)
 
-    def tap_until(self, key: str, pred, timeout: float = 8.0, max_retries: int = 3, poll: float = 0.1) -> tuple:
+    # noinspection PyTypeHints,PyBroadException
+    def tap_until(self, key: str, pred: callable, timeout: float = 8.0, max_retries: int = 3, poll: float = 0.1) -> tuple[str, dict[Any, Any] | list[Any] | BStr | object | None | Any]:
         """Tap `key` ONCE and wait for pred(state) to hold.
 
         Uses the game-side input log to classify the outcome instead of
@@ -1046,29 +1059,29 @@ class TAS:
         Returns (status, last_state).
         """
         kid: str = engine_key(key)
-        last = None
+        last: dict[Any, Any] | list[Any] | BStr | object | None | Any = None
         for attempt in range(1, max_retries + 1):
-            st0: dict = self.state()
+            st0: dict[Any, Any] | list[Any] | BStr | object | None | Any = self.state()
             in0: int = st0.get("in") or 0
-            last: dict = st0
+            last = st0
             self._log(f"tap {key}#{attempt}")
             self._focus()
             vtap(key)
             t0: float = time.time()
-            seen = None
+            seen: int | None = None
             ok: bool = False
             while time.time() - t0 < timeout:
                 try:
-                    st: dict = self.state(timeout=1.5)
+                    st: dict[Any, Any] | list[Any] | BStr | object | None | Any = self.state()
                 except Exception:
-                    st = None
+                    st: None = None
                 if st is not None:
-                    last: dict = st
-                    tr = (st.get("trig") or {}).get(kid)
+                    last = st
+                    tr: int | Any | None = (st.get("trig") or {}).get(kid)
                     if tr is not None and tr > in0:
                         seen = tr
                     if pred(st):
-                        ok: bool = True
+                        ok = True
                         break
                 time.sleep(self._poll_delay(poll))
             if ok:
@@ -1080,25 +1093,26 @@ class TAS:
                 return status, last
         return "unseen", last
 
-    def press(self, key: str, timeout: float = 3.0, min_hold: float = 0.15) -> tuple:
+    def press(self, key: str, timeout: float = 3.0, min_hold: float = 0.15) -> tuple[dict[Any, Any] | list[Any] | BStr | object | Any, bool]:
         """Hold key until ANY state change (scene/map/pos/vars/switches)."""
-        st0: dict = self.state()
+        st0: dict[Any, Any] | list[Any] | BStr | object | None | Any = self.state()
         snap0: tuple = self._snap(st0)
 
-        def changed(st: dict) -> bool:
+        def changed(ist: dict[Any, Any] | list[Any] | BStr | object | None | Any) -> bool:
             """True when any watched field differs from the snapshot."""
-            return self._snap(st) != snap0
+            return self._snap(ist) != snap0
 
         self._log(f"press {key} until change")
         st, ok = press_until(key, changed, timeout=timeout, min_hold=min_hold)
         self._log(f"press {key}: {'changed' if ok else 'no-change/timeout'}")
         return st, ok
 
+    # noinspection PyTypeHints,PyBroadException
     def _hold_dir(self, direction: str) -> callable:
         """Focus game + key_down(direction); returns a release() callable."""
-        g = None
+        g: Game | None = None
         try:
-            g: Game = Game()
+            g = Game()
             # focus_window sleeps 50ms — skip it when already foreground
             # (it was adding a stall to every walk)
             if user32.GetForegroundWindow() != g.hwnd:
@@ -1106,11 +1120,11 @@ class TAS:
         except Exception:
             pass
         # virtual dir4 when the channel is up, OS key as fallback
-        d4 = self._VDIR4.get(str(direction).lower())
+        d4: Any | None = self._VDIR4.get(str(direction).lower())
         use_v: bool = d4 is not None and vdir4(d4)
         if not use_v:
             key_down(direction)
-        released: list = [False]
+        released: list[bool] = [False]
         rel_lock: threading.Lock = threading.Lock()
 
         def release() -> None:
@@ -1127,12 +1141,13 @@ class TAS:
                 g.close()
         return release
 
-    _DIRS: dict = {"up": (0, -1), "down": (0, 1),
+    _DIRS: dict[str, tuple[int, int]] = {"up": (0, -1), "down": (0, 1),
              "left": (-1, 0), "right": (1, 0)}
     # dir4 ints match RMXP facing values: 2=down 4=left 6=right 8=up
-    _VDIR4: dict = {"up": 8, "down": 2, "left": 4, "right": 6}
+    _VDIR4: dict[str, int] = {"up": 8, "down": 2, "left": 4, "right": 6}
 
-    def walk(self, direction: str, tiles: int = 1, bump_timeout: float = 0.9,
+    # noinspection PyBroadException,PyTypeHints
+    def walk(self, direction: str | Any, tiles: int = 1, bump_timeout: float = 0.9,
              poll: float = 0.05, lock_timeout: float = 2.0) -> int:
         """Hold `direction` until the player reaches the tile
         `tiles` steps away from the starting position.
@@ -1150,7 +1165,7 @@ class TAS:
             raise ValueError(f"walk: bad direction {direction!r}")
         dx, dy = self._DIRS[d]
 
-        st0: dict = self.state()
+        st0: dict[Any, Any] | list[Any] | BStr | object | None | Any = self.state()
         x0, y0 = self._pos_of(st0)
         map0, scene0 = st0.get("map_id"), st0.get("scene")
         if x0 is None or y0 is None:
@@ -1161,37 +1176,37 @@ class TAS:
         # the TASv12 input mask, and tile pos commits at move start,
         # so a mid-animation baseline is already correct — no settle
         # needed on normal walks.
-        pl: dict = st0.get("player") or {}
+        pl: dict[Any, Any] = st0.get("player") or {}
         if pl.get("can_move") is False:
             t_settle: float = time.time()
-            last_sig = None
+            last_sig: tuple | None = None
             while time.time() - t_settle < 2.0:
                 try:
-                    st: dict = self.state(timeout=1.0)
+                    st: dict[Any, Any] | list[Any] | BStr | object | None | Any = self.state()
                 except Exception:
-                    st = None
+                    st: None = None
                 if st is not None:
-                    pl: dict = st.get("player") or {}
-                    sig: tuple = (self._pos_of(st), pl.get("can_move"),
+                    pl = st.get("player") or {}
+                    sig: tuple[tuple[int | None, int | None], bool | None, bool | None, int | None, int | None, int | None] = (self._pos_of(st), pl.get("can_move"),
                            pl.get("moving"), pl.get("rx"), pl.get("ry"),
                            pl.get("d"))
                     if sig != last_sig:
                         self._log(f"settle: pos={sig[0]} "
                                   f"can_move={sig[1]} moving={sig[2]} "
                                   f"rx={sig[3]} ry={sig[4]} d={sig[5]}")
-                        last_sig: tuple = sig
+                        last_sig = sig
                     if sig[1] is not False and not sig[2]:
                         break
                 time.sleep(0.05)
             settle_t: float = time.time() - t_settle
-            st0: dict = self.state()
+            st0 = self.state()
             x0, y0 = self._pos_of(st0)
             map0, scene0 = st0.get("map_id"), st0.get("scene")
             if x0 is None or y0 is None:
                 raise RuntimeError("walk: no player position in state")
         else:
             settle_t: float = 0.0
-        target: tuple[None, None] = (x0 + dx * tiles, y0 + dy * tiles)
+        target: tuple[int | None, int | None] = (x0 + dx * tiles, y0 + dy * tiles)
 
         self._log(f"walk {direction} x{tiles}: ({x0},{y0}) -> {target}"
                   + (f" [settle {settle_t:.2f}s]" if settle_t > 0.05 else ""))
@@ -1202,7 +1217,7 @@ class TAS:
             args=(map0, scene0, release, stop_wd, direction),
             daemon=True)
         wd.start()
-        last: tuple[object, object] = (x0, y0)
+        last: tuple | tuple[object, object] = (x0, y0)
         moved: int = 0
         t_last: float = time.time()
         t_state: float = time.time()
@@ -1211,19 +1226,19 @@ class TAS:
         try:
             while time.time() < deadline:
                 try:
-                    st: dict = self.state(timeout=1.5)
+                    st: dict[Any, Any] | list[Any] | BStr | object | None | Any = self.state()
                 except Exception:
-                    st = None
+                    st: None = None
                 if st is not None:
-                    t_state: float = time.time()
-                    self._last: dict = st
+                    t_state = time.time()
+                    self._last = st
                     if st.get("map_id") != map0 or st.get("scene") != scene0:
                         self._log(f"walk: map/scene changed "
                                   f"({map0}/{scene0} -> "
                                   f"{st.get('map_id')}/{st.get('scene')}), "
                                   f"aborting at {self._pos_of(st)}")
                         break
-                    pl: dict = st.get("player") or {}
+                    pl = st.get("player") or {}
                     if pl.get("can_move") is False:
                         # movement locked (event/dialog/cutscene). Don't
                         # abort on the first locked frame: the previous
@@ -1238,7 +1253,7 @@ class TAS:
                         while time.time() - t_lock < lock_timeout:
                             time.sleep(self._poll_delay(poll))
                             try:
-                                st: dict = self.state(timeout=1.0)
+                                st: dict[Any, Any] | list[Any] | BStr | object | Any = self.state()
                             except Exception:
                                 continue
                             if st is None:
@@ -1246,33 +1261,33 @@ class TAS:
                             if st.get("map_id") != map0 \
                                     or st.get("scene") != scene0:
                                 break
-                            pl: dict = st.get("player") or {}
+                            pl = st.get("player") or {}
                             # position is frozen while can_move is
                             # False, so reaching the target inside the
                             # lock is final — release now or the held
                             # key fires one extra step on the first
                             # usable frame after the lock clears
                             # (walk right 3 stopping at tile 4).
-                            p: tuple = self._pos_of(st)
+                            p: tuple[int | None, int | None] = self._pos_of(st)
                             if d in ("left", "right"):
-                                prog = ((p[0] - x0) * dx
+                                prog: int | None = ((p[0] - x0) * dx
                                         if p[0] is not None else None)
                             else:
-                                prog = ((p[1] - y0) * dy
+                                prog: int | None = ((p[1] - y0) * dy
                                         if p[1] is not None else None)
                             if prog is not None and prog >= tiles:
                                 last: tuple = p
-                                reached: bool = True
+                                reached = True
                                 break
                             if pl.get("can_move") is not False:
-                                recovered: bool = True
+                                recovered = True
                                 break
                             # a message window means the lock needs
                             # input — it can't recover on its own, so
                             # don't sit out the rest of lock_timeout
                             # (bump-into-NPC triggers land here: the
                             # dialog is already open when we return)
-                            dlg: dict = st.get("dlg") or {}
+                            dlg: dict[Any, Any] = st.get("dlg") or {}
                             if dlg.get("open") or dlg.get("showing"):
                                 break
                         if reached:
@@ -1284,9 +1299,9 @@ class TAS:
                         # resume the outer loop on fresh state; reset
                         # the bump timer so the lock isn't counted as
                         # being stuck against a wall
-                        t_last: float = time.time()
+                        t_last = time.time()
                         continue
-                    p: tuple = self._pos_of(st)
+                    p: tuple[int | None, int | None] = self._pos_of(st)
                     # reached OR passed the target along the walk axis:
                     # state reads can stall through an event and miss
                     # intermediate tiles, so p can jump over `target`
@@ -1294,14 +1309,14 @@ class TAS:
                     # then never fire and the held key walks on past
                     # the destination until the deadline.
                     if d in ("left", "right"):
-                        prog = ((p[0] - x0) * dx
+                        prog: int | None = ((p[0] - x0) * dx
                                 if p[0] is not None else None)
                     else:
-                        prog = ((p[1] - y0) * dy
+                        prog: int | None = ((p[1] - y0) * dy
                                 if p[1] is not None else None)
                     if prog is not None and prog >= tiles:
-                        last: tuple = p
-                        reached: bool = True
+                        last = p
+                        reached = True
                         break
                     if p != last:
                         self._log(f"walk {direction}: {last} -> {p}")
@@ -1310,8 +1325,8 @@ class TAS:
                             moved += abs((p[0] or 0) - (last[0] or 0))
                         else:
                             moved += abs((p[1] or 0) - (last[1] or 0))
-                        last: tuple = p
-                        t_last: float = time.time()
+                        last = p
+                        t_last = time.time()
                     elif time.time() - t_last > bump_timeout:
                         break
                 elif time.time() - t_state > 3.0:
@@ -1338,7 +1353,8 @@ class TAS:
         self._verify_walk_end(direction, map0, scene0, last)
         return moved
 
-    def _map_watchdog(self, map0: int, scene0: str, release, stop: threading.Event, direction: str) -> None:
+    # noinspection PyBroadException,PyTypeHints
+    def _map_watchdog(self, map0: int, scene0: str, release: callable, stop: threading.Event, direction: str) -> None:
         """Release a held direction the instant a transfer starts.
 
         The main walk loop polls at ~30ms; a map transfer can complete
@@ -1346,12 +1362,12 @@ class TAS:
         down, costing an extra step in the next room. Polls shared
         memory at 5ms and releases on $game_temp.player_transferring
         (set before the swap, giving maximum lead time) or on the
-        map/scene change itself. Re-sends key-up briefly afterwards:
+        map/scene change itself. Re-sends key-up briefly afterward:
         an injected key-up can sit in the input queue across a heavy
         map load and the new map may sample the stale 'pressed' state.
         No-op on the file protocol (shared_state returns None)."""
         while not stop.is_set():
-            st: dict | None = shared_state()
+            st: dict[Any, Any] | list[Any] | BStr | object | None | Any = shared_state()
             if st is not None and (st.get("transferring")
                                    or st.get("map_id") != map0
                                    or st.get("scene") != scene0):
@@ -1374,16 +1390,18 @@ class TAS:
         a thread so the failsafe doesn't stall the next walk; logs
         only when the settled position differs from what the loop saw.
         """
+
+        # noinspection PyBroadException
         def check() -> None:
             """Log if the settled position differs from the loop's
             last seen position (in-flight step overshoot check)."""
             try:
                 time.sleep(0.15)
-                st_end: dict = self.state(timeout=1.0)
+                st_end: dict[Any, Any] | list[Any] | BStr | object | None | Any = self.state()
                 if st_end is None or st_end.get("map_id") != map0 \
                         or st_end.get("scene") != scene0:
                     return
-                end: tuple = self._pos_of(st_end)
+                end: tuple[int | None, int | None] = self._pos_of(st_end)
                 if end != last:
                     self._log(f"walk {direction}: settled at {end} "
                               f"(loop saw {last})")
@@ -1391,6 +1409,7 @@ class TAS:
                 pass
         threading.Thread(target=check, daemon=True).start()
 
+    # noinspection PyTypeHints,PyBroadException
     def bump(self, direction: str, timeout: float = 15.0, bump_timeout: float = 0.9, poll: float = 0.05) -> int:
         """Hold `direction` until the player is blocked — i.e. walk into
         the obstacle/NPC and stop pressed against it. Returns tiles moved.
@@ -1398,25 +1417,25 @@ class TAS:
         self._log(f"bump {direction}")
         release: callable = self._hold_dir(direction)
         moved: int = 0
-        last = None
+        last: tuple | None = None
         t_last: float = time.time()
         t_state: float = time.time()
         deadline: float = time.time() + timeout
         try:
             while time.time() < deadline:
                 try:
-                    st: dict = self.state(timeout=1.5)
+                    st: dict[Any, Any] | list[Any] | BStr | object | None | Any = self.state()
                 except Exception:
-                    st = None
+                    st: None = None
                 if st is not None:
-                    t_state: float = time.time()
-                    self._last: dict = st
-                    p: tuple = self._pos_of(st)
+                    t_state = time.time()
+                    self._last = st
+                    p: tuple[int | None, int | None] = self._pos_of(st)
                     if p != last:
                         if last is not None:
                             moved += 1
-                        last: tuple = p
-                        t_last: float = time.time()
+                        last = p
+                        t_last = time.time()
                     elif time.time() - t_last > bump_timeout:
                         break
                 elif time.time() - t_state > 3.0:
@@ -1427,10 +1446,8 @@ class TAS:
         self._log(f"bump {direction}: moved {moved} then blocked")
         return moved
 
-    # RMXP facing ints: 2=down 4=left 6=right 8=up
-    _FACE_D: dict = {"down": 2, "left": 4, "right": 6, "up": 8}
-
-    def turn(self, direction: str, timeout: float = 2.0, poll: float = 0.08) -> bool:
+    # noinspection PyTypeHints
+    def turn(self, direction: str | Any, timeout: float = 2.0, poll: float = 0.08) -> bool:
         """Turn to face `direction` (or step once if the way is clear).
 
         Holds the direction until player.d matches instead of tapping:
@@ -1445,7 +1462,7 @@ class TAS:
         False on timeout.
         """
         dname: str = str(direction).lower()
-        want = self._FACE_D.get(dname)
+        want: int | None = self._VDIR4.get(dname)
         if want is None:
             raise ValueError(f"turn: bad direction {direction!r}")
         if self.direction() == want:
@@ -1458,7 +1475,7 @@ class TAS:
         try:
             while time.time() < deadline:
                 if self.direction() == want:
-                    ok: bool = True
+                    ok = True
                     break
                 time.sleep(self._poll_delay(poll))
         finally:
@@ -1466,6 +1483,7 @@ class TAS:
         self._log(f"turn {dname}: {'ok' if ok else 'timeout'}")
         return ok
 
+    # noinspection PyBroadException
     def hold(self, key: str, seconds: float) -> None:
         """Hold a key for a fixed duration (e.g. q to fast-skip)."""
         self._log(f"hold {key} {seconds}s")
@@ -1473,11 +1491,14 @@ class TAS:
         key_down(key)
         try:
             time.sleep(seconds)
+        except Exception:
+            pass
         finally:
             key_up(key)
 
-    def spam(self, key: str, pred, interval: float = 0.0, timeout: float = 60.0,
-             max_taps: int = None, what: str = "condition", diag_every: int = 50) -> bool:
+    # noinspection PyTypeHints,PyBroadException
+    def spam(self, key: str, pred: callable, interval: float = 0.0, timeout: float = 60.0,
+             max_taps: int | None = None, what: str = "condition", diag_every: int = 50) -> bool:
         """Tap `key` every `interval` seconds until pred(state) holds.
 
         Blind-repeat primitive for "press c until X happens" loops
@@ -1491,7 +1512,7 @@ class TAS:
         t0: float = time.time()
         n: int = 0
         fails: int = 0
-        gated_since = None
+        gated_since: float | None = None
         while time.time() - t0 < timeout:
             if max_taps is not None and n >= max_taps:
                 break
@@ -1500,10 +1521,10 @@ class TAS:
                 # the file-protocol fallback needs ~2 input ticks (~50ms+)
                 # — a too-small timeout makes spam tap BLIND (pred never
                 # evaluated) whenever the shm channel hiccups.
-                st: dict = self.state(timeout=0.5)
-                fails: int = 0
+                st: dict[Any, Any] | list[Any] | BStr | object | None | Any = self.state()
+                fails = 0
             except Exception:
-                st = None
+                st: None = None
                 fails += 1
                 if fails >= 10:
                     self._log(f"spam {key} ({what}): state channel dead "
@@ -1524,23 +1545,23 @@ class TAS:
             # number), and heartbeat every ~0.5s of continuous gating in
             # case a wait state isn't reflected in the dlg flags.
             if st is not None and st.get("event"):
-                d: dict = st.get("dlg") or {}
+                d: dict[Any, Any] = st.get("dlg") or {}
                 if not (d.get("wait") or d.get("choice") or d.get("num")):
                     now: float = time.time()
                     if gated_since is None:
-                        gated_since: float = now
+                        gated_since = now
                     elif now - gated_since < 0.5:
                         time.sleep(0.02)
                         continue
                     else:
-                        gated_since: float = now  # heartbeat tap; restart window
+                        gated_since = now  # heartbeat tap; restart window
                 else:
                     gated_since = None
             else:
                 gated_since = None
             if st is not None and diag_every and n and n % diag_every == 0:
-                p: dict = st.get("player") or {}
-                d: dict = st.get("dlg") or {}
+                p: dict[Any, Any] = st.get("player") or {}
+                d: dict[Any, Any] = st.get("dlg") or {}
                 self._log(
                     f"spam {key} #{n}: pos=({p.get('x')},{p.get('y')}) "
                     f"dir={p.get('d')} can_move={p.get('can_move')} "
@@ -1560,17 +1581,18 @@ class TAS:
                   f"after {n} taps ({time.time()-t0:.1f}s)")
         return False
 
-    def hold_until(self, key: str, pred, timeout: float = 30.0,
-                   what: str = "condition", poll: float = 0.25) -> dict:
+    # noinspection PyBroadException
+    def hold_until(self, key: str, pred: callable, timeout: float = 30.0,
+                   what: str = "condition", poll: float = 0.25) -> dict[Any, Any] | list[Any] | BStr | object | None | Any:
         """Hold `key` until pred(state) holds or timeout; always releases.
 
         Unlike hold(), the duration is decided by the wait predicate —
         e.g. hold q until a scene/map change. Focuses the game window
         first so the held key actually reaches it.
         """
-        g = None
+        g: Game | None = None
         try:
-            g: Game = Game()
+            g = Game()
             focus_window(g.hwnd)
         except Exception:
             pass
@@ -1580,6 +1602,8 @@ class TAS:
             key_down(key)
         try:
             return self.wait(pred, timeout=timeout, what=what, poll=poll)
+        except Exception:
+            pass
         finally:
             if use_v:
                 vrelease(key)
@@ -1588,7 +1612,7 @@ class TAS:
             if g is not None:
                 g.close()
 
-    def skip_dialog(self, timeout: float = 60.0, key: str = "q") -> dict:
+    def skip_dialog(self, timeout: float = 60.0, key: str = "q") -> dict[Any, Any] | list[Any] | BStr | object | None | Any:
         """Hold the skip key until the dialog/message window closes.
 
         `q` maps to engine L = XRXS9 high-speed skip: fast-forwards
@@ -1600,19 +1624,18 @@ class TAS:
             self._log("skip_dialog: no dialog open")
             return self._ensure()
         return self.hold_until(
-            key, lambda s: not self._dlg_open(s),
+            key, lambda _: not self.in_dialog(),
             timeout=timeout, what="dialog closed")
 
     # ---------- scripting helpers ----------
-    def seq(self, *actions) -> None:
+    def seq(self, *actions: tuple[Any, str | callable | Any | ...]) -> None:
         """Run a sequence of callables/strings. Strings are treated as
         'walk <dir>' if in dirs else 'tap <key>'."""
-        dirs: tuple[str, ...] = ("up", "down", "left", "right")
         for a in actions:
             if callable(a):
                 a(self)
             elif isinstance(a, str):
-                parts = a.split()
+                parts: list[str] = a.split()
                 if parts[0] == "walk" and len(parts) > 1:
                     self.walk(parts[1], int(parts[2]) if len(parts) > 2 else 1)
                 elif parts[0] == "wait_frames" and len(parts) > 1:
@@ -1628,42 +1651,45 @@ class TAS:
 
     # ---------- internals ----------
     @staticmethod
-    def _dlg_open(s: dict) -> bool:
+    def _dlg_open(s: dict[Any, Any] | list[Any] | BStr | object | None | Any) -> bool:
         """True if state `s` shows an open or showing message window."""
-        d: dict = (s or {}).get("dlg") or {}
+        d: dict[Any, Any] = (s or {}).get("dlg") or {}
         return bool(d.get("open") or d.get("showing"))
 
     @staticmethod
-    def _pos_of(s: dict) -> tuple:
+    def _pos_of(s: dict[Any, Any] | list[Any] | BStr | object | None | Any) -> tuple[int | None, int | None]:
         """Player tile position (x, y) from a raw state dict."""
-        p: dict = (s or {}).get("player") or {}
+        p: dict[Any, Any] = (s or {}).get("player") or {}
         return p.get("x"), p.get("y")
 
     @staticmethod
-    def _sw_of(s: dict, i: int) -> bool:
+    def _sw_of(s: dict[Any, Any] | list[Any] | BStr | object | None | Any, i: int) -> bool:
         """Switch `i` value from a raw state dict (False if absent)."""
-        sw: list = (s or {}).get("switches") or []
+        sw: list[int | None] = (s or {}).get("switches") or []
         return bool(sw[i]) if i < len(sw) else False
 
     @staticmethod
-    def _var_of(s: dict, i: int) -> int | None:
+    def _var_of(s: dict[Any, Any] | list[Any] | BStr | object | None | Any, i: int) -> int | None:
         """Variable `i` value from a raw state dict (None if absent)."""
-        vs: list = (s or {}).get("vars") or []
+        vs: list[int | None] = (s or {}).get("vars") or []
         return vs[i] if i < len(vs) else None
 
     @staticmethod
-    def _snap(st: dict) -> tuple:
-        """Compact state signature for change detection."""
-        p: dict = (st or {}).get("player") or {}
+    def _snap(st: dict[Any, Any] | list[Any] | BStr | object | None | Any) -> tuple[str | None, int | None, int | None, int | None, list[int | None] | None, list[int | Any | None] | None, int | None, int | None]:
+        """Compact state signature for change detection.
+        :rtype: tuple[str | None, int | None, int | None, int | None, list[int | None] | None, list[int | Any | None] | None, int | None, int | None]
+        """
+        p: dict[Any, Any] = (st or {}).get("player") or {}
         return (st.get("scene"), st.get("map_id"), p.get("x"), p.get("y"),
                 st.get("vars"), st.get("switches"),
                 st.get("gold"), st.get("steps"))
 
 
 # convenience module-level functions
-_default = None
+_default: TAS | None = None
 
 
+# noinspection PyBroadException
 def ensure_game(timeout: int = 120) -> Game:
     """Find the Game.exe window, launching it if necessary.
 

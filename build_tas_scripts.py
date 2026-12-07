@@ -714,7 +714,7 @@ def main() -> None:
         if a.startswith("--out="):
             out = a.split("=", 1)[1]
 
-    obj: object | list[Any] | list[tuple[Any, Any | BStr, Any | BStr | bytes]] | tuple[Any] | tuple[tuple[Any, Any | BStr, Any | BStr | bytes]] | RPGObj | StructObj | BStr | bytes = load_file(src_rxdata)
+    obj: object | list[Any] | list[tuple[Any, Any | BStr, Any | BStr | bytes]] | tuple[Any] | tuple[tuple[Any, Any | BStr, Any | BStr | bytes]] | RPGObj | StructObj | BStr | bytes | dict[Any, Any] = load_file(src_rxdata)
     entries: list[tuple[int, bytes, bytes]] = [(int(e[0]), bytes(e[1]), bytes(e[2])) for e in obj]
 
     existing_ids: set[int] = {e[0] for e in entries}
