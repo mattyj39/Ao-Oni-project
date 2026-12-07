@@ -99,7 +99,7 @@ def _make_noactivate() -> None:
     found: list[int] = []
 
     @ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
-    def cb(handle: int) -> bool:
+    def cb(handle: int, _: int) -> bool:
         """EnumWindows callback: collect the 'TAS KILLBOX' toplevel."""
         buf: Array[c_wchar] = ctypes.create_unicode_buffer(64)
         u.GetWindowTextW(handle, buf, 64)

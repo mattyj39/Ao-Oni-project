@@ -1628,7 +1628,7 @@ class TAS:
             timeout=timeout, what="dialog closed")
 
     # ---------- scripting helpers ----------
-    def seq(self, *actions: tuple[Any, str | callable | Any | ...]) -> None:
+    def seq(self, *actions: tuple[Any, str | object | Any]) -> None:
         """Run a sequence of callables/strings. Strings are treated as
         'walk <dir>' if in dirs else 'tap <key>'."""
         for a in actions:
