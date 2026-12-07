@@ -897,7 +897,7 @@ def seg_takeshi_oni_dodge(tas: TAS, cheat: bool = False) -> None:
 def seg_double_oni_dodge(tas: TAS) -> None:
     """map 2 -> map 32 -> map 2 -> map 27 -> map 40 -> map 43
     -> map 40 -> map 43: push the plant, open the numpad lock
-    (1237), dodge both onis through maps 40/43."""
+    (1237), dodge both oni's through maps 40/43."""
     _expect_map(tas, 2)
     tas.open_item_menu()
     tas.item_use(12)

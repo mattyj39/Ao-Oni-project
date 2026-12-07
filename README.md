@@ -81,30 +81,30 @@ Two independent channels into the running game:
 
 ## File map
 
-| Path | Purpose |
-|---|---|
-| `rgssad_extract.py` | RGSSAD v1 extractor (XOR key `0xDEADCAFE`, `k*7+3` rotation) — one-time `extracted/` unpack |
-| `rgssad_repack.py` | RGSSAD v1 repacker; verified byte-identical roundtrip |
-| `marshal_load.py` | Ruby Marshal 4.8 reader → Python objects (`BStr`, `Sym`, `RPGObj`, `StructObj`, `Unpacked`) |
-| `marshal_dump.py` | Marshal writer for arrays/ints/strings/hashes (no symlinks) |
-| `rxdata_dump.py` | `.rxdata` → readable text; `--scripts` mode extracts+inflates script sources |
-| `build_tas_scripts.py` | builds patched `Scripts.rxdata` with `TAS_State` injected before `Main` |
-| `instrument.py` | Win32 layer (process/window/capture/input/memory) |
-| `ruby.py` | Ruby 1.8 heap helpers (`RubyMem`: fixnum decode, pointer chase, RString info) — memory-channel fallback |
-| `tas.py` | CLI + shared-memory/virtual-input layer: `find cap state tap down up click walk hold mem ...`; `shared_state()`, `vpress/vtap/vdir4/vclear`, `release_all()` |
-| `tas_gui.py` | Tkinter live dashboard (NOACTIVATE window): scene/frame/map/player/name/gold/vars/switches/self-switches translated to English + state-verified key buttons |
-| `taslib.py` | **TAS scripting API** — `TAS` class: state queries, `wait_*` predicates, `walk`/`tap`/`tap_until`/`press`/`hold`/`spam`, `num_set`/`name_set`/`item_use`/`set_var`/`set_switch`, `seq()`, English names |
-| `run_tas.py` | **full-game TAS run**: 24 segments plate→blue_piece_3 + `seg_credits`; CLI `--boot new\|load\|none`, `--from/--to/--only`, `--slot`, `--cheat`, `--name`, `--credits` |
-| `killbox.py` | always-on-top panic window (NOACTIVATE): kill Game.exe / TAS python procs, release held keys (vclear + OS key_ups) |
-| `translations.json` | 263 JP→EN entries for variable/switch/map names |
-| `extracted/` | all 417 files unpacked from `Game.rgssad` |
-| `dumps/` | readable dumps of every `.rxdata` + `_map_index.txt` |
-| `scripts/` | 103 zlib-inflated Ruby scripts + `_index.txt` |
-| `game/` | self-contained game install: `Game.exe`, patched `Game.rgssad`, `Audio/`, saves |
-| `game_original/` | pristine pre-TAS backup of the game install |
-| `screenshots/` | captured frames |
-| `artifacts/` | one-off test files (marker rxdata, test archives) |
-| `LOG.md` | chronological progress log + TODO |
+| Path                   | Purpose                                                                                                                                                                                                 |
+|------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `rgssad_extract.py`    | RGSSAD v1 extractor (XOR key `0xDEADCAFE`, `k*7+3` rotation) — one-time `extracted/` unpack                                                                                                             |
+| `rgssad_repack.py`     | RGSSAD v1 repacker; verified byte-identical roundtrip                                                                                                                                                   |
+| `marshal_load.py`      | Ruby Marshal 4.8 reader → Python objects (`BStr`, `Sym`, `RPGObj`, `StructObj`, `Unpacked`)                                                                                                             |
+| `marshal_dump.py`      | Marshal writer for arrays/ints/strings/hashes (no symlinks)                                                                                                                                             |
+| `rxdata_dump.py`       | `.rxdata` → readable text; `--scripts` mode extracts+inflates script sources                                                                                                                            |
+| `build_tas_scripts.py` | builds patched `Scripts.rxdata` with `TAS_State` injected before `Main`                                                                                                                                 |
+| `instrument.py`        | Win32 layer (process/window/capture/input/memory)                                                                                                                                                       |
+| `ruby.py`              | Ruby 1.8 heap helpers (`RubyMem`: fixnum decode, pointer chase, RString info) — memory-channel fallback                                                                                                 |
+| `tas.py`               | CLI + shared-memory/virtual-input layer: `find cap state tap down up click walk hold mem ...`; `shared_state()`, `vpress/vtap/vdir4/vclear`, `release_all()`                                            |
+| `tas_gui.py`           | Tkinter live dashboard (NOACTIVATE window): scene/frame/map/player/name/gold/vars/switches/self-switches translated to English + state-verified key buttons                                             |
+| `taslib.py`            | **TAS scripting API** — `TAS` class: state queries, `wait_*` predicates, `walk`/`tap`/`tap_until`/`press`/`hold`/`spam`, `num_set`/`name_set`/`item_use`/`set_var`/`set_switch`, `seq()`, English names |
+| `run_tas.py`           | **full-game TAS run**: 24 segments plate→blue_piece_3 + `seg_credits`; CLI `--boot new\|load\|none`, `--from/--to/--only`, `--slot`, `--cheat`, `--name`, `--credits`                                   |
+| `killbox.py`           | always-on-top panic window (NOACTIVATE): kill Game.exe / TAS python procs, release held keys (vclear + OS key_ups)                                                                                      |
+| `translations.json`    | 263 JP→EN entries for variable/switch/map names                                                                                                                                                         |
+| `extracted/`           | all 417 files unpacked from `Game.rgssad`                                                                                                                                                               |
+| `dumps/`               | readable dumps of every `.rxdata` + `_map_index.txt`                                                                                                                                                    |
+| `scripts/`             | 103 zlib-inflated Ruby scripts + `_index.txt`                                                                                                                                                           |
+| `game/`                | self-contained game install: `Game.exe`, patched `Game.rgssad`, `Audio/`, saves                                                                                                                         |
+| `game_original/`       | pristine pre-TAS backup of the game install                                                                                                                                                             |
+| `screenshots/`         | captured frames                                                                                                                                                                                         |
+| `artifacts/`           | one-off test files (marker rxdata, test archives)                                                                                                                                                       |
+| `LOG.md`               | chronological progress log + TODO                                                                                                                                                                       |
 
 ## Key facts learned
 
@@ -185,7 +185,7 @@ Repo: `github.com/mattyj39/Ao-Oni-project`, branch `main`.
   `build_tas_scripts.py`, rebuild `artifacts/Scripts_tas_vN.rxdata`,
   repack into `artifacts/Game_tas_vN.rgssad`, copy over `game/Game.rgssad`,
   restart `game/Game.exe`, verify `python tas.py state`
-  shows the new `tl` value. Commit the new artifacts afterwards.
+  shows the new `tl` value. Commit the new artifacts afterward.
 
 ## Status / next steps
 

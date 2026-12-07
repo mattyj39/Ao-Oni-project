@@ -5,14 +5,13 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="9e9d3372-1bf3-4b9a-8bfc-0f2f23686c76" name="Changes" comment="manual annotation tweak #3">
-      <change beforePath="$PROJECT_DIR$/.gitignore" beforeDir="false" afterPath="$PROJECT_DIR$/.gitignore" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/tas.rb" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.idea/dictionaries/project.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/dictionaries/project.xml" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/LOG.md" beforeDir="false" afterPath="$PROJECT_DIR$/LOG.md" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/README.md" beforeDir="false" afterPath="$PROJECT_DIR$/README.md" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/build_tas_scripts.py" beforeDir="false" afterPath="$PROJECT_DIR$/build_tas_scripts.py" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/game/Game.exe.lnk" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/game/Game.rgssad" beforeDir="false" afterPath="$PROJECT_DIR$/game/Game.rgssad" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/tas.py" beforeDir="false" afterPath="$PROJECT_DIR$/tas.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/extracted/script_24259234.rb" beforeDir="false" afterPath="$PROJECT_DIR$/extracted/script_24259234.rb" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/run_tas.py" beforeDir="false" afterPath="$PROJECT_DIR$/run_tas.py" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -29,6 +28,18 @@
   <component name="Git.Settings">
     <option name="RECENT_GIT_ROOT_PATH" value="$PROJECT_DIR$" />
   </component>
+  <component name="GitHubPullRequestSearchHistory">{
+  &quot;lastFilter&quot;: {
+    &quot;state&quot;: &quot;OPEN&quot;,
+    &quot;assignee&quot;: &quot;mattyj39&quot;
+  }
+}</component>
+  <component name="GithubPullRequestsUISettings">{
+  &quot;selectedUrlAndAccountId&quot;: {
+    &quot;url&quot;: &quot;https://github.com/mattyj39/Ao-Oni-project.git&quot;,
+    &quot;accountId&quot;: &quot;b700e82e-dc81-4c37-892c-ec1b482c2a58&quot;
+  }
+}</component>
   <component name="HighlightingSettingsPerFile">
     <setting file="file://$PROJECT_DIR$/marshal_load.py" root0="FORCE_HIGHLIGHTING" />
   </component>
@@ -43,24 +54,25 @@
     <option name="hideEmptyMiddlePackages" value="true" />
     <option name="showLibraryContents" value="true" />
   </component>
-  <component name="PropertiesComponent">{
-  &quot;keyToString&quot;: {
-    &quot;ModuleVcsDetector.initialDetectionPerformed&quot;: &quot;true&quot;,
-    &quot;Python.instrument.executor&quot;: &quot;Run&quot;,
-    &quot;Python.killbox.executor&quot;: &quot;Run&quot;,
-    &quot;Python.run_tas.executor&quot;: &quot;Run&quot;,
-    &quot;Python.tas_gui.executor&quot;: &quot;Run&quot;,
-    &quot;Python.taslib.executor&quot;: &quot;Run&quot;,
-    &quot;Python.update_pip.executor&quot;: &quot;Run&quot;,
-    &quot;RunOnceActivity.ShowReadmeOnStart&quot;: &quot;true&quot;,
-    &quot;RunOnceActivity.TerminalTabsStorage.copyFrom.TerminalArrangementManager.252&quot;: &quot;true&quot;,
-    &quot;RunOnceActivity.git.unshallow&quot;: &quot;true&quot;,
-    &quot;SHARE_PROJECT_CONFIGURATION_FILES&quot;: &quot;true&quot;,
-    &quot;git-widget-placeholder&quot;: &quot;main&quot;,
-    &quot;last_opened_file_path&quot;: &quot;C:/Users/demon/PycharmProjects/Ao Oni project/game&quot;,
-    &quot;settings.editor.selected.configurable&quot;: &quot;editor.preferences.inline.completion&quot;
+  <component name="PropertiesComponent"><![CDATA[{
+  "keyToString": {
+    "ModuleVcsDetector.initialDetectionPerformed": "true",
+    "Python.instrument.executor": "Run",
+    "Python.killbox.executor": "Run",
+    "Python.run_tas.executor": "Run",
+    "Python.tas_gui.executor": "Run",
+    "Python.taslib.executor": "Run",
+    "Python.update_pip.executor": "Run",
+    "RunOnceActivity.ShowReadmeOnStart": "true",
+    "RunOnceActivity.TerminalTabsStorage.copyFrom.TerminalArrangementManager.252": "true",
+    "RunOnceActivity.git.unshallow": "true",
+    "SHARE_PROJECT_CONFIGURATION_FILES": "true",
+    "git-widget-placeholder": "main",
+    "ignore.virus.scanning.warn.message": "true",
+    "last_opened_file_path": "C:/Users/demon/PycharmProjects/Ao Oni project/game",
+    "settings.editor.selected.configurable": "preferences.pluginManager"
   }
-}</component>
+}]]></component>
   <component name="RecentsManager">
     <key name="CopyFile.RECENT_KEYS">
       <recent name="C:\Users\demon\PycharmProjects\Ao Oni project\game" />
@@ -72,7 +84,7 @@
   <component name="SharedIndexes">
     <attachedChunks>
       <set>
-        <option value="bundled-python-sdk-ce6832f46686-7b97d883f26b-com.jetbrains.pycharm.pro.sharedIndexes.bundled-PY-252.25557.178" />
+        <option value="bundled-python-sdk-164cda30dcd9-0af03a5fa574-com.jetbrains.pycharm.pro.sharedIndexes.bundled-PY-252.26830.99" />
       </set>
     </attachedChunks>
   </component>
@@ -142,6 +154,17 @@
     </task>
     <option name="localTasksCounter" value="8" />
     <servers />
+  </component>
+  <component name="Vcs.Log.Tabs.Properties">
+    <option name="TAB_STATES">
+      <map>
+        <entry key="MAIN">
+          <value>
+            <State />
+          </value>
+        </entry>
+      </map>
+    </option>
   </component>
   <component name="VcsManagerConfiguration">
     <MESSAGE value="more" />
