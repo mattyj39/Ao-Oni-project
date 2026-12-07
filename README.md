@@ -4,8 +4,9 @@ Tool-assisted speedrun tooling for **Ao Oni** (Ao Oni / "Ao Oni" v6.23, an
 RPG Maker XP fangame, Italian translation by TheDekulink). Target: complete
 the game with frame-accurate inputs and live game-state readback.
 
-The real game lives at `C:\Users\demon\Desktop\Giochi\aooni\` (the `.lnk` in
-`game/` points there; `Audio/` must sit next to `Game.exe`).
+The game install lives inside the repo at `game/` (`Game.exe` +
+`Game.rgssad` + `Audio/` must sit together; saves are `Save*.rxdata`
+next to the exe). `game_original/` is the pristine pre-TAS backup.
 
 ## Architecture
 
@@ -99,8 +100,8 @@ Two independent channels into the running game:
 | `extracted/` | all 417 files unpacked from `Game.rgssad` |
 | `dumps/` | readable dumps of every `.rxdata` + `_map_index.txt` |
 | `scripts/` | 103 zlib-inflated Ruby scripts + `_index.txt` |
-| `game/` | local copy of game files + `.lnk` to real install |
-| `game_original/` | pristine backup of `Desktop\Giochi\aooni` |
+| `game/` | self-contained game install: `Game.exe`, patched `Game.rgssad`, `Audio/`, saves |
+| `game_original/` | pristine pre-TAS backup of the game install |
 | `screenshots/` | captured frames |
 | `artifacts/` | one-off test files (marker rxdata, test archives) |
 | `LOG.md` | chronological progress log + TODO |
@@ -138,7 +139,7 @@ python rxdata_dump.py --scripts extracted/Data/Scripts.rxdata scripts
 # or the TAS_State entry gets duplicated):
 python build_tas_scripts.py --out=artifacts/Scripts_tas_vN.rxdata
 python rgssad_repack.py game_original/Game.rgssad artifacts/Game_tas_vN.rgssad "Data\Scripts.rxdata" artifacts/Scripts_tas_vN.rxdata
-cp artifacts/Game_tas_vN.rgssad "C:\Users\demon\Desktop\Giochi\aooni\Game.rgssad"
+cp artifacts/Game_tas_vN.rgssad game/Game.rgssad
 # restart Game.exe
 
 # live queries
@@ -172,17 +173,18 @@ Repo: `github.com/mattyj39/Ao-Oni-project`, branch `main`.
 - **Tracked**: all tooling (`*.py`), `translations.json`, `LOG.md`,
   `README.md`, `artifacts/` (built `Scripts_tas*.rxdata` +
   `Game_tas*.rgssad`), `extracted/` + `dumps/` + `scripts/` (unpacked
-  game data), `game_original/` (pristine game backup).
+  game data), `game/` (runnable install), `game_original/` (pristine
+  game backup).
   `__pycache__/` and `nul` are gitignored; `.idea/` is tracked.
-- **Not tracked / local-only**: the live game install at
-  `Desktop\Giochi\aooni\` — never commit anything from there.
+- **Not tracked / local-only**: `game/Save*.rxdata` and runtime
+  `game/tas_*` files (gitignored).
 - **Workflow**: edit → `python -m py_compile <file>` sanity check →
   update `LOG.md` (chronological `[x]` entries) → commit → push.
   Commit messages are short imperative summaries.
 - **Deploying a new TAS build**: bump the `tl` marker in
   `build_tas_scripts.py`, rebuild `artifacts/Scripts_tas_vN.rxdata`,
-  repack into `artifacts/Game_tas_vN.rgssad`, copy over the live
-  `Game.rgssad`, restart `Game.exe`, verify `python tas.py state`
+  repack into `artifacts/Game_tas_vN.rgssad`, copy over `game/Game.rgssad`,
+  restart `game/Game.exe`, verify `python tas.py state`
   shows the new `tl` value. Commit the new artifacts afterwards.
 
 ## Status / next steps

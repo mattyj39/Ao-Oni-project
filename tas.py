@@ -41,7 +41,7 @@ def _norm_key(k: BStr | Any) -> str | object | Any:
     """Convert a BStr dict key to plain str; pass others through."""
     return k.text() if isinstance(k, BStr) else k
 
-GAME_DIR: str = r"C:\Users\demon\Desktop\Giochi\aooni"
+GAME_DIR: str = os.path.join(os.path.dirname(os.path.abspath(__file__)), "game")
 
 # user-facing key name -> engine symbol tracked in the state dump.
 # Verified on this install (custom key config, no NUMBER*/ESC constants):

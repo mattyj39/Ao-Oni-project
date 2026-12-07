@@ -349,6 +349,13 @@
       `oni_distance`/`trig_frame`/`find_game_window`/`switch_by_name`/
       `_name_route`/`fixnum`/`_shm_connect` -> `| None` where applicable.
 
+- [x] **Self-contained game dir (TASv25)**: the live install moved from
+      `Desktop\Giochi\aooni` into `game/` — `GAME_DIR` in `tas.py` and
+      `build_tas_scripts.py` now resolve relative to the repo, the
+      injected Ruby uses cwd-relative `tas_loaded.txt`/`tas_shm.txt`
+      (`DIR = Dir.pwd`), `Audio/` + `Save*.rxdata` copied in, stale
+      `Game.exe.lnk` removed. Deploy target is now `game/Game.rgssad`.
+
 ## Todo / next
 
 - [ ] TAS movie recorder: log inputs + frame numbers per segment for

@@ -12,12 +12,13 @@ from typing import Any
 from marshal_load import load_file, BStr, RPGObj, StructObj
 from marshal_dump import marshal_dump
 
-GAME_DIR: str = r"C:\Users\demon\Desktop\Giochi\aooni"
-DEFAULT_OUT: str = os.path.join(GAME_DIR, "Data", "Scripts.rxdata")
+GAME_DIR: str = os.path.join(os.path.dirname(os.path.abspath(__file__)), "game")
+DEFAULT_OUT: str = os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                                "artifacts", "Scripts_tas.rxdata")
 
 TAS_RUBY: str = r'''
 # ==== TAS state dump (injected) ====
-File.open('C:/Users/demon/Desktop/Giochi/aooni/tas_loaded.txt', 'w') {|f| f.write('TASv3 scripts loaded')}
+File.open('tas_loaded.txt', 'w') {|f| f.write('TASv3 scripts loaded')}
 $tas_n = 0
 $tas_in = 0
 $tas_fps = 0
@@ -52,7 +53,7 @@ begin
 rescue
 end
 module TASDump
-  DIR = 'C:/Users/demon/Desktop/Giochi/aooni'
+  DIR = Dir.pwd
   SHM_NAME = 'Local\\TAS_Shared'
   SHM_SIZE = 8 * 1024 * 1024
   SHM_MAGIC = 0x5F534154
@@ -180,7 +181,7 @@ module TASDump
 
   def self.build_state
     s = {}
-    s['tl'] = 'TASv24'
+    s['tl'] = 'TASv25'
       s['frame'] = $tas_n
       s['tickms'] = $tas_tick_ms || 0
       s['in'] = $tas_in
