@@ -386,6 +386,15 @@
       `--speedrun`, `_kill_dev_tools` (kills tas_gui/killbox by window
       pid) only under `--dev` — unrelated helper windows are ignored.
 
+- [x] **--fullscreen flag**: after `ensure_game()` returns, sends a
+      real OS `alt+enter` (SendInput — the RGSS player reads the combo
+      at OS/DirectInput layer, not via virtual input), then polls ~5s
+      for the window rect to cover the monitor. No-ops when the window
+      already covers the screen (`--boot none` + already fullscreen).
+      Skips `_center_game` when active. Incompatible with `--dev` and
+      `--speedrun` (the game's odd aspect ratio makes the LiveSplit
+      window cover half the screen in fullscreen).
+
 ## Todo / next
 
 - [ ] TAS movie recorder: log inputs + frame numbers per segment for

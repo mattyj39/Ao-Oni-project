@@ -30,6 +30,7 @@ Usage:
                                              # only: new boot, all segments)
   python run_tas.py --dev                      # + tas_gui right-third,
                                              # killbox top-center
+  python run_tas.py --fullscreen               # game fullscreen (alt+enter)
 """
 
 import ctypes
@@ -46,7 +47,8 @@ sys.path.insert(0, HERE)
 
 from tas import release_all  # noqa: E402
 from taslib import TAS, ensure_game  # noqa: E402
-from instrument import (tap_key, user32, _enum_windows, find_pid,
+from instrument import (tap_key, key_down, key_up, focus_window,
+                        user32, _enum_windows, find_pid,
                         Game, RECT)  # noqa: E402
 from marshal_load import BStr
 
@@ -82,6 +84,9 @@ options:
   --dev                 open tas_gui docked to the right third of the
                         screen (full height) and killbox top-center,
                         then run the TAS normally
+  --fullscreen          switch the game to fullscreen (alt+enter) right
+                        after its window appears; no-op if already
+                        fullscreen. Incompatible with --dev/--speedrun
   --help                show this message and exit
 """
 
@@ -248,6 +253,26 @@ def _kill_dev_tools() -> None:
     for pid in pids:
         subprocess.run(["taskkill", "/F", "/PID", str(pid)],
                        capture_output=True)
+
+
+def _is_fullscreen(hwnd: int) -> bool:
+    """True when the window's rect covers the whole primary monitor
+    (fullscreen borderless), vs. a windowed/maximized rect."""
+    r: RECT = _win_rect(hwnd)
+    sw, sh = _screen_wh()
+    return r.left <= 0 and r.top <= 0 and r.right >= sw and r.bottom >= sh
+
+
+def _toggle_fullscreen(hwnd: int) -> None:
+    """OS-level alt+enter — the game's fullscreen toggle. Real key
+    events (not virtual input): the RGSS player reads this combo at
+    the OS/DirectInput layer."""
+    focus_window(hwnd)
+    key_down("alt")
+    time.sleep(0.05)
+    tap_key("enter", hold_ms=60)
+    time.sleep(0.05)
+    key_up("alt")
 
 
 def _place_dev_tools() -> None:
@@ -1709,10 +1734,10 @@ def seg_credits(tas: TAS) -> None:
     tas.hold_until("q", lambda _: tas.map_id() == 35, timeout=300, what="cutscene")
 
 
-def _parse(argv: list[str]) -> tuple[str, list[str], int | None, bool, str | None, bool, bool, bool]:
+def _parse(argv: list[str]) -> tuple[str, list[str], int | None, bool, str | None, bool, bool, bool, bool]:
     """Parse CLI args -> (boot, segment names, save slot or None,
     cheat flag or None, name or None, credits flag, speedrun flag,
-    dev flag)."""
+    dev flag, fullscreen flag)."""
     boot: str = "new"
     only: str | None = None
     start: str | None = None
@@ -1723,6 +1748,7 @@ def _parse(argv: list[str]) -> tuple[str, list[str], int | None, bool, str | Non
     cred: bool = False
     speedrun: bool = False
     dev: bool = False
+    fullscreen: bool = False
     i: int = 0
     while i < len(argv):
         a: str = argv[i]
@@ -1759,9 +1785,15 @@ def _parse(argv: list[str]) -> tuple[str, list[str], int | None, bool, str | Non
             speedrun = True
         elif a == "--dev":
             dev = True
+        elif a == "--fullscreen":
+            fullscreen = True
         i += 1
     if slot is not None and not 1 <= slot <= 4:
         raise SystemExit("--slot must be 1-4")
+    if fullscreen and dev:
+        raise SystemExit("--fullscreen is incompatible with --dev")
+    if fullscreen and speedrun:
+        raise SystemExit("--fullscreen is incompatible with --speedrun")
     if speedrun and boot != "new":
         raise SystemExit("--speedrun requires --boot new")
     names: list[str] = [n for n, _, _ in SEGMENTS]
@@ -1792,7 +1824,7 @@ def _parse(argv: list[str]) -> tuple[str, list[str], int | None, bool, str | Non
             "--credits requires the run to reach the last segment "
             f"('{names[-1]}') — selection ends at '{sel[-1]}'; "
             "drop --to/--only or extend it")
-    return boot, sel, slot, cheat, name, cred, speedrun, dev
+    return boot, sel, slot, cheat, name, cred, speedrun, dev, fullscreen
 
 
 # noinspection PyTypeHints
@@ -1800,10 +1832,25 @@ def main(argv: list[str] | None = None) -> None:
     """Entry point: parse args, ensure the game is running, boot,
     run the selected segments (+ optional credits), always release
     held keys on exit."""
-    boot, sel, slot, cheat, name, cred, speedrun, dev = _parse(
+    boot, sel, slot, cheat, name, cred, speedrun, dev, fullscreen = _parse(
         sys.argv[1:] if argv is None else argv)
     g: Game = ensure_game()
-    _center_game(g.hwnd)   # game window always centered, any command
+    if fullscreen:
+        # window already covers the screen -> nothing to do (e.g.
+        # --boot none with the game already fullscreen)
+        if _is_fullscreen(g.hwnd):
+            print(">>> fullscreen: already fullscreen", flush=True)
+        else:
+            _toggle_fullscreen(g.hwnd)
+            for _ in range(50):
+                if _is_fullscreen(g.hwnd):
+                    break
+                time.sleep(0.1)
+            else:
+                print(">>> fullscreen: WARN still windowed after "
+                      "alt+enter", flush=True)
+    else:
+        _center_game(g.hwnd)   # game window always centered, any command
     g.close()
 
     def _tas_death_cleanup() -> None:

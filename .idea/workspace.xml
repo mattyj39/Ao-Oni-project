@@ -5,7 +5,6 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="9e9d3372-1bf3-4b9a-8bfc-0f2f23686c76" name="Changes" comment="manual annotation tweak #4">
-      <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/run_tas.py" beforeDir="false" afterPath="$PROJECT_DIR$/run_tas.py" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
