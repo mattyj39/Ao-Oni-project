@@ -28,6 +28,8 @@ Usage:
   python run_tas.py --speedrun                 # OS 's' key after name OK +
                                              # at each segment end (full run
                                              # only: new boot, all segments)
+  python run_tas.py --dev                      # + tas_gui right-third,
+                                             # killbox top-center
 """
 
 import ctypes
@@ -45,7 +47,7 @@ sys.path.insert(0, HERE)
 from tas import release_all  # noqa: E402
 from taslib import TAS, ensure_game  # noqa: E402
 from instrument import (tap_key, user32, _enum_windows, find_pid,
-                        RECT)  # noqa: E402
+                        Game, RECT)  # noqa: E402
 from marshal_load import BStr
 
 
@@ -77,6 +79,9 @@ options:
                         at the end of every segment (not credits).
                         Requires --boot new and a full run: no --only,
                         and --from/--to must not truncate the segments
+  --dev                 open tas_gui docked to the right third of the
+                        screen (full height) and killbox top-center,
+                        then run the TAS normally
   --help                show this message and exit
 """
 
@@ -189,6 +194,84 @@ def _os_tap(key: str = SPEEDRUN_KEY) -> None:
     external program (global hotkey listener, splitter, etc.) sees
     it, not the game."""
     tap_key(key)
+
+
+# ---------- window placement ----------
+
+def _screen_wh() -> tuple[int, int]:
+    """Primary monitor size in pixels."""
+    return user32.GetSystemMetrics(0), user32.GetSystemMetrics(1)
+
+
+def _win_rect(hwnd: int) -> RECT:
+    """Current screen rect of a window."""
+    r: RECT = RECT()
+    user32.GetWindowRect(hwnd, ctypes.byref(r))
+    return r
+
+
+def _move(hwnd: int, x: int, y: int, w: int, h: int) -> None:
+    """Move/resize a window. MoveWindow, not SetWindowPos — the latter
+    fails on some of these windows (e.g. LiveSplit's)."""
+    user32.MoveWindow(hwnd, x, y, w, h, True)
+
+
+def _wait_window(title_contains: str, timeout: float = 30.0) -> int | None:
+    """Poll for a visible top-level window whose title contains
+    `title_contains` (case-insensitive); returns its hwnd or None."""
+    deadline: float = time.time() + timeout
+    while time.time() < deadline:
+        wins = _enum_windows(title_contains=title_contains)
+        if wins:
+            return max(wins, key=lambda w: w[3].width * w[3].height)[0]
+        time.sleep(0.1)
+    return None
+
+
+def _center_game(hwnd: int) -> None:
+    """Center the game window on the primary monitor, keeping its
+    current size."""
+    r: RECT = _win_rect(hwnd)
+    w: int = r.right - r.left
+    h: int = r.bottom - r.top
+    sw, sh = _screen_wh()
+    _move(hwnd, (sw - w) // 2, (sh - h) // 2, w, h)
+
+
+def _kill_dev_tools() -> None:
+    """Force-kill the tas_gui/killbox processes spawned by --dev,
+    matched by their window titles (pid comes from the enum)."""
+    pids: set[int] = set()
+    for title in ("ao oni tas", "tas killbox"):
+        for _hwnd, pid, _t, _r in _enum_windows(title_contains=title):
+            pids.add(pid)
+    for pid in pids:
+        subprocess.run(["taskkill", "/F", "/PID", str(pid)],
+                       capture_output=True)
+
+
+def _place_dev_tools() -> None:
+    """--dev: spawn tas_gui docked to the right third of the screen
+    (full height) and killbox at top-center, then leave them running."""
+    sw, sh = _screen_wh()
+    gui: subprocess.Popen = subprocess.Popen(
+        [sys.executable, os.path.join(HERE, "tas_gui.py")])
+    hwnd: int | None = _wait_window("ao oni tas")
+    if hwnd is not None:
+        _move(hwnd, sw - sw // 3, 0, sw // 3, sh)
+        print(">>> dev: tas_gui docked right", flush=True)
+    else:
+        print(">>> dev: WARN tas_gui window not found", flush=True)
+    kb: subprocess.Popen = subprocess.Popen(
+        [sys.executable, os.path.join(HERE, "killbox.py")])
+    hwnd = _wait_window("tas killbox")
+    if hwnd is not None:
+        r: RECT = _win_rect(hwnd)
+        _move(hwnd, (sw - (r.right - r.left)) // 2, 0,
+              r.right - r.left, r.bottom - r.top)
+        print(">>> dev: killbox top-center", flush=True)
+    else:
+        print(">>> dev: WARN killbox window not found", flush=True)
 
 
 def new_game(tas: TAS, name: str | None = None, cheat: bool = False,
@@ -1626,9 +1709,10 @@ def seg_credits(tas: TAS) -> None:
     tas.hold_until("q", lambda _: tas.map_id() == 35, timeout=300, what="cutscene")
 
 
-def _parse(argv: list[str]) -> tuple[str, list[str], int | None, bool, str | None, bool, bool]:
+def _parse(argv: list[str]) -> tuple[str, list[str], int | None, bool, str | None, bool, bool, bool]:
     """Parse CLI args -> (boot, segment names, save slot or None,
-    cheat flag or None, name or None, credits flag, speedrun flag)."""
+    cheat flag or None, name or None, credits flag, speedrun flag,
+    dev flag)."""
     boot: str = "new"
     only: str | None = None
     start: str | None = None
@@ -1638,6 +1722,7 @@ def _parse(argv: list[str]) -> tuple[str, list[str], int | None, bool, str | Non
     name: str | None = None
     cred: bool = False
     speedrun: bool = False
+    dev: bool = False
     i: int = 0
     while i < len(argv):
         a: str = argv[i]
@@ -1672,6 +1757,8 @@ def _parse(argv: list[str]) -> tuple[str, list[str], int | None, bool, str | Non
             cred = True
         elif a == "--speedrun":
             speedrun = True
+        elif a == "--dev":
+            dev = True
         i += 1
     if slot is not None and not 1 <= slot <= 4:
         raise SystemExit("--slot must be 1-4")
@@ -1705,7 +1792,7 @@ def _parse(argv: list[str]) -> tuple[str, list[str], int | None, bool, str | Non
             "--credits requires the run to reach the last segment "
             f"('{names[-1]}') — selection ends at '{sel[-1]}'; "
             "drop --to/--only or extend it")
-    return boot, sel, slot, cheat, name, cred, speedrun
+    return boot, sel, slot, cheat, name, cred, speedrun, dev
 
 
 # noinspection PyTypeHints
@@ -1713,13 +1800,32 @@ def main(argv: list[str] | None = None) -> None:
     """Entry point: parse args, ensure the game is running, boot,
     run the selected segments (+ optional credits), always release
     held keys on exit."""
-    boot, sel, slot, cheat, name, cred, speedrun = _parse(
+    boot, sel, slot, cheat, name, cred, speedrun, dev = _parse(
         sys.argv[1:] if argv is None else argv)
-    ensure_game()
+    g: Game = ensure_game()
+    _center_game(g.hwnd)   # game window always centered, any command
+    g.close()
+
+    def _tas_death_cleanup() -> None:
+        """Watchdog hook: kill only the helper processes this run
+        actually spawned (--speedrun -> LiveSplit, --dev -> tas_gui +
+        killbox); unrelated windows are left alone."""
+        if speedrun:
+            _kill_livesplit()
+        if dev:
+            _kill_dev_tools()
+
     tas: TAS = TAS(watchdog=True,  # die instantly on gameover/closed game
-                   on_watchdog_death=_kill_livesplit if speedrun else None)
+                   on_watchdog_death=_tas_death_cleanup
+                   if speedrun or dev else None)
 
     try:
+        if dev:
+            try:
+                _place_dev_tools()
+            except Exception as e:
+                print(f">>> dev: WARN tool placement failed: {e}",
+                      flush=True)
         if speedrun:
             try:
                 _launch_speedrun_timer()

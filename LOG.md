@@ -377,6 +377,15 @@
       run_tas passes `_kill_livesplit` so the timer dies with the TAS
       (os._exit bypasses finally blocks).
 
+- [x] **--dev mode + window placement**: `--dev` spawns `tas_gui.py`
+      docked to the right third of the screen (full height) and
+      `killbox.py` top-center, then runs the TAS normally. Every
+      `run_tas.py` invocation now centers the Game.exe window on the
+      primary monitor (`MoveWindow`, size preserved). Watchdog death
+      hook is now a composed cleanup: `_kill_livesplit` only under
+      `--speedrun`, `_kill_dev_tools` (kills tas_gui/killbox by window
+      pid) only under `--dev` — unrelated helper windows are ignored.
+
 ## Todo / next
 
 - [ ] TAS movie recorder: log inputs + frame numbers per segment for
