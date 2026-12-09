@@ -30,8 +30,10 @@ Usage:
                                              # only: new boot, all segments)
 """
 
+import ctypes
 import inspect
 import os
+import subprocess
 import sys
 import time
 from time import sleep
@@ -42,7 +44,8 @@ sys.path.insert(0, HERE)
 
 from tas import release_all  # noqa: E402
 from taslib import TAS, ensure_game  # noqa: E402
-from instrument import Game, focus_window, tap_key  # noqa: E402
+from instrument import (tap_key, user32, _enum_windows, find_pid,
+                        RECT)  # noqa: E402
 from marshal_load import BStr
 
 
@@ -68,11 +71,12 @@ options:
                         names); off when absent
   --credits             after the last segment, skip through the ending
                         to the credits (requires full run)
-  --speedrun            send a real OS 's' keypress right after OK in the
-                        name menu and at the end of every segment (not
-                        credits). Requires --boot new and a full run:
-                        no --only, and --from/--to must not truncate the
-                        segment list
+  --speedrun            launch LiveSplit with the .lss run from splits/
+                        (window pinned top-left), then send a real OS
+                        's' keypress right after OK in the name menu and
+                        at the end of every segment (not credits).
+                        Requires --boot new and a full run: no --only,
+                        and --from/--to must not truncate the segments
   --help                show this message and exit
 """
 
@@ -108,18 +112,83 @@ SECRET_NAMES: set[str] = {"JMU", "BLOCKMAN", "SOUTHPARK",
                           "GODMODE", "HIROSI", "TIMER"}
 
 SPEEDRUN_KEY: str = "s"
+SPLITS_DIR: str = os.path.join(HERE, "splits")
+
+
+def _kill_livesplit() -> None:
+    """Force-close every running LiveSplit.exe so the .lss loads
+    into a fresh instance."""
+    for pid in find_pid("LiveSplit.exe"):
+        subprocess.run(["taskkill", "/F", "/PID", str(pid)],
+                       capture_output=True)
+    for _ in range(50):
+        if not _enum_windows(title_contains="livesplit"):
+            return
+        time.sleep(0.1)
+
+
+def _launch_speedrun_timer() -> None:
+    """--speedrun setup: open the .lss run from splits/ in LiveSplit,
+    wait for its window, and pin it to the top-left corner. The OS
+    's' taps then reach it through LiveSplit's global hotkeys."""
+    lss: str | None = None
+    if os.path.isdir(SPLITS_DIR):
+        lss = next((os.path.join(SPLITS_DIR, f) for f in
+                    sorted(os.listdir(SPLITS_DIR))
+                    if f.lower().endswith(".lss")), None)
+    if not lss:
+        print(">>> speedrun: WARN no .lss run in splits/ — "
+              "timer not launched", flush=True)
+        return
+    if find_pid("LiveSplit.exe") or _enum_windows(
+            title_contains="livesplit"):
+        print(">>> speedrun: closing existing LiveSplit", flush=True)
+        _kill_livesplit()
+    # shell file association: .lss opens with whatever LiveSplit
+    # install the OS has registered — no hardcoded exe path
+    os.startfile(lss)
+    print(f">>> speedrun: launched {os.path.basename(lss)}", flush=True)
+    # wait for the LiveSplit window (cold start can take a while)
+    hwnd: int | None = None
+    for _ in range(300):
+        wins = _enum_windows(title_contains="livesplit")
+        if wins:
+            hwnd = max(wins, key=lambda w: w[3].width * w[3].height)[0]
+            break
+        time.sleep(0.1)
+    if hwnd is None:
+        print(">>> speedrun: WARN no LiveSplit window appeared", flush=True)
+        return
+    # MoveWindow, not SetWindowPos — SetWindowPos fails on LiveSplit's
+    # window (returns 0) while MoveWindow works. LiveSplit restores
+    # its own position/size while loading the run, so re-pin until
+    # the rect actually reports 0,0 (size re-read each pass).
+    pinned: bool = False
+    for _ in range(20):
+        r: RECT = RECT()
+        user32.GetWindowRect(hwnd, ctypes.byref(r))
+        user32.MoveWindow(hwnd, 0, 0, r.right - r.left,
+                          r.bottom - r.top, True)
+        time.sleep(0.25)
+        r = RECT()
+        user32.GetWindowRect(hwnd, ctypes.byref(r))
+        if r.left == 0 and r.top == 0:
+            pinned = True
+            break
+    if pinned:
+        print(">>> speedrun: LiveSplit pinned top-left", flush=True)
+    else:
+        print(">>> speedrun: WARN LiveSplit window would not stay "
+              "at 0,0", flush=True)
 
 
 def _os_tap(key: str = SPEEDRUN_KEY) -> None:
     """Send a real OS key event (SendInput) — bypasses the virtual
-    input channel used by tas.tap/vtap, so the game sees it as a
-    physical keypress."""
-    g: Game = Game()
-    try:
-        focus_window(g.hwnd)
-        tap_key(key)
-    finally:
-        g.close()
+    input channel used by tas.tap/vtap. Deliberately does NOT focus
+    the game window: the event goes to the OS input stream so an
+    external program (global hotkey listener, splitter, etc.) sees
+    it, not the game."""
+    tap_key(key)
 
 
 def new_game(tas: TAS, name: str | None = None, cheat: bool = False,
@@ -1647,9 +1716,19 @@ def main(argv: list[str] | None = None) -> None:
     boot, sel, slot, cheat, name, cred, speedrun = _parse(
         sys.argv[1:] if argv is None else argv)
     ensure_game()
-    tas: TAS = TAS(watchdog=True)  # die instantly on gameover/closed game
+    tas: TAS = TAS(watchdog=True,  # die instantly on gameover/closed game
+                   on_watchdog_death=_kill_livesplit if speedrun else None)
 
     try:
+        if speedrun:
+            try:
+                _launch_speedrun_timer()
+            except Exception as e:
+                print(f">>> speedrun: WARN timer launch failed: {e}",
+                      flush=True)
+            # LiveSplit takes foreground at launch — hand it back to
+            # the game or it sits paused/unfocused at the title
+            tas._focus()
         if boot == "new":
             new_game(tas, name=name, cheat=bool(cheat),
                      speedrun=speedrun)

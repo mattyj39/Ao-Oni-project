@@ -22,7 +22,7 @@ import subprocess
 import threading
 import time
 from collections import deque, namedtuple
-from typing import Any
+from typing import Any, Callable
 
 from tas import (shared_state, press_until, key_down,
                  key_up, engine_key, GAME_DIR,
@@ -133,28 +133,32 @@ def _names() -> dict[tuple[str, int], str]:
     return out
 
 
-# noinspection PyTypeHints
 class TAS:
-    def __init__(self, verbose: bool = True, watchdog: bool = False) -> None:
+    # noinspection PyUnresolvedReferences
+    def __init__(self, verbose: bool = True, watchdog: bool = False,
+                 on_watchdog_death: Callable | None = None) -> None:
         """Create a TAS session; `verbose` enables per-action logging.
         `watchdog` spawns a daemon thread that hard-kills the process
         when Game.exe disappears or the scene becomes Scene_Gameover —
         continuing a TAS run past either is pointless. Opt-in: tas_gui
-        shares this class and must not be killed."""
+        shares this class and must not be killed. `on_watchdog_death`
+        is an optional callable invoked right before the hard kill
+        (os._exit bypasses finally blocks, so cleanup must happen
+        there)."""
         self.verbose: bool = verbose
         self._last: dict[Any, Any] | list[Any] | BStr | object | None | Any = {}
         self._game: Game | None = None
         self._map_id_seen: int | None = None
         self._map_change_frame: int | None = None
         self._shm_ok: bool = False
+        self._watchdog_death_hook: Callable | None = on_watchdog_death
         self._log("TAS ready")
         if watchdog:
             threading.Thread(target=self._death_watch,
                              daemon=True).start()
 
     # noinspection PyBroadException
-    @staticmethod
-    def _death_watch(poll: float = 0.5) -> None:
+    def _death_watch(self, poll: float = 0.5) -> None:
         """Poll for a dead run: Game.exe gone or Scene_Gameover.
 
         shared_state() is ~free; find_pid uses a Toolhelp snapshot —
@@ -169,6 +173,18 @@ class TAS:
         Without arming, a run started right after a gameover-death
         reads the corpse's Scene_Gameover and kills itself."""
         armed: bool = False
+
+        # noinspection PyBroadException
+        def _die(code: int) -> None:
+            """Run the death hook (best-effort) then hard-exit."""
+            hook: Callable | None = self._watchdog_death_hook
+            if hook is not None:
+                try:
+                    hook()
+                except Exception:
+                    pass
+            os._exit(code)
+
         while True:
             try:
                 st: dict[Any, Any] | list[Any] | BStr | object | None | Any = shared_state()
@@ -177,13 +193,13 @@ class TAS:
                         if armed:
                             print("[watchdog] Scene_Gameover — "
                                   "killing TAS", flush=True)
-                            os._exit(3)
+                            _die(3)
                     else:
                         armed = True
                 if armed and not find_pid("Game.exe"):
                     print("[watchdog] Game.exe gone — killing TAS",
                           flush=True)
-                    os._exit(4)
+                    _die(4)
             except Exception:
                 pass
             time.sleep(poll)
@@ -1581,7 +1597,7 @@ class TAS:
                   f"after {n} taps ({time.time()-t0:.1f}s)")
         return False
 
-    # noinspection PyBroadException
+    # noinspection PyBroadException,PyTypeHints
     def hold_until(self, key: str, pred: callable, timeout: float = 30.0,
                    what: str = "condition", poll: float = 0.25) -> dict[Any, Any] | list[Any] | BStr | object | None | Any:
         """Hold `key` until pred(state) holds or timeout; always releases.

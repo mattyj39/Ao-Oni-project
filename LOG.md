@@ -365,6 +365,18 @@
       run (`sel == SEGMENTS` — no `--only`, no `--from`/`--to`
       truncation). New `--help` prints usage for all options.
 
+- [x] **--speedrun LiveSplit integration**: `--speedrun` now launches the
+      `.lss` run in `splits/` via `os.startfile` (shell association — no
+      hardcoded LiveSplit path), kills any already-running LiveSplit
+      first, waits for its window and pins it to 0,0 with `MoveWindow`
+      (SetWindowPos fails on LiveSplit's window; it re-reads/re-pins
+      until the rect holds at 0,0). After launch the game window is
+      refocused so the title sequence isn't starved. `_os_tap` sends
+      the OS `s` via SendInput without focusing the game so LiveSplit's
+      global hotkeys receive it. `TAS` gained `on_watchdog_death` —
+      run_tas passes `_kill_livesplit` so the timer dies with the TAS
+      (os._exit bypasses finally blocks).
+
 ## Todo / next
 
 - [ ] TAS movie recorder: log inputs + frame numbers per segment for
