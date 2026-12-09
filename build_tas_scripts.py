@@ -16,7 +16,7 @@ GAME_DIR: str = os.path.join(os.path.dirname(os.path.abspath(__file__)), "game")
 DEFAULT_OUT: str = os.path.join(os.path.dirname(os.path.abspath(__file__)),
                                 "artifacts", "Scripts_tas.rxdata")
 
-with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "tas.rb"), "r") as file:
+with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "inject.rb"), "r") as file:
     TAS_RUBY: str = file.read()
 
 
