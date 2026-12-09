@@ -94,7 +94,7 @@ Two independent channels into the running game:
 | `tas.py`               | CLI + shared-memory/virtual-input layer: `find cap state tap down up click walk hold mem ...`; `shared_state()`, `vpress/vtap/vdir4/vclear`, `release_all()`                                            |
 | `tas_gui.py`           | Tkinter live dashboard (NOACTIVATE window): scene/frame/map/player/name/gold/vars/switches/self-switches translated to English + state-verified key buttons                                             |
 | `taslib.py`            | **TAS scripting API** — `TAS` class: state queries, `wait_*` predicates, `walk`/`tap`/`tap_until`/`press`/`hold`/`spam`, `num_set`/`name_set`/`item_use`/`set_var`/`set_switch`, `seq()`, English names |
-| `run_tas.py`           | **full-game TAS run**: 24 segments plate→blue_piece_3 + `seg_credits`; CLI `--boot new\|load\|none`, `--from/--to/--only`, `--slot`, `--cheat`, `--name`, `--credits`                                   |
+| `run_tas.py`           | **full-game TAS run**: 24 segments plate→blue_piece_3 + `seg_credits`; CLI `--boot new\|load\|none`, `--from/--to/--only`, `--slot`, `--cheat`, `--name`, `--credits`, `--speedrun`, `--help`      |
 | `killbox.py`           | always-on-top panic window (NOACTIVATE): kill Game.exe / TAS python procs, release held keys (vclear + OS key_ups)                                                                                      |
 | `translations.json`    | 263 JP→EN entries for variable/switch/map names                                                                                                                                                         |
 | `extracted/`           | all 417 files unpacked from `Game.rgssad`                                                                                                                                                               |
@@ -157,13 +157,16 @@ python killbox.py           # panic window (kill game/TAS, release keys)
 python -c "from taslib import TAS; TAS().walk('right',3)"
 
 # full run (24 segments + optional credits)
+python run_tas.py --help                     # all options + usage
 python run_tas.py --list                      # segment list
 python run_tas.py                             # boot new + all segments
 python run_tas.py --boot load --slot 2        # resume from save slot 2
 python run_tas.py --from altar --to altar     # one segment
 python run_tas.py --credits                   # full run + ending credits
-python run_tas.py --name GODMODE --cheat on   # secret name (cheat only)
-python run_tas.py --cheat on                  # var-driven safe codes
+python run_tas.py --name GODMODE --cheat      # secret name (cheat only)
+python run_tas.py --cheat                     # var-driven safe codes
+python run_tas.py --speedrun                  # full run + OS 's' key after
+                                              # name OK and each segment end
 ```
 
 ## Git / repo usage

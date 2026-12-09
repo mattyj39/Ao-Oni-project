@@ -21,11 +21,13 @@ Usage:
   python run_tas.py --only plate         # just one segment
   python run_tas.py --only plate --boot none   # game already in-game
   python run_tas.py --boot load --slot 2       # load File2 specifically
-  python run_tas.py --cheat on                 # pass cheat=True to segments
-  python run_tas.py --cheat off                # pass cheat=False
+  python run_tas.py --cheat                    # pass cheat=True to segments
   python run_tas.py --name HIRO                 # custom hero name (new boot)
-  python run_tas.py --name GODMODE --cheat on  # secret name (cheat only)
+  python run_tas.py --name GODMODE --cheat      # secret name (cheat only)
   python run_tas.py --credits                  # full run + ending credits
+  python run_tas.py --speedrun                 # OS 's' key after name OK +
+                                             # at each segment end (full run
+                                             # only: new boot, all segments)
 """
 
 import inspect
@@ -40,7 +42,39 @@ sys.path.insert(0, HERE)
 
 from tas import release_all  # noqa: E402
 from taslib import TAS, ensure_game  # noqa: E402
+from instrument import Game, focus_window, tap_key  # noqa: E402
 from marshal_load import BStr
+
+
+USAGE: str = """\
+usage: python run_tas.py [options]
+
+run the Ao Oni TAS (24 segments, plate -> blue_piece_3, + optional credits)
+
+options:
+  --list                show segment names/descriptions and exit
+  --boot new|load|none  how to reach the game (default: new)
+                        new   = title -> new game -> name entry -> map 10
+                        load  = title -> load -> in-game (top save slot)
+                        none  = game already running in-game
+  --only SEG            run just one segment
+  --from SEG            run SEG..last (or --to)
+  --to SEG              run from start/--from .. SEG
+  --slot N              save slot 1-4 for --boot load (default: newest)
+  --name NAME           custom hero name at name entry (new boot);
+                        secret names (JMU, BLOCKMAN, SOUTHPARK, GODMODE,
+                        HIROSI, TIMER) require --cheat
+  --cheat               enable cheat mode (var-driven safe codes, secret
+                        names); off when absent
+  --credits             after the last segment, skip through the ending
+                        to the credits (requires full run)
+  --speedrun            send a real OS 's' keypress right after OK in the
+                        name menu and at the end of every segment (not
+                        credits). Requires --boot new and a full run:
+                        no --only, and --from/--to must not truncate the
+                        segment list
+  --help                show this message and exit
+"""
 
 
 def _expect_map(tas: TAS, mid: int, timeout: float = 20.0) -> None:
@@ -73,8 +107,23 @@ def _done(tas: TAS, name: str) -> None:
 SECRET_NAMES: set[str] = {"JMU", "BLOCKMAN", "SOUTHPARK",
                           "GODMODE", "HIROSI", "TIMER"}
 
+SPEEDRUN_KEY: str = "s"
 
-def new_game(tas: TAS, name: str | None = None, cheat: bool = False) -> None:
+
+def _os_tap(key: str = SPEEDRUN_KEY) -> None:
+    """Send a real OS key event (SendInput) — bypasses the virtual
+    input channel used by tas.tap/vtap, so the game sees it as a
+    physical keypress."""
+    g: Game = Game()
+    try:
+        focus_window(g.hwnd)
+        tap_key(key)
+    finally:
+        g.close()
+
+
+def new_game(tas: TAS, name: str | None = None, cheat: bool = False,
+             speedrun: bool = False) -> None:
     """Scene_Title -> new game -> skip opening -> name entry -> map 10.
     `name` types a custom hero name via tas.name_set; secret names
     (SECRET_NAMES) require cheat=True."""
@@ -102,13 +151,16 @@ def new_game(tas: TAS, name: str | None = None, cheat: bool = False) -> None:
     if name:
         if name.upper() in SECRET_NAMES and not cheat:
             raise SystemExit(
-                f"--name {name} is a secret name — needs --cheat on")
+                f"--name {name} is a secret name — needs --cheat")
         if not tas.name_set(name):
             raise RuntimeError(f"name_set({name!r}) failed")
     else:
         tas.tap("up")
         tas.tap("c")
     print(">>> name confirm")
+    if speedrun:
+        _os_tap()
+        print(f">>> speedrun: OS '{SPEEDRUN_KEY}' after name OK")
 
     # 5. back to cutscene -> skip -> first playable map
     print(">>> cutscene started, skipping with q")
@@ -217,7 +269,7 @@ def seg_library_key(tas: TAS) -> None:
     _done(tas, "library_key")
 
 
-def seg_library(tas: TAS) -> None:
+def seg_library_dodge(tas: TAS) -> None:
     """map 1 -> map 9: library door + oni-distance dodging."""
     _expect_map(tas, 1)
     tas.wait(lambda _: tas.can_move(), timeout=60)
@@ -1471,7 +1523,7 @@ SEGMENTS: tuple[tuple[str, callable, str], tuple[str, callable, str], tuple[str,
                 tuple[str, callable, str], tuple[str, callable, str], tuple[str, callable, str]] = (
     ("plate", seg_plate, "map 10 -> map 6 (plate)"),
     ("library_key", seg_library_key, "map 6 -> map 1 (chair)"),
-    ("library", seg_library, "map 1 -> map 9 (oni dodge)"),
+    ("library_dodge", seg_library_dodge, "map 1 -> map 9 (oni dodge)"),
     ("doorknob", seg_doorknob, "map 9 -> map 26 -> map 8 (doorknob)"),
     ("piano", seg_piano, "map 8 -> map 13 (piano puzzle)"),
     ("lighter_fuel", seg_lighter_fuel, "map 13 -> map 25 -> map 5 (lighter fuel)"),
@@ -1505,9 +1557,9 @@ def seg_credits(tas: TAS) -> None:
     tas.hold_until("q", lambda _: tas.map_id() == 35, timeout=300, what="cutscene")
 
 
-def _parse(argv: list[str]) -> tuple[str, list[str], int | None, bool, str | None, bool]:
+def _parse(argv: list[str]) -> tuple[str, list[str], int | None, bool, str | None, bool, bool]:
     """Parse CLI args -> (boot, segment names, save slot or None,
-    cheat flag or None, name or None, credits flag)."""
+    cheat flag or None, name or None, credits flag, speedrun flag)."""
     boot: str = "new"
     only: str | None = None
     start: str | None = None
@@ -1516,10 +1568,14 @@ def _parse(argv: list[str]) -> tuple[str, list[str], int | None, bool, str | Non
     cheat: bool = False
     name: str | None = None
     cred: bool = False
+    speedrun: bool = False
     i: int = 0
     while i < len(argv):
         a: str = argv[i]
-        if a == "--list":
+        if a == "--help":
+            print(USAGE)
+            sys.exit(0)
+        elif a == "--list":
             for n, _, d in SEGMENTS:
                 print(f"  {n:14s} {d}")
             sys.exit(0)
@@ -1541,23 +1597,17 @@ def _parse(argv: list[str]) -> tuple[str, list[str], int | None, bool, str | Non
         elif a == "--name" and i + 1 < len(argv):
             name = argv[i + 1]
             i += 1
-        elif a == "--cheat" and i + 1 < len(argv):
-            v: str = argv[i + 1].lower()
-            if v in ("on", "true", "1", "yes"):
-                cheat = True
-            elif v in ("off", "false", "0", "no"):
-                cheat = False
-            else:
-                raise SystemExit(
-                    f"--cheat expects on|off, got '{argv[i + 1]}'")
-            i += 1
-        elif a == "--no-cheat":
-            cheat = False
+        elif a == "--cheat":
+            cheat = True
         elif a == "--credits":
             cred = True
+        elif a == "--speedrun":
+            speedrun = True
         i += 1
     if slot is not None and not 1 <= slot <= 4:
         raise SystemExit("--slot must be 1-4")
+    if speedrun and boot != "new":
+        raise SystemExit("--speedrun requires --boot new")
     names: list[str] = [n for n, _, _ in SEGMENTS]
     if only:
         sel: list[str] = [only] if only in names else (_ for _ in ()).throw(
@@ -1576,12 +1626,17 @@ def _parse(argv: list[str]) -> tuple[str, list[str], int | None, bool, str | Non
                 f"--to '{end}' is not reachable from the selection "
                 f"(starts at '{sel[0]}')")
         sel = sel[:sel.index(end) + 1]
+    if speedrun and sel != names:
+        raise SystemExit(
+            "--speedrun requires a full run — first segment "
+            f"('{names[0]}') through last ('{names[-1]}') "
+            "inclusive; drop --only/--from/--to or widen them")
     if cred and sel[-1] != names[-1]:
         raise SystemExit(
             "--credits requires the run to reach the last segment "
             f"('{names[-1]}') — selection ends at '{sel[-1]}'; "
             "drop --to/--only or extend it")
-    return boot, sel, slot, cheat, name, cred
+    return boot, sel, slot, cheat, name, cred, speedrun
 
 
 # noinspection PyTypeHints
@@ -1589,14 +1644,15 @@ def main(argv: list[str] | None = None) -> None:
     """Entry point: parse args, ensure the game is running, boot,
     run the selected segments (+ optional credits), always release
     held keys on exit."""
-    boot, sel, slot, cheat, name, cred = _parse(
+    boot, sel, slot, cheat, name, cred, speedrun = _parse(
         sys.argv[1:] if argv is None else argv)
     ensure_game()
     tas: TAS = TAS(watchdog=True)  # die instantly on gameover/closed game
 
     try:
         if boot == "new":
-            new_game(tas, name=name, cheat=bool(cheat))
+            new_game(tas, name=name, cheat=bool(cheat),
+                     speedrun=speedrun)
         elif boot == "load":
             load_game(tas, slot)
         elif boot != "none":
@@ -1615,6 +1671,9 @@ def main(argv: list[str] | None = None) -> None:
                 fn(tas)
             dg: float = time.time() - sstart
             print(f"Segment {name} ended in: {dg:3f} s")
+            if speedrun:
+                _os_tap()
+                print(f">>> speedrun: OS '{SPEEDRUN_KEY}' after {name}")
         dt: float = time.time() - start
 
         print(">>> ALL DONE: scene=%s map=%s pos=%s" % (

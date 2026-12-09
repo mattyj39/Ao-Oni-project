@@ -356,6 +356,15 @@
       (`DIR = Dir.pwd`), `Audio/` + `Save*.rxdata` copied in, stale
       `Game.exe.lnk` removed. Deploy target is now `game/Game.rgssad`.
 
+- [x] **run_tas.py CLI changes**: `--cheat` is now a bare flag (presence
+      = on, absence = off; `on|off` value and `--no-cheat` removed).
+      New `--speedrun`: sends a real OS `s` keypress (SendInput via
+      `instrument.tap_key`, not the virtual-input channel) right after
+      OK in the name-entry menu and at the end of every segment
+      (credits excluded). Gated to `--boot new` + a full untruncated
+      run (`sel == SEGMENTS` — no `--only`, no `--from`/`--to`
+      truncation). New `--help` prints usage for all options.
+
 ## Todo / next
 
 - [ ] TAS movie recorder: log inputs + frame numbers per segment for
