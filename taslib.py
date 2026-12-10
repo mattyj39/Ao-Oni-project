@@ -967,6 +967,11 @@ class TAS:
         tile. Returns once pos() == target; returns early if the
         player leaves the block. Raises TimeoutError on `timeout`.
 
+        The block has 4 tiles but only 3 need rules: start and the two
+        intermediates. The 4th exit pair (e.g. {right, up} in the
+        canonical orientation) belongs to `target` itself, where the
+        method has already returned.
+
         Gate/choose rules are evaluated in a normalized frame where
         `target` is down-left of `start`; the other three diagonal
         orientations are handled by reflecting tile coords, oni
@@ -1006,11 +1011,11 @@ class TAS:
         dswap_x: dict[int, int] = {4: 6, 6: 4}    # left <-> right
         dswap_y: dict[int, int] = {2: 8, 8: 2}    # down <-> up
 
-        def norm_on_i(o: dict[Any, Any] | None) -> dict[Any, Any] | None:
+        def norm_on_i(od: dict[Any, Any] | None) -> dict[Any, Any] | None:
             """Reflect an oni event's rx/ry/d into the normalized frame."""
-            if o is None:
+            if od is None:
                 return None
-            n: dict[Any, Any] = dict(o)
+            n: dict[Any, Any] = dict(od)
             if n.get("rx") is not None:
                 n["rx"] = xaxis - n["rx"] if flip_x else n["rx"]
             if n.get("ry") is not None:
@@ -1025,31 +1030,31 @@ class TAS:
             return n
 
         # gate + choose per normalized tile; `o` is a NORMALIZED oni dict
-        def _gate_s(o: dict[Any, Any] | None) -> bool:
-            return o is not None and \
-                (o["rx"] > x_left or o["ry"] < y_bot) and o["d"] > 4
+        def _gate_s(od: dict[Any, Any] | None) -> bool:
+            return od is not None and \
+                (od["rx"] > x_left or od["ry"] < y_bot) and od["d"] > 4
 
-        def _gate_p(o: dict[Any, Any] | None) -> bool:
-            return o is not None and \
-                (o["rx"] < x_right or o["ry"] < y_bot) and o["d"] % 4 == 0
+        def _gate_p(od: dict[Any, Any] | None) -> bool:
+            return od is not None and \
+                (od["rx"] < x_right or od["ry"] < y_bot) and od["d"] % 4 == 0
 
-        def _gate_q(o: dict[Any, Any] | None) -> bool:
-            return o is not None and \
-                (o["rx"] > x_left or o["ry"] > y_top) and o["d"] % 4 == 2
+        def _gate_q(od: dict[Any, Any] | None) -> bool:
+            return od is not None and \
+                (od["rx"] > x_left or od["ry"] > y_top) and od["d"] % 4 == 2
 
-        def _choose_s(o: dict[Any, Any]) -> str:
-            return "down" if o["ry"] < y_bot else "left"
+        def _choose_s(od: dict[Any, Any]) -> str:
+            return "down" if od["ry"] < y_bot else "left"
 
-        def _choose_p(o: dict[Any, Any]) -> str:
-            return "down" if o["ry"] < y_bot else "right"
+        def _choose_p(od: dict[Any, Any]) -> str:
+            return "down" if od["ry"] < y_bot else "right"
 
-        def _choose_q(o: dict[Any, Any]) -> str:
-            return "left" if o["rx"] > x_left else "up"
+        def _choose_q(od: dict[Any, Any]) -> str:
+            return "left" if od["rx"] > x_left else "up"
 
         rules: dict[tuple[int, int], tuple[callable, callable]] = {
             sn: (_gate_s, _choose_s),
             pn: (_gate_p, _choose_p),
-            qn: (_gate_q, _choose_q),
+            qn: (_gate_q, _choose_q)
         }
 
         def denorm_dir(d: str) -> str:
@@ -1087,7 +1092,7 @@ class TAS:
                 continue
             self.walk(denorm_dir(choose(o)), tiles=1)
             if time.time() > deadline:
-                raise TimeoutError(f"oni_dodge ({sx},{sy})->({tx},{ty})")
+                raise TimeoutError(f"oni_dodge ({sx},{sy}) -> ({tx},{ty})")
 
     # ---------- names ----------
     @staticmethod

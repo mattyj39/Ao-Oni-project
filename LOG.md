@@ -398,7 +398,7 @@
 - [x] **admin + high-priority launching**: `instrument.py` gained an
       elevation/priority block — `is_admin()` (IsUserAnAdmin),
       `set_priority(pid, class)` (OpenProcess + SetPriorityClass,
-      non-fatal when the target is elevated and we are not),
+      non-fatal when the target is elevated, and we are not),
       `relaunch_elevated()` (ShellExecuteW 'runas' UAC relaunch of the
       current script, argv passthrough), plus PRIORITY_* constants and
       PRIORITY_NAMES. Entry points self-elevate then boost themselves:
