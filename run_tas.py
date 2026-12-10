@@ -49,7 +49,8 @@ from tas import release_all  # noqa: E402
 from taslib import TAS, ensure_game  # noqa: E402
 from instrument import (tap_key, key_down, key_up, focus_window,
                         user32, _enum_windows, find_pid,
-                        Game, RECT)  # noqa: E402
+                        is_admin, relaunch_elevated, set_priority,
+                        PRIORITY_HIGH, Game, RECT)  # noqa: E402
 from marshal_load import BStr
 
 
@@ -87,6 +88,10 @@ options:
   --fullscreen          switch the game to fullscreen (alt+enter) right
                         after its window appears; no-op if already
                         fullscreen. Incompatible with --dev/--speedrun
+  --no-admin            skip the UAC elevation relaunch (default: the
+                        script re-runs itself as administrator so
+                        Game.exe launches elevated and both processes
+                        run at high priority)
   --help                show this message and exit
 """
 
@@ -161,7 +166,7 @@ def _launch_speedrun_timer() -> None:
     # wait for the LiveSplit window (cold start can take a while)
     hwnd: int | None = None
     for _ in range(300):
-        wins = _enum_windows(title_contains="livesplit")
+        wins: list[tuple[int, Any, Any, RECT]] = _enum_windows(title_contains="livesplit")
         if wins:
             hwnd = max(wins, key=lambda w: w[3].width * w[3].height)[0]
             break
@@ -175,10 +180,8 @@ def _launch_speedrun_timer() -> None:
     # the rect actually reports 0,0 (size re-read each pass).
     pinned: bool = False
     for _ in range(20):
-        r: RECT = RECT()
-        user32.GetWindowRect(hwnd, ctypes.byref(r))
-        user32.MoveWindow(hwnd, 0, 0, r.right - r.left,
-                          r.bottom - r.top, True)
+        r: RECT = _win_rect(hwnd)
+        _move(hwnd, 0, 0, r.right - r.left, r.bottom - r.top)
         time.sleep(0.25)
         r = RECT()
         user32.GetWindowRect(hwnd, ctypes.byref(r))
@@ -226,7 +229,7 @@ def _wait_window(title_contains: str, timeout: float = 30.0) -> int | None:
     `title_contains` (case-insensitive); returns its hwnd or None."""
     deadline: float = time.time() + timeout
     while time.time() < deadline:
-        wins = _enum_windows(title_contains=title_contains)
+        wins: list[tuple[int, Any, Any, RECT]] = _enum_windows(title_contains=title_contains)
         if wins:
             return max(wins, key=lambda w: w[3].width * w[3].height)[0]
         time.sleep(0.1)
@@ -248,7 +251,7 @@ def _kill_dev_tools() -> None:
     matched by their window titles (pid comes from the enum)."""
     pids: set[int] = set()
     for title in ("ao oni tas", "tas killbox"):
-        for _hwnd, pid, _t, _r in _enum_windows(title_contains=title):
+        for _, pid, _, _ in _enum_windows(title_contains=title):
             pids.add(pid)
     for pid in pids:
         subprocess.run(["taskkill", "/F", "/PID", str(pid)],
@@ -279,15 +282,16 @@ def _place_dev_tools() -> None:
     """--dev: spawn tas_gui docked to the right third of the screen
     (full height) and killbox at top-center, then leave them running."""
     sw, sh = _screen_wh()
-    gui: subprocess.Popen = subprocess.Popen(
-        [sys.executable, os.path.join(HERE, "tas_gui.py")])
+    _: subprocess.Popen = subprocess.Popen(
+        [sys.executable, os.path.join(HERE, "tas_gui.py"), "--quiet"],
+        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     hwnd: int | None = _wait_window("ao oni tas")
     if hwnd is not None:
         _move(hwnd, sw - sw // 3, 0, sw // 3, sh)
         print(">>> dev: tas_gui docked right", flush=True)
     else:
         print(">>> dev: WARN tas_gui window not found", flush=True)
-    kb: subprocess.Popen = subprocess.Popen(
+    _: subprocess.Popen = subprocess.Popen(
         [sys.executable, os.path.join(HERE, "killbox.py")])
     hwnd = _wait_window("tas killbox")
     if hwnd is not None:
@@ -1827,13 +1831,22 @@ def _parse(argv: list[str]) -> tuple[str, list[str], int | None, bool, str | Non
     return boot, sel, slot, cheat, name, cred, speedrun, dev, fullscreen
 
 
-# noinspection PyTypeHints
+# noinspection PyTypeHints,PyProtectedMember
 def main(argv: list[str] | None = None) -> None:
     """Entry point: parse args, ensure the game is running, boot,
     run the selected segments (+ optional credits), always release
     held keys on exit."""
-    boot, sel, slot, cheat, name, cred, speedrun, dev, fullscreen = _parse(
-        sys.argv[1:] if argv is None else argv)
+    args: list[str] = sys.argv[1:] if argv is None else argv
+    no_admin: bool = "--no-admin" in args
+    if no_admin:
+        args = [a for a in args if a != "--no-admin"]
+    boot, sel, slot, cheat, name, cred, speedrun, dev, fullscreen = _parse(args)
+    if not no_admin and not is_admin():
+        if relaunch_elevated():
+            return  # elevated copy is taking over this run
+        print(">>> WARN: running unelevated (UAC declined) — Game.exe "
+              "will not be admin/high-priority", flush=True)
+    set_priority(os.getpid(), PRIORITY_HIGH)
     g: Game = ensure_game()
     if fullscreen:
         # window already covers the screen -> nothing to do (e.g.
@@ -1880,7 +1893,7 @@ def main(argv: list[str] | None = None) -> None:
                 print(f">>> speedrun: WARN timer launch failed: {e}",
                       flush=True)
             # LiveSplit takes foreground at launch — hand it back to
-            # the game or it sits paused/unfocused at the title
+            # the game, or it sits paused/unfocused at the title
             tas._focus()
         if boot == "new":
             new_game(tas, name=name, cheat=bool(cheat),

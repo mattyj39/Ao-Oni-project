@@ -395,6 +395,28 @@
       `--speedrun` (the game's odd aspect ratio makes the LiveSplit
       window cover half the screen in fullscreen).
 
+- [x] **admin + high-priority launching**: `instrument.py` gained an
+      elevation/priority block — `is_admin()` (IsUserAnAdmin),
+      `set_priority(pid, class)` (OpenProcess + SetPriorityClass,
+      non-fatal when the target is elevated and we are not),
+      `relaunch_elevated()` (ShellExecuteW 'runas' UAC relaunch of the
+      current script, argv passthrough), plus PRIORITY_* constants and
+      PRIORITY_NAMES. Entry points self-elevate then boost themselves:
+      `run_tas.main` relaunches elevated unless `--no-admin` (warns and
+      continues unelevated on UAC decline) and sets its own pid high;
+      `tas_gui.main`, `killbox.main`, and `tas.py` do the same.
+      `taslib.ensure_game` launches Game.exe and `set_priority`s it to
+      high — needs this process elevated when the game is — and warns
+      when it can't. Net effect: Game.exe and all TAS tooling run as
+      admin at high priority by default.
+
+- [x] **tas_gui --quiet under --dev**: `_place_dev_tools` now spawns
+      `tas_gui.py --quiet` with stdout/stderr to DEVNULL; `tas_gui.main`
+      honors `--quiet` by repointing sys.stdout/sys.stderr at devnull
+      before the elevated relaunch check, so the flag propagates through
+      `relaunch_elevated` (sys.argv passthrough) and silences `[poll]`/
+      `[act]`/`[gui]` prints even in the elevated copy.
+
 ## Todo / next
 
 - [ ] TAS movie recorder: log inputs + frame numbers per segment for

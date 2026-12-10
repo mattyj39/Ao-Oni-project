@@ -22,7 +22,9 @@ import time
 # noinspection PyProtectedMember
 from typing import Any, Iterable
 
-from instrument import Game, tap_key, key_down, key_up, mouse_click, focus_window
+from instrument import (Game, tap_key, key_down, key_up, mouse_click,
+                        focus_window, is_admin, relaunch_elevated,
+                        set_priority, PRIORITY_HIGH)
 from marshal_load import BStr, load as marshal_load
 
 
@@ -490,6 +492,9 @@ def main() -> None:
         print(__doc__)
         sys.exit(1)
     cmd: str = args[0]
+    if not is_admin() and relaunch_elevated():
+        return  # elevated copy is taking over
+    set_priority(os.getpid(), PRIORITY_HIGH)
 
     if cmd == "state":
         from rxdata_dump import fmt_value

@@ -24,7 +24,9 @@ sys.path.insert(0, HERE)
 
 from tas import shared_state, _norm, walk_to  # noqa: E402
 from taslib import TAS  # noqa: E402
-from instrument import Game, key_down, key_up, focus_window, find_pid, user32 # noqa: E402
+from instrument import (Game, key_down, key_up, focus_window, find_pid,
+                        user32, is_admin, relaunch_elevated,
+                        set_priority, PRIORITY_HIGH)  # noqa: E402
 from marshal_load import load_file, BStr  # noqa: E402
 
 
@@ -636,7 +638,15 @@ def _make_noactivate() -> None:
 
 
 def main() -> None:
-    """Launch the dashboard."""
+    """Launch the dashboard (elevated + high priority when possible).
+    --quiet (spawned by run_tas --dev) silences all terminal output."""
+    if "--quiet" in sys.argv:
+        dn: Any = open(os.devnull, "w")
+        sys.stdout = dn
+        sys.stderr = dn
+    if not is_admin() and relaunch_elevated():
+        return  # elevated copy is taking over
+    set_priority(os.getpid(), PRIORITY_HIGH)
     root: tk.Tk = tk.Tk()
     App(root)
     threading.Thread(target=_make_noactivate, daemon=True).start()

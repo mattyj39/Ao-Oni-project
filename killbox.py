@@ -24,7 +24,8 @@ from narwhals import Array
 HERE: str = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
-from instrument import find_pid  # noqa: E402
+from instrument import (find_pid, is_admin,  # noqa: E402
+                        relaunch_elevated)
 from tas import release_all  # noqa: E402
 
 
@@ -121,7 +122,11 @@ def _make_noactivate() -> None:
 
 
 def main() -> None:
-    """Build the killbox window and run the Tk main loop."""
+    """Build the killbox window and run the Tk main loop.
+
+    Self-elevates: taskkill on an elevated Game.exe needs admin."""
+    if not is_admin() and relaunch_elevated():
+        return  # elevated copy is taking over
     root: tk.Tk = tk.Tk()
     root.title("TAS KILLBOX")
     root.attributes("-topmost", True)

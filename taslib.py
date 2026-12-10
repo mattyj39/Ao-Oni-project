@@ -28,7 +28,9 @@ from tas import (shared_state, press_until, key_down,
                  key_up, engine_key, GAME_DIR,
                  vtap, vpress, vrelease, vdir4,
                  vset_var, vset_switch)
-from instrument import Game, focus_window, user32, find_pid
+from instrument import (Game, focus_window, user32, find_pid,
+                        set_priority, PRIORITY_HIGH, PRIORITY_NAMES,
+                        is_admin)
 from marshal_load import load_file, BStr, RPGObj, StructObj
 
 HERE: str = os.path.dirname(os.path.abspath(__file__))
@@ -1706,27 +1708,41 @@ _default: TAS | None = None
 
 
 # noinspection PyBroadException
-def ensure_game(timeout: int = 120) -> Game:
-    """Find the Game.exe window, launching it if necessary.
+def ensure_game(timeout: int = 120,
+                priority: int = PRIORITY_HIGH) -> Game:
+    """Find the Game.exe window, launching it if necessary, then boost
+    it to `priority` (default high). Priority changes need this
+    process elevated when the game is — entry scripts self-elevate.
 
     Returns a Game handle (call .close() when done)."""
+    g: Game | None = None
     try:
-        g: Game = Game()
+        g = Game()
         focus_window(g.hwnd)
-        return g
     except Exception:
         pass
-    subprocess.Popen([GAME_EXE], cwd=GAME_DIR)
-    deadline: float = time.time() + timeout
-    while time.time() < deadline:
-        time.sleep(1)
-        try:
-            g: Game = Game()
-            focus_window(g.hwnd)
-            return g
-        except Exception:
-            pass
-    raise RuntimeError("game did not start")
+    if g is None:
+        if not is_admin():
+            print("[ensure_game] WARN not elevated — Game.exe will "
+                  "launch without admin/high-priority", flush=True)
+        subprocess.Popen([GAME_EXE], cwd=GAME_DIR)
+        deadline: float = time.time() + timeout
+        while time.time() < deadline:
+            time.sleep(1)
+            try:
+                g = Game()
+                focus_window(g.hwnd)
+                break
+            except Exception:
+                pass
+        else:
+            raise RuntimeError("game did not start")
+    if priority:
+        ok: bool = set_priority(g.pid, priority)
+        print(f"[ensure_game] Game.exe priority -> "
+              f"{PRIORITY_NAMES.get(priority, priority)}"
+              + ("" if ok else " (failed: needs admin)"), flush=True)
+    return g
 
 
 def tas() -> TAS:

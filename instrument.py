@@ -10,7 +10,10 @@ Capabilities:
 import ctypes
 import ctypes.wintypes as wt
 from collections.abc import Iterator
+import os
 import struct
+import subprocess
+import sys
 import time
 import zlib
 from ctypes import c_wchar, c_ulong, c_long, c_ushort, c_byte, c_char, c_void_p
@@ -79,6 +82,66 @@ def find_pid(exe_name: str = "Game.exe") -> list[Any]:
         return pids
     finally:
         kernel32.CloseHandle(snap)
+
+
+# ------------------------------------------------------ elevation/priority
+
+PROCESS_SET_INFORMATION: int = 0x0200
+PROCESS_QUERY_LIMITED_INFORMATION: int = 0x1000
+
+PRIORITY_NORMAL: int = 0x20
+PRIORITY_ABOVE_NORMAL: int = 0x8000
+PRIORITY_HIGH: int = 0x80
+PRIORITY_REALTIME: int = 0x100
+
+PRIORITY_NAMES: dict[int, str] = {
+    PRIORITY_NORMAL: "normal",
+    PRIORITY_ABOVE_NORMAL: "above normal",
+    PRIORITY_HIGH: "high",
+    PRIORITY_REALTIME: "realtime"
+}
+
+
+# noinspection PyUnresolvedReferences,PyBroadException
+def is_admin() -> bool:
+    """True when this process runs elevated (UAC admin token)."""
+    try:
+        return bool(ctypes.windll.shell32.IsUserAnAdmin())
+    except Exception:
+        return False
+
+
+def set_priority(pid: int, priority_class: int = PRIORITY_HIGH) -> bool:
+    """SetPriorityClass on `pid`. Returns False when the process can't
+    be opened (e.g. target is elevated, and we are not) — non-fatal."""
+    h: Any = kernel32.OpenProcess(
+        PROCESS_SET_INFORMATION | PROCESS_QUERY_LIMITED_INFORMATION,
+        False, pid)
+    if not h:
+        return False
+    try:
+        return bool(kernel32.SetPriorityClass(h, priority_class))
+    finally:
+        kernel32.CloseHandle(h)
+
+
+# noinspection PyUnresolvedReferences
+def relaunch_elevated() -> bool:
+    """Relaunch the current script/process elevated via ShellExecute
+    'runas' (one UAC prompt). True = elevated copy launched and the
+    caller should exit; False = declined/failed, caller may continue
+    unelevated."""
+    frozen: bool = bool(getattr(sys, "frozen", False))
+    if frozen:
+        params: str = subprocess.list2cmdline(sys.argv[1:])
+        cwd: str = os.getcwd()
+    else:
+        script: str = os.path.abspath(sys.argv[0])
+        params: str = subprocess.list2cmdline([script] + sys.argv[1:])
+        cwd: str = os.path.dirname(script)
+    rc: Any = ctypes.windll.shell32.ShellExecuteW(
+        None, "runas", sys.executable, params, cwd, 1)
+    return int(rc) > 32
 
 
 # ------------------------------------------------------------------- window
