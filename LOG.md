@@ -423,6 +423,15 @@
       verified live (3/3 slot-3 runs). `seg_cell_dodge` now does
       `walk up 2`, `walk right 1` onto start, `oni_dodge`, `walk down 5`.
 
+- [x] **`oni_dodge` pred parameter**: `oni_dodge(start, target, pred=None,
+      timeout=120)` — on reaching `target` it returns only when
+      `pred(state)` also holds; a failing pred keeps the dodge alive
+      and the dance resumes from `target` (which now has its own
+      gate/choose rule — the previously unused {up,right}-style exit
+      pair). `pred=None` is byte-for-byte the old behavior (verified
+      1/1 slot-3 run). The target-tile gate/choose is reasoned, not
+      corridor-verified — check live before relying on it.
+
 - [x] **cell_dodge torn-read fix**: the gate predicate called
       `tas.oni()` (fresh shm read) while `choose` used the wait's
       older snapshot — the oni moves ~every 8 frames vs ~0.12s poll,

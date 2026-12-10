@@ -955,6 +955,7 @@ class TAS:
 
     # noinspection PyTypeHints
     def oni_dodge(self, start: tuple[int, int], target: tuple[int, int],
+                  pred: Any = None,
                   timeout: float = 120.0) -> None:
         """Dodge the Ao Oni across a 2x2 tile block from `start` to
         `target`. `target` must be diagonally adjacent to `start`
@@ -962,15 +963,16 @@ class TAS:
         (target.x, start.y) and (start.x, target.y).
 
         The player is expected on `start` (waits for it first), then
-        at every non-target block tile waits for the oni gate — the
-        same rx/ry/d heuristic the cell corridor used — and steps one
-        tile. Returns once pos() == target; returns early if the
+        at every block tile waits for the oni gate — the same rx/ry/d
+        heuristic the cell corridor used — and steps one tile. Returns
+        once pos() == target AND `pred(state)` holds (immediately when
+        `pred` is None); on target with a failing pred the dodge
+        continues from there until it holds. Returns early if the
         player leaves the block. Raises TimeoutError on `timeout`.
 
-        The block has 4 tiles but only 3 need rules: start and the two
-        intermediates. The 4th exit pair (e.g. {right, up} in the
-        canonical orientation) belongs to `target` itself, where the
-        method has already returned.
+        The block has 4 tiles and 4 rule pairs — including `target`'s
+        own {up, right}-style exits, used only when `pred` keeps the
+        dodge alive past the target tile.
 
         Gate/choose rules are evaluated in a normalized frame where
         `target` is down-left of `start`; the other three diagonal
@@ -1051,10 +1053,22 @@ class TAS:
         def _choose_q(od: dict[Any, Any]) -> str:
             return "left" if od["rx"] > x_left else "up"
 
+        def _gate_t(od: dict[Any, Any] | None) -> bool:
+            # target tile: leave while the oni commits upward through
+            # the left column or sits below the block (d%4==0 -> 4/8)
+            return od is not None and \
+                (od["rx"] < x_right or od["ry"] > y_bot) and od["d"] % 4 == 0
+
+        def _choose_t(od: dict[Any, Any]) -> str:
+            # exits are up->pn / right->qn; prefer the right column
+            # unless the oni threatens it (rx past the right edge)
+            return "up" if od["rx"] > x_right else "right"
+
         rules: dict[tuple[int, int], tuple[callable, callable]] = {
             sn: (_gate_s, _choose_s),
             pn: (_gate_p, _choose_p),
-            qn: (_gate_q, _choose_q)
+            qn: (_gate_q, _choose_q),
+            tn: (_gate_t, _choose_t)
         }
 
         def denorm_dir(d: str) -> str:
@@ -1072,13 +1086,12 @@ class TAS:
             pos: tuple[int | None, int | None] = self.pos()
             if pos is None or pos[0] is None or pos[1] is None:
                 return
-            if pos == target:
+            if pos == target and \
+                    (pred is None or pred(self._ensure())):
                 return
             cur_n: tuple[int, int] = (nx(pos[0]), ny(pos[1]))
             rule: tuple[callable, callable] | None = rules.get(cur_n)
             if rule is None:
-                if cur_n == tn:
-                    return
                 return  # left the block — same as the old `else: break`
             gate, choose = rule
             # gate and choose MUST read oni from the same snapshot `wait`
