@@ -746,28 +746,8 @@ def seg_cell_dodge(tas: TAS) -> None:
     tas.walk(direction="down", tiles=1)
     tas.spam("c", lambda _: tas.switch(24), timeout=10, what="open cell door")
     tas.walk(direction="up", tiles=2)
-    while True:
-        pos: tuple = tas.pos()
-        if pos == (8, 6):
-            gate: callable = lambda o: o is not None and \
-                                                          (o["rx"] > 896 or o["ry"] < 896) and o["d"] > 4
-            choose = lambda o: "down" if o["ry"] < 896 else "left"
-        elif pos == (7, 6):
-            gate: callable = lambda o: o is not None and \
-                             (o["rx"] < 1024 or o["ry"] < 896) and o["d"] % 4 == 0
-            choose = lambda o: "down" if o["ry"] < 896 else "right"
-        elif pos == (8, 7):
-            gate: callable = lambda o: o is not None and \
-                             (o["rx"] > 896 or o["ry"] > 768) and o["d"] % 4 == 2
-            choose: callable = lambda o: "left" if o["rx"] > 896 else "up"
-        else:
-            break  # (7,7) or escaped — straight down to the door
-        # fresh oni() per poll inside the gate; the branch decision
-        # reuses the wait's final state so rx/ry/d can't tear across
-        # frames between the gate check and the direction pick
-        st: dict = tas.wait(lambda _: gate(tas.oni()), timeout=10,
-                            what="oni gate")
-        tas.walk(choose(tas.oni(st)), tiles=1)
+    tas.walk(direction="right", tiles=1)   # step onto the dodge start tile
+    tas.oni_dodge((8, 6), (7, 7))
     tas.walk(direction="down", tiles=5)
     tas.wait_map(7)
     tas.walk(direction="down", tiles=7)

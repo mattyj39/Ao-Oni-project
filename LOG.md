@@ -410,6 +410,27 @@
       when it can't. Net effect: Game.exe and all TAS tooling run as
       admin at high priority by default.
 
+- [x] **`TAS.oni_dodge(start, target)`**: the cell-corridor dodge moved
+      out of `seg_cell_dodge`'s inline loop into taslib. `target` must
+      be diagonally adjacent to `start`; the method waits for the
+      player on `start`, then runs the gate/choose heuristic over the
+      2x2 block until `pos() == target`. The rx/ry/d thresholds turned
+      out to be block pixel boundaries (rx/ry = tile*128), so the
+      rules are expressed relative to start/target in a normalized
+      frame (target down-left of start); other diagonal orientations
+      are handled by reflecting tile coords, oni rx/ry/d, and the
+      chosen direction — only the canonical (8,6)->(7,7) corridor is
+      verified live (3/3 slot-3 runs). `seg_cell_dodge` now does
+      `walk up 2`, `walk right 1` onto start, `oni_dodge`, `walk down 5`.
+
+- [x] **cell_dodge torn-read fix**: the gate predicate called
+      `tas.oni()` (fresh shm read) while `choose` used the wait's
+      older snapshot — the oni moves ~every 8 frames vs ~0.12s poll,
+      so the gate could pass a tile ahead of the direction pick
+      (rare death). `oni_dodge` evaluates gate and choose on the SAME
+      snapshot. `walk()` also crashed on `st0=None` during shm stalls
+      — now retries ~5s before raising.
+
 - [x] **tas_gui --quiet under --dev**: `_place_dev_tools` now spawns
       `tas_gui.py --quiet` with stdout/stderr to DEVNULL; `tas_gui.main`
       honors `--quiet` by repointing sys.stdout/sys.stderr at devnull

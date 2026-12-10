@@ -19,7 +19,7 @@ import zlib
 from ctypes import c_wchar, c_ulong, c_long, c_ushort, c_byte, c_char, c_void_p
 from typing import Any
 
-from narwhals import Array
+from ctypes import Array
 
 user32: Any = ctypes.windll.user32
 kernel32: Any = ctypes.windll.kernel32

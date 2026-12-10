@@ -8,7 +8,7 @@ Usage: python tas_gui.py
 """
 
 import ctypes
-from ctypes import wintypes
+from ctypes import Array, c_wchar, wintypes
 import json
 import os
 import queue

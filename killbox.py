@@ -19,7 +19,7 @@ from ctypes import c_wchar
 # noinspection PyProtectedMember
 from typing import Any
 
-from narwhals import Array
+from ctypes import Array
 
 HERE: str = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
