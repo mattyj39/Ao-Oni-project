@@ -953,135 +953,72 @@ class TAS:
             return None
         return Pos(o["x"], o["y"])
 
-    # noinspection PyTypeHints
+    def oni_dist(self, st: dict[Any, Any] | list[Any] | BStr | object | None | Any = None) -> int | float:
+        """Oni distance to the player, or 99 when there is no oni
+        candidate / the field is missing — safe for wait() predicates."""
+        o: dict[Any, Any] | None = self.oni(st)
+        if o is None:
+            return 99
+        d: Any = o.get("dist")
+        return 99 if d is None else d
+
+    def oni_dir(self, st: dict[Any, Any] | list[Any] | BStr | object | None | Any = None) -> int | None:
+        """Oni facing/move direction as an int (2/4/6/8), or None when
+        there is no oni candidate / the field is missing/unparseable."""
+        o: dict[Any, Any] | None = self.oni(st)
+        d: Any = None if o is None else o.get("d")
+        try:
+            return None if d is None else int(d)
+        except (TypeError, ValueError):
+            return None
+
+    @staticmethod
+    def dir_s_to_i(d: str) -> int:
+        match d.lower():
+            case "down":
+                return 2
+            case "left":
+                return 4
+            case "right":
+                return 6
+            case "up":
+                return 8
+            case _:
+                raise ValueError(f"unknown direction '{d}'")
+
+    @staticmethod
+    def dir_i_to_s(d: int) -> str:
+        match d:
+            case 2:
+                return "down"
+            case 4:
+                return "left"
+            case 6:
+                return "right"
+            case 8:
+                return "up"
+            case _:
+                raise ValueError(f"unknown direction {d}")
+
     def oni_dodge(self, start: tuple[int, int], target: tuple[int, int],
-                  pred: Any = None,
-                  timeout: float = 120.0) -> None:
-        """Dodge the Ao Oni across a 2x2 tile block from `start` to
-        `target`. `target` must be diagonally adjacent to `start`
-        (|dx| == |dy| == 1); the block's other two tiles are
-        (target.x, start.y) and (start.x, target.y).
-
-        The player is expected on `start` (waits for it first), then
-        at every block tile waits for the oni gate — the same rx/ry/d
-        heuristic the cell corridor used — and steps one tile. Returns
-        once pos() == target AND `pred(state)` holds (immediately when
-        `pred` is None); on target with a failing pred the dodge
-        continues from there until it holds. Returns early if the
-        player leaves the block. Raises TimeoutError on `timeout`.
-
-        The block has 4 tiles and 4 rule pairs — including `target`'s
-        own {up, right}-style exits, used only when `pred` keeps the
-        dodge alive past the target tile.
-
-        Gate/choose rules are evaluated in a normalized frame where
-        `target` is down-left of `start`; the other three diagonal
-        orientations are handled by reflecting tile coords, oni
-        rx/ry/d, and the chosen direction back and forth. Only the
-        canonical (8,6)->(7,7) corridor orientation is verified live.
-        """
-        sx, sy = start
-        tx, ty = target
-        if abs(tx - sx) != 1 or abs(ty - sy) != 1:
+                    pred: Callable | None = None,
+                    timeout: float = 120.0) -> None:
+        if abs(target[0] - start[0]) != 1 or abs(target[1] - start[1]) != 1:
             raise ValueError(
                 f"oni_dodge: target {target} not diagonal to {start}")
-        flip_x: bool = tx > sx   # reflect so target ends up left of start
-        flip_y: bool = ty < sy   # reflect so target ends up below start
-
-        def nx(x: int) -> int:
-            """Tile x in the normalized (target-down-left) frame."""
-            return (sx + tx) - x if flip_x else x
-
-        def ny(y: int) -> int:
-            """Tile y in the normalized frame."""
-            return (sy + ty) - y if flip_y else y
-
-        sn: tuple[int, int] = (nx(sx), ny(sy))  # normalized start (top-right)
-        tn: tuple[int, int] = (nx(tx), ny(ty))  # normalized target (bottom-left)
-        pn: tuple[int, int] = (tn[0], sn[1])    # intermediate beside target col
-        qn: tuple[int, int] = (sn[0], tn[1])    # intermediate beside start row
-
-        # block pixel boundaries in normalized space (rx/ry are tile*128)
-        x_left: int = tn[0] * 128    # left edge of the left column
-        x_right: int = sn[0] * 128   # left edge of the right column
-        y_top: int = sn[1] * 128     # top edge of the top row
-        y_bot: int = tn[1] * 128     # top edge of the bottom row
-
-        # reflection axes for oni pixel pos + direction mirroring
-        xaxis: int = (sx + tx + 1) * 128
-        yaxis: int = (sy + ty + 1) * 128
-        dswap_x: dict[int, int] = {4: 6, 6: 4}    # left <-> right
-        dswap_y: dict[int, int] = {2: 8, 8: 2}    # down <-> up
-
-        def norm_on_i(od: dict[Any, Any] | None) -> dict[Any, Any] | None:
-            """Reflect an oni event's rx/ry/d into the normalized frame."""
-            if od is None:
-                return None
-            n: dict[Any, Any] = dict(od)
-            if n.get("rx") is not None:
-                n["rx"] = xaxis - n["rx"] if flip_x else n["rx"]
-            if n.get("ry") is not None:
-                n["ry"] = yaxis - n["ry"] if flip_y else n["ry"]
-            d: int | None = n.get("d")
-            if d is not None:
-                if flip_x:
-                    d = dswap_x.get(d, d)
-                if flip_y:
-                    d = dswap_y.get(d, d)
-                n["d"] = d
-            return n
-
-        # gate + choose per normalized tile; `o` is a NORMALIZED oni dict
-        def _gate_s(od: dict[Any, Any] | None) -> bool:
-            return od is not None and \
-                (od["rx"] > x_left or od["ry"] < y_bot) and od["d"] > 4
-
-        def _gate_p(od: dict[Any, Any] | None) -> bool:
-            return od is not None and \
-                (od["rx"] < x_right or od["ry"] < y_bot) and od["d"] % 4 == 0
-
-        def _gate_q(od: dict[Any, Any] | None) -> bool:
-            return od is not None and \
-                (od["rx"] > x_left or od["ry"] > y_top) and od["d"] % 4 == 2
-
-        def _choose_s(od: dict[Any, Any]) -> str:
-            return "down" if od["ry"] < y_bot else "left"
-
-        def _choose_p(od: dict[Any, Any]) -> str:
-            return "down" if od["ry"] < y_bot else "right"
-
-        def _choose_q(od: dict[Any, Any]) -> str:
-            return "left" if od["rx"] > x_left else "up"
-
-        def _gate_t(od: dict[Any, Any] | None) -> bool:
-            # target tile: leave only when the oni is not adjacent —
-            # camping here with a failing pred is how the corridor
-            # kill happens, so the gate is pure safety, not timing
-            return od is not None and (od.get("dist") or 0) >= 2
-
-        def _choose_t(od: dict[Any, Any]) -> str:
-            # exits are up->pn / right->qn; prefer the right column
-            # (off the oni's approach lane) unless it is threatened
-            return "up" if od["rx"] > x_right else "right"
-
-        rules: dict[tuple[int, int], tuple[callable, callable]] = {
-            sn: (_gate_s, _choose_s),
-            pn: (_gate_p, _choose_p),
-            qn: (_gate_q, _choose_q),
-            tn: (_gate_t, _choose_t)
-        }
-
-        def denorm_dir(d: str) -> str:
-            """Map a normalized-frame direction back to actual."""
-            if flip_x:
-                d = {"left": "right", "right": "left"}.get(d, d)
-            if flip_y:
-                d = {"up": "down", "down": "up"}.get(d, d)
-            return d
-
-        self.wait_pos(sx, sy, timeout=30)
-        self._log(f"oni_dodge ({sx},{sy}) -> ({tx},{ty})")
+        self.wait_pos(start[0], start[1])
+        min_x: int = min(start[0], target[0])
+        min_y: int = min(start[1], target[1])
+        max_x: int = max(start[0], target[0])
+        max_y: int = max(start[1], target[1])
+        tl: tuple[int, int] = (min_x, min_y)
+        tr: tuple[int, int] = (max_x, min_y)
+        bl: tuple[int, int] = (min_x, max_y)
+        br: tuple[int, int] = (max_x, max_y)
+        opposites: dict[tuple[int, int], tuple[int, int]] = {tl: (4, 8), tr: (6, 8), bl: (2, 4), br: (2, 6)}
         deadline: float = time.time() + timeout
+
+        self.wait(lambda s: self.oni_dist(s) <= 1, what="oni engage")
         while True:
             pos: tuple[int | None, int | None] = self.pos()
             if pos is None or pos[0] is None or pos[1] is None:
@@ -1089,32 +1026,19 @@ class TAS:
             if pos == target and \
                     (pred is None or pred(self._ensure())):
                 return
-            cur_n: tuple[int, int] = (nx(pos[0]), ny(pos[1]))
-            rule: tuple[callable, callable] | None = rules.get(cur_n)
-            if rule is None:
-                return  # left the block — same as the old `else: break`
-            gate, choose = rule
-            # gate and choose MUST read oni from the same snapshot `wait`
-            # returns — a fresh read can be a full tile ahead (oni moves
-            # ~every 8 frames, poll ~0.12s) and picks the wrong exit.
-            # A gate timeout is not fatal: re-evaluate pos/pred and
-            # keep waiting — the oni's state evolves, the window may
-            # open later; the overall deadline still bounds the dodge.
-            try:
-                st: dict[Any, Any] | list[Any] | BStr | object | None | Any = \
-                    self.wait(lambda s: gate(norm_on_i(self.oni(s))),
-                              timeout=10, what="oni gate")
-            except TimeoutError:
-                self._log("oni_dodge: gate wait timed out, retrying")
-                if time.time() > deadline:
-                    raise
-                continue
-            o: dict[Any, Any] | None = norm_on_i(self.oni(st))
-            if o is None:
-                continue
-            self.walk(denorm_dir(choose(o)), tiles=1)
+            if pos not in opposites:
+                return  # shoved out of the block
+            # gate and choose MUST read oni from the same snapshot
+            # `wait` returns — a fresh read can be a tile ahead
+            st: Any = self.wait(lambda s: self.oni_dir(s) in opposites[pos],
+                                what="oni approach")
+            oni_d: int | None = self.oni_dir(st)
+            if oni_d is None:
+                return
+            opp: int = -oni_d + 10
+            self.walk(direction=self.dir_i_to_s(opp), tiles=1)
             if time.time() > deadline:
-                raise TimeoutError(f"oni_dodge ({sx},{sy}) -> ({tx},{ty})")
+                raise TimeoutError(f"oni_dodge ({start[0]},{start[1]}) -> ({target[0]},{target[1]})")
 
     # ---------- names ----------
     @staticmethod

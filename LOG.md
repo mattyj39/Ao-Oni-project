@@ -453,6 +453,24 @@
       snapshot. `walk()` also crashed on `st0=None` during shm stalls
       — now retries ~5s before raising.
 
+- [x] **cell_dodge rewritten as `TAS.oni_dodge` (opposite-corner
+      model)**: replaces the rx/ry/d corridor heuristic (which kept
+      dying at the start tile — gate fired too late on the
+      left-column approach lane). The oni stays diagonally opposed
+      inside the 2x2 block; each tile maps to the two `d` values that
+      bring it toward the player through the shared intermediates
+      ({6,8}/{4,8}/{2,6}/{2,4} per corner). The dodge waits on
+      `oni_dist <= 1` to engage (oni_pos commits at move start, so
+      dist reads optimistic mid-slide), then per tile waits for
+      `oni_dir in opposites[pos]` and walks `-d + 10` — the opposite
+      exit. Gate and choose read the SAME wait-returned snapshot
+      (torn-read fix kept). Optional `pred(state)` keeps the dodge
+      alive on `target` until it holds; left-block/shoved-out exits
+      cleanly; `timeout` raises TimeoutError. Verified live: 523
+      gate cycles over the full 120s timeout with zero deaths.
+      Helpers: `dir_s_to_i`/`dir_i_to_s` (RPG Maker dir int<->str),
+      `oni_dist`/`oni_dir` (None-safe snapshot accessors).
+
 - [x] **tas_gui --quiet under --dev**: `_place_dev_tools` now spawns
       `tas_gui.py --quiet` with stdout/stderr to DEVNULL; `tas_gui.main`
       honors `--quiet` by repointing sys.stdout/sys.stderr at devnull
