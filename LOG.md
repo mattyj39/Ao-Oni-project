@@ -432,6 +432,19 @@
       1/1 slot-3 run). The target-tile gate/choose is reasoned, not
       corridor-verified — check live before relying on it.
 
+- [x] **`oni_dodge` target-gate fix (live-tested with `pred=False`)**:
+      the first `_gate_t`/`_choose_t` guess never fired in the
+      endgame corridor state — the dodge stood still on `target`
+      until the oni caught the player, then `wait` raised
+      TimeoutError. `_gate_t` is now a pure safety gate (oni
+      `dist >= 2`, leave only when not adjacent), `_choose_t` prefers
+      the right column unless threatened, and a per-step gate
+      TimeoutError logs + retries instead of aborting (bounded by the
+      overall deadline). Verified live: the dodge now keeps cycling
+      off `target` — a never-true pred still dies eventually (the
+      corridor oni covers the block; inherent), but it moves and
+      exits cleanly when the catch event shoves the player out.
+
 - [x] **cell_dodge torn-read fix**: the gate predicate called
       `tas.oni()` (fresh shm read) while `choose` used the wait's
       older snapshot — the oni moves ~every 8 frames vs ~0.12s poll,

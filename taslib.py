@@ -1054,14 +1054,14 @@ class TAS:
             return "left" if od["rx"] > x_left else "up"
 
         def _gate_t(od: dict[Any, Any] | None) -> bool:
-            # target tile: leave while the oni commits upward through
-            # the left column or sits below the block (d%4==0 -> 4/8)
-            return od is not None and \
-                (od["rx"] < x_right or od["ry"] > y_bot) and od["d"] % 4 == 0
+            # target tile: leave only when the oni is not adjacent —
+            # camping here with a failing pred is how the corridor
+            # kill happens, so the gate is pure safety, not timing
+            return od is not None and (od.get("dist") or 0) >= 2
 
         def _choose_t(od: dict[Any, Any]) -> str:
             # exits are up->pn / right->qn; prefer the right column
-            # unless the oni threatens it (rx past the right edge)
+            # (off the oni's approach lane) unless it is threatened
             return "up" if od["rx"] > x_right else "right"
 
         rules: dict[tuple[int, int], tuple[callable, callable]] = {
@@ -1096,10 +1096,19 @@ class TAS:
             gate, choose = rule
             # gate and choose MUST read oni from the same snapshot `wait`
             # returns — a fresh read can be a full tile ahead (oni moves
-            # ~every 8 frames, poll ~0.12s) and picks the wrong exit
-            st: dict[Any, Any] | list[Any] | BStr | object | None | Any = \
-                self.wait(lambda s: gate(norm_on_i(self.oni(s))),
-                          timeout=10, what="oni gate")
+            # ~every 8 frames, poll ~0.12s) and picks the wrong exit.
+            # A gate timeout is not fatal: re-evaluate pos/pred and
+            # keep waiting — the oni's state evolves, the window may
+            # open later; the overall deadline still bounds the dodge.
+            try:
+                st: dict[Any, Any] | list[Any] | BStr | object | None | Any = \
+                    self.wait(lambda s: gate(norm_on_i(self.oni(s))),
+                              timeout=10, what="oni gate")
+            except TimeoutError:
+                self._log("oni_dodge: gate wait timed out, retrying")
+                if time.time() > deadline:
+                    raise
+                continue
             o: dict[Any, Any] | None = norm_on_i(self.oni(st))
             if o is None:
                 continue
