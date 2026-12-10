@@ -974,6 +974,9 @@ class TAS:
 
     @staticmethod
     def dir_s_to_i(d: str) -> int:
+        """Direction name -> RPG Maker direction int
+        (down=2, left=4, right=6, up=8). Case-insensitive.
+        Raises ValueError on unknown input."""
         match d.lower():
             case "down":
                 return 2
@@ -988,6 +991,9 @@ class TAS:
 
     @staticmethod
     def dir_i_to_s(d: int) -> str:
+        """RPG Maker direction int -> direction name
+        (2=down, 4=left, 6=right, 8=up).
+        Raises ValueError on unknown input."""
         match d:
             case 2:
                 return "down"
@@ -1003,6 +1009,32 @@ class TAS:
     def oni_dodge(self, start: tuple[int, int], target: tuple[int, int],
                     pred: Callable | None = None,
                     timeout: float = 120.0) -> None:
+        """Dodge the Ao Oni across the 2x2 tile block spanning `start`
+        and `target`. `target` must be diagonally adjacent to `start`
+        (|dx| == |dy| == 1); the other two block tiles are implied.
+
+        The player is expected on `start` (waited for first). The oni
+        stays diagonally opposed inside the block: at each tile it has
+        exactly two approach directions — the ones that bring it toward
+        the player through the shared intermediate tiles — while the
+        other two are just it finishing/repositioning its last move.
+        `opposites` maps each block corner to its approach pair; when
+        `oni_dir` enters that pair the dodge answers with the opposite
+        direction (-d + 10), which always lands on the other exit.
+
+        Engagement waits for `oni_dist <= 1`: the oni's tile pos
+        commits at move start, so `dist` reads a tile optimistic
+        mid-slide — waiting for true adjacency means it has finished
+        approaching and is about to commit.
+
+        Returns once pos() == `target` AND `pred(state)` holds
+        (immediately when `pred` is None); on `target` with a failing
+        pred the dodge keeps cycling until it holds. Also returns if
+        the player leaves the block (shoved out by the catch). The
+        approach gate and the direction pick read the SAME snapshot
+        `wait` returns — a fresh read can be a tile ahead. Raises
+        TimeoutError on `timeout`.
+        """
         if abs(target[0] - start[0]) != 1 or abs(target[1] - start[1]) != 1:
             raise ValueError(
                 f"oni_dodge: target {target} not diagonal to {start}")
