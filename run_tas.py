@@ -1372,6 +1372,7 @@ def seg_takuro_death(tas: TAS) -> None:
     tas.hold_until("q", lambda _: tas.map_id() == 27, timeout=60, what="cutscene")
     tas.walk(direction="left", tiles=1)
     tas.walk(direction="up", tiles=1)
+    tas.wait(lambda _: not tas.moving(), timeout=10, what="oni wait")
     steps: int | None = tas.steps()
     if steps is None:
         raise RuntimeError("no steps available")
@@ -1472,7 +1473,7 @@ def seg_altar(tas: TAS) -> None:
     tas.walk(direction="down", tiles=5)
     tas.walk(direction="right", tiles=4)
     tas.turn("up")
-    tas.spam("c", lambda _: tas.in_dialog(), timeout=10, what="press button")
+    tas.spam("c", lambda _: tas.in_dialog(), timeout=10, what="pick stick")
     tas.skip_dialog()
     tas.walk(direction="left", tiles=2)
     tas.walk(direction="up", tiles=1)
@@ -1507,7 +1508,7 @@ def seg_blue_piece_1(tas: TAS) -> None:
     tas.walk(direction="down", tiles=8)
     tas.walk(direction="left", tiles=8)
     tas.turn("up")
-    tas.spam("c", lambda _: tas.in_dialog(), timeout=10, what="candle")
+    tas.spam("c", lambda _: tas.in_dialog(), timeout=10, what="light candle")
     tas.skip_dialog()
     tas.walk(direction="left", tiles=3)
     tas.walk(direction="up", tiles=1)
@@ -1524,7 +1525,7 @@ def seg_blue_piece_1(tas: TAS) -> None:
     tas.wait_map(73)
     tas.walk(direction="right", tiles=4)
     tas.walk(direction="up", tiles=5)
-    tas.spam("c", lambda _: tas.in_dialog(), timeout=10, what="curtain")
+    tas.spam("c", lambda _: tas.in_dialog(), timeout=20, what="pull curtain")
     tas.skip_dialog()
     tas.walk(direction="left", tiles=4)
     tas.walk(direction="down", tiles=6)
@@ -1558,8 +1559,8 @@ def seg_blue_piece_1(tas: TAS) -> None:
 
 def seg_block_oni_dodge(tas: TAS) -> None:
     """map 49 -> map 50 -> map 62 -> map 50 -> map 49 -> map 51
-    -> map 49 -> map 50 -> map 62: dodge the block oni — break
-    the glass, unscrew, cat run, block-oni appearance."""
+    -> map 49 -> map 50 -> map 62: dodge the block oni — glass breaks,
+    unscrew, cat run, block-oni appearance."""
     _expect_map(tas, 49)
     tas.walk(direction="left", tiles=18)
     tas.walk(direction="up", tiles=1)
@@ -1574,8 +1575,8 @@ def seg_block_oni_dodge(tas: TAS) -> None:
     tas.wait_map(62)
     tas.walk(direction="right", tiles=7)
     tas.walk(direction="up", tiles=6)
-    tas.wait(lambda _: not tas.can_move(), timeout=10, what="glass break")
-    tas.wait(lambda _: tas.can_move(), timeout=10, what="glass break")
+    tas.wait(lambda _: not tas.can_move(), timeout=10, what="glass breaks")
+    tas.wait(lambda _: tas.can_move(), timeout=10, what="glass breaks")
     tas.walk(direction="up", tiles=3)
     tas.open_item_menu()
     tas.item_use(15)
@@ -1614,15 +1615,16 @@ def seg_block_oni_dodge(tas: TAS) -> None:
 
 def seg_blue_piece_2(tas: TAS) -> None:
     """map 62 -> map 50 -> map 61 -> map 50 -> map 49 -> map 58
-    -> map 65 -> map 66 -> map 44 -> map 68: push chairs, open
+    -> map 65 -> map 66 -> map 44 -> map 68: push chair, open
     the studio safe (3045, reverse order), second blue piece."""
     _expect_map(tas, 62)
     tas.walk(direction="right", tiles=2)
     tas.walk(direction="up", tiles=6)
-    tas.turn("left")
+    taslib.key_down("left")
     for _ in range(4):
         tas.spam("c", lambda _: tas.event_running(), timeout=10, what="push chair")
-        tas.walk(direction="left", tiles=1)
+        tas.wait(lambda _: tas.moving(), timeout=10, what="move to chair")
+    taslib.key_up("left")
     tas.spam("c", lambda _: tas.event_running(), timeout=10, what="push chair")
     tas.walk(direction="down", tiles=1)
     tas.walk(direction="left", tiles=2)
@@ -1630,10 +1632,10 @@ def seg_blue_piece_2(tas: TAS) -> None:
     tas.spam("c", lambda _: tas.event_running(), timeout=10, what="push chair")
     tas.walk(direction="up", tiles=1)
     tas.spam("c", lambda _: tas.in_dialog(), timeout=10, what="studio safe")
-    if not tas.num_set("3045", timeout=30, reverse=True):
+    if not tas.num_set("3045", reverse=True):
         raise RuntimeError("num_set(3045) failed")
     tas.spam("c", lambda _: not tas.in_dialog(), timeout=10, what="studio safe")
-    tas.spam("c", lambda _: tas.in_dialog(), timeout=10, what="studio safe")
+    tas.spam("c", lambda _: tas.in_dialog(), timeout=10, what="pick canteen key")
     tas.skip_dialog()
     tas.spam("c", lambda _: not tas.event_running(), timeout=10, what="studio safe")
     tas.walk(direction="right", tiles=4)
@@ -1712,30 +1714,23 @@ def seg_blue_piece_3(tas: TAS) -> None:
     tas.spam("x", lambda _: tas.scene() == "Scene_Map", timeout=10, what="takuro oni appears")
     tas.walk(direction="left", tiles=2)
     tas.wait_map(66)
-    tas.walk(direction="left", tiles=16)
-    tas.wait(lambda _: tas.oni()["dist"] == 1, timeout=30, what="oni wait")
-    tas.walk(direction="down", tiles=2)
-    tas.walk(direction="right", tiles=8)
-    tas.walk(direction="up", tiles=2)
-    tas.walk(direction="right", tiles=9)
+    tas.walk(direction="left", tiles=1)
+    tas.walk(direction="up", tiles=1)
+    tas.wait(lambda _: not tas.moving(), timeout=10, what="oni wait")
+    steps: int | None = tas.steps()
+    if steps is None:
+        raise RuntimeError("no steps available")
+    tas.oni_dodge((18, 6), (19, 7), lambda _: tas.steps() - steps >= 32)
+    tas.walk(direction="right", tiles=1)
     tas.wait_map(67)
     tas.walk(direction="right", tiles=1)
     tas.turn("down")
-    tas.open_item_menu()
-    tas.item_use(40)
-    tas.spam("c", lambda _: tas.scene() == "Scene_Map", timeout=10, what="blue piece 1")
-    tas.spam("c", lambda _: not tas.can_move(), timeout=10, what="blue piece 1")
-    tas.spam("c", lambda _: tas.can_move(), timeout=10, what="blue piece 1")
-    tas.open_item_menu()
-    tas.item_use(41)
-    tas.spam("c", lambda _: tas.scene() == "Scene_Map", timeout=10, what="blue piece 2")
-    tas.spam("c", lambda _: not tas.can_move(), timeout=10, what="blue piece 2")
-    tas.spam("c", lambda _: tas.can_move(), timeout=10, what="blue piece 2")
-    tas.open_item_menu()
-    tas.item_use(42)
-    tas.spam("c", lambda _: tas.scene() == "Scene_Map", timeout=10, what="blue piece 3")
-    tas.spam("c", lambda _: not tas.can_move(), timeout=10, what="blue piece 3")
-    tas.spam("c", lambda _: tas.can_move(), timeout=10, what="blue piece 3")
+    for piece, iid in enumerate(range(40, 43)):
+        tas.open_item_menu()
+        tas.item_use(iid)
+        tas.spam("c", lambda _: tas.scene() == "Scene_Map", timeout=10, what=f"blue piece {piece}")
+        tas.spam("c", lambda _: not tas.can_move(), timeout=10, what=f"blue piece {piece}")
+        tas.spam("c", lambda _: tas.can_move(), timeout=10, what=f"blue piece {piece}")
     tas.walk(direction="up", tiles=11)
     tas.wait_map(77)
     tas.walk(direction="up", tiles=2)
@@ -1845,6 +1840,10 @@ def _parse(argv: list[str]) -> tuple[str, list[str], int | None, bool, str | Non
             dev = True
         elif a == "--fullscreen":
             fullscreen = True
+        elif a == "--no-admin":
+            pass
+        else:
+            raise SystemExit(f"unknown flag: '{a}'")
         i += 1
     if slot is not None and not 1 <= slot <= 4:
         raise SystemExit("--slot must be 1-4")
@@ -1876,7 +1875,7 @@ def _parse(argv: list[str]) -> tuple[str, list[str], int | None, bool, str | Non
         raise SystemExit(
             "--speedrun requires a full run — first segment "
             f"('{names[0]}') through last ('{names[-1]}') "
-            "inclusive; drop --only/--from/--to or widen them")
+            "inclusive; drop --only/--from/--to or extend them")
     if cred and sel[-1] != names[-1]:
         raise SystemExit(
             "--credits requires the run to reach the last segment "

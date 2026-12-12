@@ -4,7 +4,7 @@
     <option name="autoReloadType" value="SELECTIVE" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="9e9d3372-1bf3-4b9a-8bfc-0f2f23686c76" name="Changes" comment="optimization fireplace_oni_dodge-secret_key">
+    <list default="true" id="9e9d3372-1bf3-4b9a-8bfc-0f2f23686c76" name="Changes" comment="new takuro death dodge">
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/run_tas.py" beforeDir="false" afterPath="$PROJECT_DIR$/run_tas.py" afterDir="false" />
     </list>
@@ -187,7 +187,15 @@
       <option name="project" value="LOCAL" />
       <updated>1797097183644</updated>
     </task>
-    <option name="localTasksCounter" value="13" />
+    <task id="LOCAL-00013" summary="new takuro death dodge">
+      <option name="closed" value="true" />
+      <created>1797098793950</created>
+      <option name="number" value="00013" />
+      <option name="presentableId" value="LOCAL-00013" />
+      <option name="project" value="LOCAL" />
+      <updated>1797098793950</updated>
+    </task>
+    <option name="localTasksCounter" value="14" />
     <servers />
   </component>
   <component name="Vcs.Log.Tabs.Properties">
@@ -212,6 +220,7 @@
     <MESSAGE value="new tatami dodge" />
     <MESSAGE value="new mika oni dodge" />
     <MESSAGE value="optimization fireplace_oni_dodge-secret_key" />
-    <option name="LAST_COMMIT_MESSAGE" value="optimization fireplace_oni_dodge-secret_key" />
+    <MESSAGE value="new takuro death dodge" />
+    <option name="LAST_COMMIT_MESSAGE" value="new takuro death dodge" />
   </component>
 </project>
