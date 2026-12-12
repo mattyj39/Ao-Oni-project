@@ -295,8 +295,9 @@ class TAS:
         """Player facing direction (RPG Maker int: 2/4/6/8)."""
         return self._p.get("d")
 
-    def moving(self) -> bool | None:
-        """True while the player sprite is mid-move."""
+    def moving(self, _: Any | None = None) -> bool | None:
+        """True while the player sprite is mid-move.
+        _ is kept for compatibility with run_tas.py."""
         return self._p.get("moving")
 
     def frame(self) -> int | None:
@@ -329,8 +330,9 @@ class TAS:
         """
         return self._ensure().get("dlg") or {}
 
-    def in_dialog(self) -> bool:
-        """True while a message window is open or showing text."""
+    def in_dialog(self, _: Any | None = None) -> bool:
+        """True while a message window is open or showing text.
+        _ is kept for compatibility with run_tas.py."""
         d: dict[Any, Any] = self.dlg()
         return bool(d.get("open") or d.get("showing"))
 
@@ -627,19 +629,21 @@ class TAS:
             st = self._ensure()
         return st.get("file") or {}
 
-    def event_running(self) -> bool:
-        """True while the map interpreter is running an event."""
+    def event_running(self, _: Any | None = None) -> bool:
+        """True while the map interpreter is running an event.
+        _ is kept for compatibility with run_tas.py."""
         return bool(self._ensure().get("event"))
 
     def msgmove(self) -> bool:
         """True if the player may move during the current message."""
         return bool((self._ensure().get("player") or {}).get("msgmove"))
 
-    def can_move(self) -> bool:
+    def can_move(self, _: Any | None = None) -> bool:
         """True unless movement is locked (map interpreter running,
         forced move route, or message window showing). Transient
         mid-step `moving?` is NOT counted — see moving(). None if the
-        field is unavailable (old build)."""
+        field is unavailable (old build).
+        _ is kept for compatibility with run_tas.py."""
         return (self._ensure().get("player") or {}).get("can_move")
 
     def cmd(self) -> dict[str | Any, int | list[Any] | dict[str | Any, int | bool | list[dict[Any, Any]] | list[Any] | Any] | Any]:
