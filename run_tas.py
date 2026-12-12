@@ -660,7 +660,8 @@ def seg_lighter_fuel(tas: TAS) -> None:
     _done(tas, "lighter_fuel")
 
 
-def seg_tatami_dodge(tas: TAS) -> None:
+@deprecated("faster route but unviable")
+def alt_seg_tatami_dodge(tas: TAS) -> None:
     """map 5 -> map 72 -> map 5: exhaustion dodging"""
     _expect_map(tas, 5)
     tas.walk(direction="up", tiles=7)
@@ -672,13 +673,14 @@ def seg_tatami_dodge(tas: TAS) -> None:
     steps: int | None = tas.steps()
     if steps is None:
         raise RuntimeError("no steps available")
+    # if start was viable 27 would have been had to be tweaked further
     tas.oni_dodge((11, 7), (12, 8), lambda _: tas.steps() - steps >= 27, timeout=30)
     tas.walk(direction="right", tiles=1)
     tas.wait_map(5)
     _done(tas, "tatami_dodge")
 
-@deprecated("")
-def old_seg_tatami_dodge(tas: TAS) -> None:
+
+def seg_tatami_dodge(tas: TAS) -> None:
     """map 5 -> map 72 -> map 4 -> map 13 -> map 25 -> map 13
     -> map 4 -> map 72 -> map 5: timed run through the tatami
     corridor dodging the oni (one tight-timing step)."""
@@ -718,7 +720,7 @@ def seg_dark_room(tas: TAS) -> None:
     the dark room, move the shelf (switch 23), enter the cell room."""
     _expect_map(tas, 5)
     tas.walk(direction="right", tiles=2)
-    tas.walk(direction="up", tiles=10)
+    tas.walk(direction="up", tiles=11)
     tas.spam("c", lambda _: tas.in_dialog(), timeout=10, what="pick lighter")
     tas.skip_dialog()
     tas.walk(direction="down", tiles=9)
@@ -794,25 +796,28 @@ def seg_basement(tas: TAS) -> None:
     tas.wait_map(41)
     tas.walk(direction="left", tiles=6)
     tas.walk(direction="down", tiles=2)
-    tas.turn("right")
+    taslib.key_down("right")
     tas.spam("c", lambda _: tas.event_running(), timeout=10, what="push chair")
-    tas.walk(direction="right", tiles=1)
+    tas.wait(lambda _: tas.moving(), timeout=10, what="move to chair")
     tas.spam("c", lambda _: tas.event_running(), timeout=10, what="push chair")
+    taslib.key_up("right")
     tas.walk(direction="up", tiles=1)
     tas.walk(direction="right", tiles=3)
     tas.walk(direction="down", tiles=2)
     tas.walk(direction="left", tiles=1)
-    tas.turn("up")
+    taslib.key_down("up")
     for _ in range(2):
         tas.spam("c", lambda _: tas.event_running(), timeout=10, what="push chair")
-        tas.walk(direction="up", tiles=1)
+        tas.wait(lambda _: tas.moving(), timeout=10, what="move to chair")
+    taslib.key_up("up")
     tas.spam("c", lambda _: tas.event_running(), timeout=10, what="push chair")
     tas.walk(direction="right", tiles=1)
     tas.walk(direction="up", tiles=2)
-    tas.turn("left")
+    taslib.key_down("left")
     tas.spam("c", lambda _: tas.event_running(), timeout=10, what="push chair")
-    tas.walk(direction="left", tiles=1)
+    tas.wait(lambda _: tas.moving(), timeout=10, what="move to chair")
     tas.spam("c", lambda _: tas.event_running(), timeout=10, what="push chair")
+    taslib.key_up("left")
     tas.walk(direction="down", tiles=1)
     tas.walk(direction="left", tiles=2)
     tas.turn("up")
@@ -826,7 +831,7 @@ def seg_basement(tas: TAS) -> None:
     tas.spam("c", lambda _: tas.switch(35), timeout=20, what="left shelf")
     tas.walk(direction="right", tiles=2)
     tas.turn("up")
-    tas.spam("c", lambda _: tas.switch(36), timeout=20, what="left shelf")
+    tas.spam("c", lambda _: tas.switch(36), timeout=20, what="right shelf")
     tas.walk(direction="up", tiles=1)
     tas.open_item_menu()
     tas.item_use(14)
@@ -834,20 +839,52 @@ def seg_basement(tas: TAS) -> None:
     tas.skip_dialog()
     tas.open_item_menu()
     tas.item_use(15)
-    tas.spam("c", lambda _: tas.switch(38), timeout=20, what="left shelf")
+    tas.spam("c", lambda _: tas.switch(38), timeout=20, what="unscrew lid")
     tas.spam("c", lambda _: tas.in_dialog(), timeout=60, what="basement safe")
-    if not tas.num_set("5376", timeout=30):
+    if not tas.num_set("5376"):
         raise RuntimeError("num_set(5376) failed")
     tas.tap_until("c", lambda _: not tas.in_dialog(), timeout=20)
-    tas.spam("c", lambda _: tas.in_dialog(), timeout=60, what="basement safe")
+    tas.spam("c", lambda _: tas.in_dialog(), timeout=60, what="pick annex key")
     tas.skip_dialog()
     tas.walk(direction="down", tiles=2)
     tas.walk(direction="right", tiles=2)
     tas.wait_map(22)
-    _done(tas, "seg_basement")
+    _done(tas, "basement")
 
 
 def seg_mika_oni_dodge(tas: TAS) -> None:
+    """map 22 -> map 17 -> map 22 -> map 14 -> map 16: Mika's oni
+    chase — fully deterministic."""
+    _expect_map(tas, 22)
+    _expect_map(tas, 22)
+    tas.walk(direction="right", tiles=4)
+    tas.walk(direction="up", tiles=3)
+    tas.spam("c", lambda _: tas.switch(51), timeout=20, what="mika oni appears")
+    tas.walk(direction="down", tiles=3)
+    tas.walk(direction="left", tiles=4)
+    tas.wait(lambda _: not tas.moving(), timeout=10, what="wait mika oni")
+    steps1: float = tas.steps()
+    tas.oni_dodge((5, 7), (6, 6))
+    tas.wait(lambda _: not tas.moving(), timeout=10, what="wait mika oni")
+    steps1 = tas.steps() - steps1
+    steps2: float = tas.steps()
+    tas.oni_dodge((6, 6), (5, 7), lambda _: tas.steps() - steps2 >= 22 - steps1)
+    tas.walk(direction="left", tiles=1)
+    tas.wait_map(17)
+    tas.walk(direction="right", tiles=1)
+    tas.wait_map(22)
+    tas.walk(direction="right", tiles=4)
+    tas.walk(direction="up", tiles=4)
+    tas.wait_map(14)
+    tas.walk(direction="up", tiles=8)
+    tas.wait_dialog_open()
+    tas.skip_dialog()
+    tas.wait_map(16)
+    _done(tas, "mika_oni_dodge")
+
+
+@deprecated("old strategy")
+def old_seg_mika_oni_dodge(tas: TAS) -> None:
     """map 22 -> map 17 -> map 22 -> map 14 -> map 16: Mika's oni
     chase — high-risk/high-reward dodge (fail probability <1%)."""
     _expect_map(tas, 22)

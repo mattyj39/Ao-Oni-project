@@ -693,17 +693,17 @@ class TAS:
                 # fix the column first (±1 keeps the row); both moves
                 # land on idx's parity, prefer right when legal
                 if cur < n - 1:
-                    self.tap("right")
+                    self.tap("right", hold=0.025)
                 elif cur > 0:
-                    self.tap("left")
+                    self.tap("left", hold=0.025)
                 else:
                     return False
             else:
                 rcur, ridx = cur // 2, idx // 2
                 if ridx > rcur:
-                    self.tap("down")
+                    self.tap("down", hold=0.025)
                 elif ridx < rcur:
-                    self.tap("up")
+                    self.tap("up", hold=0.025)
                 else:
                     return False
             time.sleep(poll)
@@ -734,7 +734,7 @@ class TAS:
                 # preset cursor is correct for a solo party; confirm
                 self.tap("c")
                 return True
-            time.sleep(0.08)
+            time.sleep(0.025)
         return True
 
     def open_item_menu(self, timeout: float = 10.0) -> bool:
@@ -1175,12 +1175,12 @@ class TAS:
                          timeout, "choice")
 
     # ---------- actions ----------
-    def tap(self, key: str) -> None:
+    def tap(self, key: str, hold: float = 0.06) -> None:
         """Single key tap (virtual press + release) after focusing."""
         self._log(f"tap {key}")
         self._focus()
-        vtap(key)
-        time.sleep(0.05)
+        vtap(key, hold=hold)
+        time.sleep(hold)
 
     # noinspection PyTypeHints,PyBroadException
     def tap_until(self, key: str, pred: callable, timeout: float = 8.0, max_retries: int = 3, poll: float = 0.1) -> tuple[str, dict[Any, Any] | list[Any] | BStr | object | None | Any]:
