@@ -7,7 +7,7 @@ Supports the subset used by RPG Maker XP .rxdata files:
 """
 
 import struct
-from typing import Any
+from typing import Any, Callable
 
 
 class Sym(str):
@@ -117,8 +117,7 @@ class RPGObj:
         return None
 
 
-# noinspection PyTypeHints
-_HANDLERS: dict[int, callable] = {}
+_HANDLERS: dict[int, Callable] = {}
 
 
 class Reader:
@@ -192,16 +191,14 @@ class Reader:
             raise MarshalError(f"unknown type byte {t:#04x} at offset {self.pos - 1}")
         return h(self)
 
-    # noinspection PyTypeHints
-    _handlers: dict[int, callable] = _HANDLERS
+    _handlers: dict[int, Callable] = _HANDLERS
 
-    # noinspection PyTypeHints
+
     @staticmethod
-    def _reg(code: int) -> callable:
+    def _reg(code: int) -> Callable:
         """Decorator: register a type-byte handler in _HANDLERS."""
 
-        # noinspection PyTypeHints
-        def deco(fn: callable) -> callable:
+        def deco(fn: Callable) -> Callable:
             """Register `fn` as the handler for type byte `code`."""
             _HANDLERS[code] = fn
             return fn

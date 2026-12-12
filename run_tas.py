@@ -31,6 +31,7 @@ Usage:
   python run_tas.py --dev                      # + tas_gui right-third,
                                              # killbox top-center
   python run_tas.py --fullscreen               # game fullscreen (alt+enter)
+  python run_tas.py --windowed              # game windowed (alt+enter)
 """
 
 import ctypes
@@ -40,7 +41,7 @@ import subprocess
 import sys
 import time
 from time import sleep
-from typing import Any
+from typing import Any, Callable
 from warnings import deprecated
 
 import taslib
@@ -91,6 +92,9 @@ options:
   --fullscreen          switch the game to fullscreen (alt+enter) right
                         after its window appears; no-op if already
                         fullscreen. Incompatible with --dev/--speedrun
+  --windowed            switch the game to windowed (alt+enter) right
+                        after its window appears; no-op if already
+                        windowed.
   --no-admin            skip the UAC elevation relaunch (default: the
                         script re-runs itself as administrator so
                         Game.exe launches elevated and both processes
@@ -1742,15 +1746,15 @@ def seg_blue_piece_3(tas: TAS) -> None:
     _done(tas, "blue_piece_3")
 
 
-# noinspection PyTypeHints
-SEGMENTS: tuple[tuple[str, callable, str], tuple[str, callable, str], tuple[str, callable, str],
-                tuple[str, callable, str], tuple[str, callable, str], tuple[str, callable, str],
-                tuple[str, callable, str], tuple[str, callable, str], tuple[str, callable, str],
-                tuple[str, callable, str], tuple[str, callable, str], tuple[str, callable, str],
-                tuple[str, callable, str], tuple[str, callable, str], tuple[str, callable, str],
-                tuple[str, callable, str], tuple[str, callable, str], tuple[str, callable, str],
-                tuple[str, callable, str], tuple[str, callable, str], tuple[str, callable, str],
-                tuple[str, callable, str], tuple[str, callable, str], tuple[str, callable, str]] = (
+
+SEGMENTS: tuple[tuple[str, Callable, str], tuple[str, Callable, str], tuple[str, Callable, str],
+                tuple[str, Callable, str], tuple[str, Callable, str], tuple[str, Callable, str],
+                tuple[str, Callable, str], tuple[str, Callable, str], tuple[str, Callable, str],
+                tuple[str, Callable, str], tuple[str, Callable, str], tuple[str, Callable, str],
+                tuple[str, Callable, str], tuple[str, Callable, str], tuple[str, Callable, str],
+                tuple[str, Callable, str], tuple[str, Callable, str], tuple[str, Callable, str],
+                tuple[str, Callable, str], tuple[str, Callable, str], tuple[str, Callable, str],
+                tuple[str, Callable, str], tuple[str, Callable, str], tuple[str, Callable, str]] = (
     ("plate", seg_plate, "map 10 -> map 6 (plate)"),
     ("library_key", seg_library_key, "map 6 -> map 1 (chair)"),
     ("library_dodge", seg_library_dodge, "map 1 -> map 9 (oni dodge)"),
@@ -1787,7 +1791,7 @@ def seg_credits(tas: TAS) -> None:
     tas.hold_until("q", lambda _: tas.map_id() == 35, timeout=300, what="cutscene")
 
 
-def _parse(argv: list[str]) -> tuple[str, list[str], int | None, bool, str | None, bool, bool, bool, bool]:
+def _parse(argv: list[str]) -> tuple[str, list[str], int | None, bool, str | None, bool, bool, bool, bool, bool]:
     """Parse CLI args -> (boot, segment names, save slot or None,
     cheat flag or None, name or None, credits flag, speedrun flag,
     dev flag, fullscreen flag)."""
@@ -1802,6 +1806,7 @@ def _parse(argv: list[str]) -> tuple[str, list[str], int | None, bool, str | Non
     speedrun: bool = False
     dev: bool = False
     fullscreen: bool = False
+    windowed: bool = False
     i: int = 0
     while i < len(argv):
         a: str = argv[i]
@@ -1840,6 +1845,8 @@ def _parse(argv: list[str]) -> tuple[str, list[str], int | None, bool, str | Non
             dev = True
         elif a == "--fullscreen":
             fullscreen = True
+        elif a == "--windowed":
+            windowed = True
         elif a == "--no-admin":
             pass
         else:
@@ -1847,6 +1854,8 @@ def _parse(argv: list[str]) -> tuple[str, list[str], int | None, bool, str | Non
         i += 1
     if slot is not None and not 1 <= slot <= 4:
         raise SystemExit("--slot must be 1-4")
+    if windowed and fullscreen:
+        raise SystemExit("--windowed and --fullscreen are incompatible")
     if fullscreen and dev:
         raise SystemExit("--fullscreen is incompatible with --dev")
     if fullscreen and speedrun:
@@ -1881,7 +1890,7 @@ def _parse(argv: list[str]) -> tuple[str, list[str], int | None, bool, str | Non
             "--credits requires the run to reach the last segment "
             f"('{names[-1]}') — selection ends at '{sel[-1]}'; "
             "drop --to/--only or extend it")
-    return boot, sel, slot, cheat, name, cred, speedrun, dev, fullscreen
+    return boot, sel, slot, cheat, name, cred, speedrun, dev, fullscreen, windowed
 
 
 # noinspection PyTypeHints,PyProtectedMember
@@ -1893,7 +1902,7 @@ def main(argv: list[str] | None = None) -> None:
     no_admin: bool = "--no-admin" in args
     if no_admin:
         args = [a for a in args if a != "--no-admin"]
-    boot, sel, slot, cheat, name, cred, speedrun, dev, fullscreen = _parse(args)
+    boot, sel, slot, cheat, name, cred, speedrun, dev, fullscreen, windowed = _parse(args)
     if not no_admin and not is_admin():
         if relaunch_elevated():
             return  # elevated copy is taking over this run
@@ -1915,8 +1924,21 @@ def main(argv: list[str] | None = None) -> None:
             else:
                 print(">>> fullscreen: WARN still windowed after "
                       "alt+enter", flush=True)
-    else:
-        _center_game(g.hwnd)   # game window always centered, any command
+    elif windowed or dev or speedrun:
+        if not _is_fullscreen(g.hwnd):
+            print(">>> windowed: already windowed", flush=True)
+        else:
+            _toggle_fullscreen(g.hwnd)
+            for _ in range(50):
+                if not _is_fullscreen(g.hwnd):
+                    _center_game(g.hwnd)   # game window always centered, any command
+                    break
+                time.sleep(0.1)
+            else:
+                print(">>> windowed: WARN still fullscreen after "
+                      "alt+enter", flush=True)
+    elif not _is_fullscreen(g.hwnd):
+        _center_game(g.hwnd)
     g.close()
 
     def _tas_death_cleanup() -> None:
@@ -1958,7 +1980,7 @@ def main(argv: list[str] | None = None) -> None:
 
         start: float = time.time()
         for name in sel:
-            fn: callable = dict((n, f) for n, f, _ in SEGMENTS)[name]
+            fn: Callable = dict((n, f) for n, f, _ in SEGMENTS)[name]
             print(f">>> segment {name}", flush=True)
             sstart: float = time.time()
             # pass --cheat only to segments that declare a cheat param;

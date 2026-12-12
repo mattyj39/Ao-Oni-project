@@ -19,8 +19,7 @@ import os
 import struct
 import sys
 import time
-# noinspection PyProtectedMember
-from typing import Any, Iterable
+from typing import Any, Iterable, Callable
 
 from instrument import (Game, tap_key, key_down, key_up, mouse_click,
                         focus_window, is_admin, relaunch_elevated,
@@ -426,10 +425,10 @@ def _pos(st: dict[Any, Any] | list[Any] | BStr | object | Any) -> tuple[Any | No
 
 
 # noinspection PyTypeHints
-def press_until(name: str, changed: callable, timeout: float = 4.0, min_hold: float = 0.0, poll: float = 0.08) -> tuple[dict[Any, Any] | list[Any] | BStr | object | Any, bool]:
+def press_until(name: str, changed: Callable, timeout: float = 4.0, min_hold: float = 0.0, poll: float = 0.08) -> tuple[dict[Any, Any] | list[Any] | BStr | object | Any, bool]:
     """Hold a key until changed(state) is true or timeout expires.
 
-    `changed` is a callable taking the normalized state dict.
+    `changed` is a Callable taking the normalized state dict.
     Returns (last_state_or_None, success_bool). Key is always released.
     """
     g: Game = get_game()

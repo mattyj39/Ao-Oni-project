@@ -16,7 +16,6 @@ import threading
 import time
 import tkinter as tk
 from ctypes import c_wchar
-# noinspection PyProtectedMember
 from typing import Any
 
 from ctypes import Array

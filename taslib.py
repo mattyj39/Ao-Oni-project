@@ -144,7 +144,7 @@ class TAS:
         when Game.exe disappears or the scene becomes Scene_Gameover —
         continuing a TAS run past either is pointless. Opt-in: tas_gui
         shares this class and must not be killed. `on_watchdog_death`
-        is an optional callable invoked right before the hard kill
+        is an optional Callable invoked right before the hard kill
         (os._exit bypasses finally blocks, so cleanup must happen
         there)."""
         self.verbose: bool = verbose
@@ -1089,7 +1089,7 @@ class TAS:
 
     # ---------- waits ----------
     # noinspection PyTypeHints,PyBroadException
-    def wait(self, pred: callable, timeout: float = 30.0, what: str = "condition", poll: float = 0.12) -> dict[Any, Any] | list[Any] | BStr | object | None | Any:
+    def wait(self, pred: Callable, timeout: float = 30.0, what: str = "condition", poll: float = 0.12) -> dict[Any, Any] | list[Any] | BStr | object | None | Any:
         """Poll state until pred(state) is true. Returns final state.
         The ok log includes frames elapsed — distinguishes game-side
         processing time (+Nf) from channel lag (~0f)."""
@@ -1183,7 +1183,7 @@ class TAS:
         time.sleep(hold)
 
     # noinspection PyTypeHints,PyBroadException
-    def tap_until(self, key: str, pred: callable, timeout: float = 8.0, max_retries: int = 3, poll: float = 0.1) -> tuple[str, dict[Any, Any] | list[Any] | BStr | object | None | Any]:
+    def tap_until(self, key: str, pred: Callable, timeout: float = 8.0, max_retries: int = 3, poll: float = 0.1) -> tuple[str, dict[Any, Any] | list[Any] | BStr | object | None | Any]:
         """Tap `key` ONCE and wait for pred(state) to hold.
 
         Uses the game-side input log to classify the outcome instead of
@@ -1245,8 +1245,8 @@ class TAS:
         return st, ok
 
     # noinspection PyTypeHints,PyBroadException
-    def _hold_dir(self, direction: str) -> callable:
-        """Focus game + key_down(direction); returns a release() callable."""
+    def _hold_dir(self, direction: str) -> Callable:
+        """Focus game + key_down(direction); returns a release() Callable."""
         g: Game | None = None
         try:
             g = Game()
@@ -1356,7 +1356,7 @@ class TAS:
 
         self._log(f"walk {direction} x{tiles}: ({x0},{y0}) -> {target}"
                   + (f" [settle {settle_t:.2f}s]" if settle_t > 0.05 else ""))
-        release: callable = self._hold_dir(direction)
+        release: Callable = self._hold_dir(direction)
         stop_wd: threading.Event = threading.Event()
         wd: threading.Thread = threading.Thread(
             target=self._map_watchdog,
@@ -1500,7 +1500,7 @@ class TAS:
         return moved
 
     # noinspection PyBroadException,PyTypeHints
-    def _map_watchdog(self, map0: int, scene0: str, release: callable, stop: threading.Event, direction: str) -> None:
+    def _map_watchdog(self, map0: int, scene0: str, release: Callable, stop: threading.Event, direction: str) -> None:
         """Release a held direction the instant a transfer starts.
 
         The main walk loop polls at ~30ms; a map transfer can complete
@@ -1561,7 +1561,7 @@ class TAS:
         the obstacle/NPC and stop pressed against it. Returns tiles moved.
         """
         self._log(f"bump {direction}")
-        release: callable = self._hold_dir(direction)
+        release: Callable = self._hold_dir(direction)
         moved: int = 0
         last: tuple | None = None
         t_last: float = time.time()
@@ -1615,7 +1615,7 @@ class TAS:
             self._log(f"turn {dname}: already facing")
             return True
         self._log(f"turn {dname}")
-        release: callable = self._hold_dir(dname)
+        release: Callable = self._hold_dir(dname)
         deadline: float = time.time() + timeout
         ok: bool = False
         try:
@@ -1643,7 +1643,7 @@ class TAS:
             key_up(key)
 
     # noinspection PyTypeHints,PyBroadException
-    def spam(self, key: str, pred: callable, interval: float = 0.0, timeout: float = 60.0,
+    def spam(self, key: str, pred: Callable, interval: float = 0.0, timeout: float = 60.0,
              max_taps: int | None = None, what: str = "condition", diag_every: int = 50) -> bool:
         """Tap `key` every `interval` seconds until pred(state) holds.
 
@@ -1728,7 +1728,7 @@ class TAS:
         return False
 
     # noinspection PyBroadException,PyTypeHints
-    def hold_until(self, key: str, pred: callable, timeout: float = 30.0,
+    def hold_until(self, key: str, pred: Callable, timeout: float = 30.0,
                    what: str = "condition", poll: float = 0.25) -> dict[Any, Any] | list[Any] | BStr | object | None | Any:
         """Hold `key` until pred(state) holds or timeout; always releases.
 
@@ -1775,7 +1775,7 @@ class TAS:
 
     # ---------- scripting helpers ----------
     def seq(self, *actions: tuple[Any, str | object | Any]) -> None:
-        """Run a sequence of callables/strings. Strings are treated as
+        """Run a sequence of Callables/strings. Strings are treated as
         'walk <dir>' if in dirs else 'tap <key>'."""
         for a in actions:
             if callable(a):
