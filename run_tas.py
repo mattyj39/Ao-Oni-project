@@ -467,8 +467,7 @@ def seg_library_dodge(tas: TAS) -> None:
     # object pages arm only while switch 49 (oni-appears) is OFF.
     # Soft-wait so a wrong guess can't deadlock the segment.
     try:
-        tas.wait(lambda _: not tas.switch(49), timeout=20, # shouldn't happen
-                 what="switch49 clear")
+        tas.wait_switch(49, False, timeout=20) # shouldn't happen
     except TimeoutError:
         pass
     tas.spam("c", tas.in_dialog, diag_every=5,
@@ -498,8 +497,7 @@ def seg_library_dodge(tas: TAS) -> None:
     tas.wait_map(15)
     tas.walk(direction="left", tiles=4)
     try:
-        tas.wait(lambda _: not tas.switch(49), timeout=20,
-                 what="switch49 clear")
+        tas.wait_switch(49, False, timeout=20)
     except TimeoutError:
         pass
     tas.spam("c", tas.in_dialog, timeout=60, what="bathtub",
@@ -736,14 +734,14 @@ def seg_dark_room(tas: TAS) -> None:
     tas.item_use(7)
     tas.open_item_menu()
     tas.item_use(8)
-    tas.wait(lambda _: tas.scene() == "Scene_Map", timeout=10, what="use item")
+    tas.wait_scene("Scene_Map", timeout=10)
     tas.wait_dialog_open()
     tas.skip_dialog()
     tas.walk(direction="up", tiles=1)
     tas.wait_map(7)
     tas.open_item_menu()
     tas.item_use(12)
-    tas.wait(lambda _: tas.scene() == "Scene_Map", timeout=10, what="use item")
+    tas.wait_scene("Scene_Map", timeout=10)
     tas.walk(direction="left", tiles=3)
     tas.walk(direction="up", tiles=7)
     tas.spam("c", lambda _: tas.switch(23), timeout=10, what="move shelf")
@@ -1161,7 +1159,7 @@ def seg_takeshi_oni_dodge(tas: TAS, cheat: bool = False) -> None:
     tas.spam("c", tas.in_dialog, timeout=10, what="doll safe")
     tas.skip_dialog()
     tas.walk(direction="right", tiles=3)
-    tas.wait(lambda _: tas.switch(95), timeout=20, what="takeshi fell")
+    tas.wait_switch(95, True, timeout=20)
     tas.walk(direction="up", tiles=1)
     tas.wait_map(46)
     tas.walk(direction="right", tiles=6)
@@ -1438,7 +1436,7 @@ def seg_last_building(tas: TAS) -> None:
     tas.turn("up")
     tas.open_item_menu()
     tas.item_use(6)
-    tas.wait(lambda _: tas.scene() == "Scene_Map", timeout=10, what="uncover door")
+    tas.wait_scene("Scene_Map", timeout=10)
     tas.walk(direction="up", tiles=1)
     tas.wait_dialog_open()
     tas.skip_dialog()
@@ -1545,7 +1543,7 @@ def seg_blue_piece_1(tas: TAS) -> None:
     tas.walk(direction="right", tiles=4)
     tas.open_item_menu()
     tas.item_use(39)
-    tas.wait(lambda _: tas.scene() == "Scene_Map", timeout=10, what="rope ladder")
+    tas.wait_scene("Scene_Map", timeout=10)
     tas.walk(direction="right", tiles=1)
     tas.wait_map(74)
     tas.open_item_menu()
