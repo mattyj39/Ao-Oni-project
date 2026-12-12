@@ -673,7 +673,7 @@ def alt_seg_tatami_dodge(tas: TAS) -> None:
     steps: int | None = tas.steps()
     if steps is None:
         raise RuntimeError("no steps available")
-    # if start was viable 27 would have been had to be tweaked further
+    # if start was viable 27 would have had to be tweaked further
     tas.oni_dodge((11, 7), (12, 8), lambda _: tas.steps() - steps >= 27, timeout=30)
     tas.walk(direction="right", tiles=1)
     tas.wait_map(5)
@@ -863,11 +863,17 @@ def seg_mika_oni_dodge(tas: TAS) -> None:
     tas.walk(direction="down", tiles=3)
     tas.walk(direction="left", tiles=4)
     tas.wait(lambda _: not tas.moving(), timeout=10, what="wait mika oni")
-    steps1: float = tas.steps()
+    steps1: int | None = tas.steps()
+    if steps1 is None:
+        raise RuntimeError("no steps available")
     tas.oni_dodge((5, 7), (6, 6))
     tas.wait(lambda _: not tas.moving(), timeout=10, what="wait mika oni")
-    steps1 = tas.steps() - steps1
-    steps2: float = tas.steps()
+    steps1 = (tas.steps() or 0) - steps1
+    if steps1 <= 0:
+        raise RuntimeError("no steps available")
+    steps2: int | None = tas.steps()
+    if steps2 is None:
+        raise RuntimeError("no steps available")
     tas.oni_dodge((6, 6), (5, 7), lambda _: tas.steps() - steps2 >= 22 - steps1)
     tas.walk(direction="left", tiles=1)
     tas.wait_map(17)
@@ -1330,7 +1336,7 @@ def seg_takuro_death(tas: TAS) -> None:
     tas.wait_map(71)
     tas.walk(direction="right", tiles=7)
     tas.walk(direction="up", tiles=4)
-    tas.spam("c", lambda _: tas.in_dialog(), timeout=20, what="ladder")
+    tas.spam("c", lambda _: tas.in_dialog(), timeout=20, what="rope ladder")
     tas.skip_dialog()
     tas.walk(direction="down", tiles=4)
     tas.walk(direction="left", tiles=8)
@@ -1364,15 +1370,21 @@ def seg_takuro_death(tas: TAS) -> None:
     tas.walk(direction="down", tiles=7)
     tas.walk(direction="right", tiles=8)
     tas.hold_until("q", lambda _: tas.map_id() == 27, timeout=60, what="cutscene")
-    tas.walk(direction="right", tiles=1)
-    tas.walk(direction="up", tiles=4)
-    tas.walk(direction="left", tiles=6)
-    tas.walk(direction="down", tiles=3)
-    tas.walk(direction="right", tiles=5)
-    tas.walk(direction="down", tiles=2)
+    tas.walk(direction="left", tiles=1)
+    tas.walk(direction="up", tiles=1)
+    steps: int | None = tas.steps()
+    if steps is None:
+        raise RuntimeError("no steps available")
+    tas.oni_dodge((15, 15), (16, 16), lambda _: tas.steps() - steps >= 10)
+    overhead: int = (tas.steps() or 0) - steps - 10
+    if overhead < 0:
+        raise RuntimeError("no steps available")
+    tas.walk(direction="down", tiles=1)
     tas.wait_map(70)
     tas.walk(direction="down", tiles=7)
-    tas.walk(direction="right", tiles=8)
+    tas.walk(direction="right", tiles=7)
+    tas.wait(lambda _: tas.oni_dist() == 2 + overhead, timeout=20, what="oni wait")
+    tas.walk(direction="right", tiles=1)
     tas.wait_map(71)
     _done(tas, "takuro_death")
 
