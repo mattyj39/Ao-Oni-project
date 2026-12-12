@@ -953,7 +953,7 @@ def seg_fireplace_oni_dodge(tas: TAS) -> None:
     tas.wait_map(47)
     tas.walk(direction="down", tiles=8)
     tas.walk(direction="left", tiles=3)
-    tas.wait(lambda _: tas.oni()["dist"] == 1, timeout=30, what="oni wait")
+    tas.wait(lambda _: tas.oni_dist() == 2, timeout=30, what="oni wait")
     tas.walk(direction="up", tiles=1)
     tas.wait_map(52)
     tas.walk(direction="up", tiles=1)
@@ -970,17 +970,19 @@ def seg_crate_statue(tas: TAS) -> None:
     red stone, light bulb), talk to Takeshi, get the blue stone."""
     _expect_map(tas, 59)
     tas.walk(direction="up", tiles=4)
-    tas.turn("right")
+    taslib.key_down("right")
     for _ in range(2):
         tas.spam("c", lambda _: tas.event_running(), timeout=10, what="push crate")
-        tas.walk(direction="right", tiles=1)
+        tas.wait(lambda _: tas.moving(), timeout=10, what="move to crate")
+    taslib.key_up("right")
     tas.spam("c", lambda _: tas.event_running(), timeout=10, what="push crate")
     tas.walk(direction="down", tiles=1)
     tas.walk(direction="right", tiles=2)
-    tas.turn("up")
+    taslib.key_down("up")
     for _ in range(3):
         tas.spam("c", lambda _: tas.event_running(), timeout=10, what="push crate")
-        tas.walk(direction="up", tiles=1)
+        tas.wait(lambda _: tas.moving(), timeout=10, what="move to crate")
+    taslib.key_up("up")
     tas.walk(direction="up", tiles=2)
     tas.spam("c", lambda _: tas.in_dialog(), timeout=10, what="pick lighter fuel")
     tas.skip_dialog()
@@ -1038,27 +1040,30 @@ def seg_crate_statue(tas: TAS) -> None:
     tas.walk(direction="left", tiles=1)
     tas.walk(direction="up", tiles=3)
     tas.walk(direction="right", tiles=1)
-    tas.turn("down")
+    taslib.key_down("down")
     for _ in range(2):
         tas.spam("c", lambda _: tas.event_running(), timeout=10, what="push statue")
-        tas.walk(direction="down", tiles=1)
+        tas.wait(lambda _: tas.moving(), timeout=10, what="move to statue")
+    taslib.key_up("down")
     tas.spam("c", lambda _: tas.event_running(), timeout=10, what="push statue")
     tas.walk(direction="left", tiles=1)
     tas.walk(direction="down", tiles=2)
     tas.turn("right")
     tas.spam("c", lambda _: tas.event_running(), timeout=10, what="push statue")
-    tas.walk(direction="right", tiles=2)
+    taslib.key_down("right")
     tas.wait_map(16)
     for _ in range(3):
         tas.spam("c", lambda _: tas.event_running(), timeout=10, what="push statue")
-        tas.walk(direction="right", tiles=1)
+        tas.wait(lambda _: tas.moving(), timeout=10, what="move to statue")
+    taslib.key_up("right")
     tas.spam("c", lambda _: tas.event_running(), timeout=10, what="push statue")
     tas.walk(direction="up", tiles=1)
     tas.walk(direction="right", tiles=2)
-    tas.turn("down")
+    taslib.key_down("down")
     for _ in range(4):
         tas.spam("c", lambda _: tas.event_running(), timeout=10, what="push statue")
-        tas.walk(direction="down", tiles=1)
+        tas.wait(lambda _: tas.moving(), timeout=10, what="move to statue")
+    taslib.key_up("down")
     tas.walk(direction="down", tiles=1)
     tas.wait_map(14)
     tas.spam("c", lambda _: tas.event_running(), timeout=10, what="push statue")
@@ -1115,7 +1120,7 @@ def seg_takeshi_oni_dodge(tas: TAS, cheat: bool = False) -> None:
     tas.spam("c", lambda _: tas.in_dialog(), timeout=10, what="doll safe")
     # the input window lags the message window by a few frames —
     # num_set reads it once at entry, so wait for it explicitly
-    tas.wait(lambda s: tas.num_input(s), timeout=10,
+    tas.wait(lambda _: tas.num_input(), timeout=10,
              what="safe input window")
     # doll safe = map 53 event 6 (EV006); a correct code flips
     # self-switch 'A' ON (command_123 is inverted in this build:
@@ -1124,21 +1129,21 @@ def seg_takeshi_oni_dodge(tas: TAS, cheat: bool = False) -> None:
     # self_switch is the only reliable accept signal.
     if cheat:
         code: str = ("528", "290", "361")[tas.var(31)]
-        if not tas.num_set(code, timeout=30):
+        if not tas.num_set(code):
             raise RuntimeError(f"num_set({code}) failed")
         tas.tap_until("c", lambda _: not tas.in_dialog(), timeout=20)
         tas.wait(lambda _: tas.self_switch(6, "A"), timeout=10,
                  what="doll safe open")
     else:
         for code in ("290", "361", "528"):
-            if not tas.num_set(code, timeout=30):
+            if not tas.num_set(code):
                 raise RuntimeError(f"num_set({code}) failed")
             tas.tap_until("c", lambda _: not tas.in_dialog(), timeout=20)
             if tas.self_switch(6, "A"):
                 break
             # wrong code: C re-triggers the safe -> dialog -> input
             tas.tap_until("c", lambda _: tas.in_dialog(), timeout=20)
-            tas.wait(lambda s: tas.num_input(s), timeout=10,
+            tas.wait(lambda _: tas.num_input(), timeout=10,
                      what="safe input window")
         else:
             raise RuntimeError("no doll-safe code worked")
@@ -1179,7 +1184,7 @@ def seg_double_oni_dodge(tas: TAS) -> None:
     tas.spam("c", lambda _: tas.event_running(), timeout=10, what="push plant")
     tas.walk(direction="left", tiles=1)
     tas.turn("up")
-    tas.spam("c", lambda _: tas.event_running(), timeout=10, what="push plant")
+    tas.spam("c", lambda _: tas.event_running(), timeout=10, what="lights on")
     tas.walk(direction="right", tiles=3)
     tas.walk(direction="up", tiles=1)
     tas.wait_map(2)
@@ -1201,7 +1206,7 @@ def seg_double_oni_dodge(tas: TAS) -> None:
     tas.walk(direction="left", tiles=2)
     tas.wait_map(43)
     tas.walk(direction="up", tiles=3)
-    tas.wait(lambda _: tas.oni()["dist"] == 1, timeout=20, what="oni wait")
+    tas.wait(lambda _: tas.oni_dist() == 1, timeout=20, what="oni wait")
     tas.walk(direction="left", tiles=7)
     tas.walk(direction="down", tiles=5)
     tas.walk(direction="right", tiles=7)
@@ -1234,7 +1239,7 @@ def seg_secret_key(tas: TAS) -> None:
     print("nice ;)")
     tas.walk(direction="left", tiles=4)
     tas.walk(direction="down", tiles=1)
-    tas.spam("c", lambda _: tas.in_dialog(), timeout=10, what="disk")
+    tas.spam("c", lambda _: tas.in_dialog(), timeout=10, what="pick disk")
     tas.skip_dialog()
     tas.walk(direction="up", tiles=1)
     tas.walk(direction="right", tiles=5)
@@ -1250,7 +1255,7 @@ def seg_secret_key(tas: TAS) -> None:
     tas.wait_map(38)
     tas.walk(direction="left", tiles=3)
     tas.walk(direction="up", tiles=3)
-    tas.spam("c", lambda _: tas.event_running(), timeout=10, what="curtain")
+    tas.spam("c", lambda _: tas.event_running(), timeout=10, what="pull curtain")
     tas.walk(direction="up", tiles=3)
     tas.walk(direction="left", tiles=1)
     tas.turn("down")
@@ -1309,7 +1314,7 @@ def seg_secret_key(tas: TAS) -> None:
     tas.wait_map(27)
     tas.walk(direction="right", tiles=5)
     tas.walk(direction="down", tiles=1)
-    tas.spam("c", lambda _: tas.in_dialog(), timeout=20, what="secret key")
+    tas.spam("c", lambda _: tas.in_dialog(), timeout=20, what="secret door")
     tas.skip_dialog()
     tas.wait_map(70)
     _done(tas, "secret_key")
