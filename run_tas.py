@@ -42,6 +42,8 @@ import time
 from time import sleep
 from typing import Any
 
+import taslib
+
 HERE: str = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
@@ -431,8 +433,7 @@ def seg_library_key(tas: TAS) -> None:
         print(">>> WARN: chair-right interaction never triggered")
     tas.walk(direction="right", tiles=1)
     tas.turn("up")
-    tas.tap("c")
-    tas.wait_dialog_open()
+    tas.spam("c", lambda _: tas.in_dialog(), timeout=10, what="pick library key")
     tas.skip_dialog()
     tas.walk(direction="left", tiles=3)
     tas.walk(direction="down", tiles=8)
@@ -461,33 +462,32 @@ def seg_library_dodge(tas: TAS) -> None:
     # object pages arm only while switch 49 (oni-appears) is OFF.
     # Soft-wait so a wrong guess can't deadlock the segment.
     try:
-        tas.wait(lambda _: not tas.switch(49), timeout=20,
+        tas.wait(lambda _: not tas.switch(49), timeout=20, # shouldn't happen
                  what="switch49 clear")
     except TimeoutError:
         pass
     tas.spam("c", lambda _: tas.in_dialog(), diag_every=5,
              what="map1 object")
     tas.skip_dialog()
+    tas.wait(lambda _: not tas.can_move(), timeout=60)
     tas.wait(lambda _: tas.can_move(), timeout=60)
     tas.walk(direction="down", tiles=5)
     tas.walk(direction="right", tiles=10)
     tas.walk(direction="down", tiles=2)
-    tas.wait(lambda _: tas.oni()["dist"] == 1, timeout=60,
+    tas.wait(lambda _: tas.oni_dist() == 1, timeout=60,
              what="oni close")
     tas.walk(direction="down", tiles=1)
     tas.wait_map(10)
     tas.walk(direction="left", tiles=3)
-    tas.wait(lambda _: tas.oni()["dist"] == 1, timeout=60,
+    tas.wait(lambda _: tas.oni_dist() == 1, timeout=60,
              what="oni close")
     tas.walk(direction="left", tiles=1)
     tas.wait_map(4)
     tas.walk(direction="left", tiles=10)
-    tas.wait(lambda _: tas.oni()["dist"] == 4, timeout=60,
+    tas.wait(lambda _: tas.oni_dist() == 4, timeout=60,
              what="oni close")
     tas.walk(direction="left", tiles=1)
     tas.wait_map(9)
-    """map 9 -> map 15 -> map 9: bathtub interaction."""
-    _expect_map(tas, 9)
     tas.walk(direction="left", tiles=6)
     tas.walk(direction="up", tiles=1)
     tas.wait_map(15)
@@ -509,7 +509,7 @@ def seg_library_dodge(tas: TAS) -> None:
 def seg_doorknob(tas: TAS) -> None:
     """map 9 -> map 4 -> map 13 -> map 20 -> map 26 -> map 19
     -> map 8: doorknob puzzle — use the screwdriver (item 4,
-    CE15) in the bedroom to get the Maniglia della Porta, move
+    CE15) in the bedroom to get the doorknob, move
     the bed, exit to map 8."""
     _expect_map(tas, 9)
     tas.walk(direction="right", tiles=7)
@@ -532,8 +532,8 @@ def seg_doorknob(tas: TAS) -> None:
     tas.wait(lambda _: tas.can_move(), timeout=60, what="cutscene")
     tas.turn("up")
     tas.open_item_menu(timeout=20)
-    # Cacciavite a stella (item 4, CE15 '+driver'): at (8,9) it yields
-    # the Maniglia della Porta + dialog — the segment's namesake.
+    # Screwdriver (item 4, CE15 '+driver'): at (8,9) it yields
+    # the doorknob + dialog — the segment's namesake.
     # Navigate the item list by id, not blind taps (TASv17+ state).
     if not tas.item_use(4):
         raise RuntimeError("item_use(4) failed in Scene_Item")
@@ -568,7 +568,7 @@ def seg_piano(tas: TAS, cheat: bool = False) -> None:
     tas.spam("c", lambda _: tas.in_dialog(), timeout=60, what="piano room safe")
     if cheat:
         code: str = ("9761", "6392", "1416", "6799", "5156")[tas.var(16) - 1]
-        if not tas.num_set(code, timeout=30):
+        if not tas.num_set(code):
             raise RuntimeError(f"num_set({code}) failed")
         tas.tap_until("c", lambda _: not tas.in_dialog(), timeout=20)
     else:
@@ -576,36 +576,36 @@ def seg_piano(tas: TAS, cheat: bool = False) -> None:
         # num_set walks cursor + picks shortest
         # codes not in order of id, but fastest to slowest
         # code 1: 9761 (9 taps)
-        if not tas.num_set("9761", timeout=30):
+        if not tas.num_set("9761"):
             raise RuntimeError("num_set(9761) failed")
         tas.tap_until("c", lambda _: not tas.in_dialog(), timeout=20)
         if tas.var(12) == 0:
             tas.tap_until("c", lambda _: tas.in_dialog(), timeout=20)
             # code 2: 6799 (9 taps)
-            if not tas.num_set("6799", timeout=30):
+            if not tas.num_set("6799",):
                 raise RuntimeError("num_set(6799) failed")
             tas.tap_until("c", lambda _: not tas.in_dialog(), timeout=20)
             if tas.var(12) == 0:
                 tas.tap_until("c", lambda _: tas.in_dialog(), timeout=20)
                 # code 3: 1416 (10 taps)
-                if not tas.num_set("1416", timeout=30):
+                if not tas.num_set("1416"):
                     raise RuntimeError("num_set(1416) failed")
                 tas.tap_until("c", lambda _: not tas.in_dialog(), timeout=20)
                 if tas.var(12) == 0:
                     tas.tap_until("c", lambda _: tas.in_dialog(), timeout=20)
                     # code 4: 6392 (10 taps)
-                    if not tas.num_set("6392", timeout=30):
+                    if not tas.num_set("6392"):
                         raise RuntimeError("num_set(6392) failed")
                     tas.tap_until("c", lambda _: not tas.in_dialog(), timeout=20)
                     if tas.var(12) == 0:
                         tas.tap_until("c", lambda _: tas.in_dialog(), timeout=20)
                         # code 5: 5156 (15 taps)
-                        if not tas.num_set("5156", timeout=30):
+                        if not tas.num_set("5156"):
                             raise RuntimeError("num_set(5156) failed")
                         tas.tap_until("c", lambda _: not tas.in_dialog(), timeout=20)
                         if tas.var(12) == 0:
                             raise RuntimeError("no code worked")
-    tas.spam("c", lambda _: tas.in_dialog(), timeout=20, what="")
+    tas.spam("c", lambda _: tas.in_dialog(), timeout=20, what="pick child bedroom key")
     tas.skip_dialog()
     tas.walk(direction="down", tiles=8)
     tas.walk(direction="left", tiles=4)
@@ -629,10 +629,11 @@ def seg_lighter_fuel(tas: TAS) -> None:
     tas.skip_dialog()
     tas.wait_map(25)
     tas.walk(direction="right", tiles=2)
-    tas.turn("up")
+    taslib.key_down("up")
     for _ in range(5):
         tas.spam("c", lambda _: tas.event_running(), timeout=10, what="push chair")
-        tas.walk(direction="up", tiles=1)
+        tas.wait(lambda _: tas.moving(), timeout=10, what="move to chair")
+    taslib.key_up("up")
     tas.spam("c", lambda _: tas.event_running(), timeout=10, what="push chair")
     tas.walk(direction="right", tiles=1)
     tas.walk(direction="up", tiles=2)

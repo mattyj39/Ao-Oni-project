@@ -526,8 +526,8 @@ class TAS:
         return pos
 
     @staticmethod
-    def _num_tap(key: str, hold: float = 0.05) -> None:
-        """One fast repeat?-edge press: 50ms hold + 50ms release —
+    def _num_tap(key: str, hold: float = 0.025) -> None:
+        """One fast repeat?-edge press: 25ms hold + 25ms release —
         each phase spans >=1 input tick at 40fps so the press always
         registers as exactly one step."""
         vtap(key, hold=hold)
@@ -552,7 +552,7 @@ class TAS:
                 self._num_tap(key)
         return False
 
-    def _num_digit_to(self, pos: int, tgt: int, deadline: float, rounds: int = 6) -> bool:
+    def _num_digit_to(self, pos: int, tgt: int, deadline: float, rounds: int = 20) -> bool:
         """Batch-tap up/down until digit `pos` equals `tgt`,
         verifying seq after each round. True on match."""
         for _ in range(rounds):
@@ -573,7 +573,7 @@ class TAS:
                 self._num_tap(key)
         return False
 
-    def _num_set_slow(self, code: str, timeout: float = 30.0, poll: float = 0.08, reverse: bool = False) -> bool:
+    def _num_set_slow(self, code: str, timeout: float = 30.0, poll: float = 0.025, reverse: bool = False) -> bool:
         """Per-step verified num_set fallback — taps once, re-reads
         seq after every press. Slower but immune to dropped presses."""
         t0: float = time.time()

@@ -21,6 +21,7 @@
       <w>diag</w>
       <w>dlgerr</w>
       <w>dname</w>
+      <w>dswap</w>
       <w>ename</w>
       <w>endroll</w>
       <w>eval'd</w>
@@ -85,6 +86,7 @@
       <w>rpgmtool</w>
       <w>rpos</w>
       <w>rxdata</w>
+      <w>sawtooths</w>
       <w>scrolllock</w>
       <w>spriteset</w>
       <w>sstart</w>
@@ -115,6 +117,7 @@
       <w>windowskin</w>
       <w>wpid</w>
       <w>wskin</w>
+      <w>xaxis</w>
     </words>
   </dictionary>
 </component>
