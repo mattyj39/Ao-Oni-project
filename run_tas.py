@@ -41,6 +41,7 @@ import sys
 import time
 from time import sleep
 from typing import Any
+from warnings import deprecated
 
 import taslib
 
@@ -660,6 +661,24 @@ def seg_lighter_fuel(tas: TAS) -> None:
 
 
 def seg_tatami_dodge(tas: TAS) -> None:
+    """map 5 -> map 72 -> map 5: exhaustion dodging"""
+    _expect_map(tas, 5)
+    tas.walk(direction="up", tiles=7)
+    tas.walk(direction="down", tiles=5)
+    tas.walk(direction="left", tiles=1)
+    tas.wait_map(72)
+    tas.walk(direction="left", tiles=1)
+    tas.wait(lambda _: not tas.moving(), timeout=10, what="wait oni")
+    steps: int | None = tas.steps()
+    if steps is None:
+        raise RuntimeError("no steps available")
+    tas.oni_dodge((11, 7), (12, 8), lambda _: tas.steps() - steps >= 27, timeout=30)
+    tas.walk(direction="right", tiles=1)
+    tas.wait_map(5)
+    _done(tas, "tatami_dodge")
+
+@deprecated("")
+def old_seg_tatami_dodge(tas: TAS) -> None:
     """map 5 -> map 72 -> map 4 -> map 13 -> map 25 -> map 13
     -> map 4 -> map 72 -> map 5: timed run through the tatami
     corridor dodging the oni (one tight-timing step)."""
@@ -696,11 +715,11 @@ def seg_tatami_dodge(tas: TAS) -> None:
 
 def seg_dark_room(tas: TAS) -> None:
     """map 5 -> map 7 -> map 12: use lighter/fuel items to light
-    the dark room, move the shelf (switch 23), enter the cell."""
+    the dark room, move the shelf (switch 23), enter the cell room."""
     _expect_map(tas, 5)
     tas.walk(direction="right", tiles=2)
-    tas.walk(direction="up", tiles=11)
-    tas.spam("c", lambda _: tas.in_dialog(), timeout=10, what="lighter")
+    tas.walk(direction="up", tiles=10)
+    tas.spam("c", lambda _: tas.in_dialog(), timeout=10, what="pick lighter")
     tas.skip_dialog()
     tas.walk(direction="down", tiles=9)
     tas.walk(direction="right", tiles=9)
