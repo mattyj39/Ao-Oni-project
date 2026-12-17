@@ -416,10 +416,9 @@ def focus_window(hwnd: int) -> bool:
 
 def tap_key(name: str, hold_ms: int = 120) -> None:
     """Press and release a key with a short hold (default 120 ms)."""
-    vk: int = vk_of(name)
-    key_event(vk, True)
+    key_down(name)
     time.sleep(hold_ms / 1000)
-    key_event(vk, False)
+    key_up(name)
 
 
 def key_down(name: str) -> None:

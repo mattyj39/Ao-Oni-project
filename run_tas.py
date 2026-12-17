@@ -769,10 +769,10 @@ def seg_cell_dodge(tas: TAS) -> None:
     tas.walk("left", 1)
     tas.walk("down", 1)
     tas.spam("c", lambda _: tas.switch(24), timeout=10, what="open cell door")
-    tas.walk("up", 2)
+    tas.walk("up", 1)
     tas.walk("right", 1)   # step onto the dodge start tile
-    tas.oni_dodge((8, 6), (7, 7))
-    tas.walk("down", 5)
+    tas.oni_dodge((8, 7), (7, 8))
+    tas.walk("down", 4)
     tas.wait_map(7)
     tas.walk("down", 7)
     tas.walk("right", 3)
