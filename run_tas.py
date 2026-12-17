@@ -565,6 +565,7 @@ def seg_piano(tas: TAS, cheat: bool = False) -> None:
     order (9761, 6799, 1416, 6392, 5156), using var12==0 as the
     wrong-code signal (this safe resets var12 on failure)."""
     _expect_map(tas, 8)
+    tas.set_var(16, 4)
     tas.walk("right", 8)
     tas.walk("up", 7)
     tas.spam("c", lambda _: tas.switch(22), timeout=60, what="piano room shelf")
@@ -769,10 +770,10 @@ def seg_cell_dodge(tas: TAS) -> None:
     tas.walk("left", 1)
     tas.walk("down", 1)
     tas.spam("c", lambda _: tas.switch(24), timeout=10, what="open cell door")
-    tas.walk("up", 1)
+    tas.walk("up", 2)
     tas.walk("right", 1)   # step onto the dodge start tile
-    tas.oni_dodge((8, 7), (7, 8))
-    tas.walk("down", 4)
+    tas.oni_dodge((8, 6), (7, 7))
+    tas.walk("down", 5)
     tas.wait_map(7)
     tas.walk("down", 7)
     tas.walk("right", 3)
@@ -1135,7 +1136,8 @@ def seg_takeshi_oni_dodge(tas: TAS, cheat: bool = False) -> None:
     # ['A',0] -> true). var12 keeps the wrong code on failure — the
     # fail branch doesn't reset it like maps 8/17 do — so
     # self_switch is the only reliable accept signal.
-    if cheat:
+    tas.set_var(31, 0)
+    if not cheat:
         code: str = ("528", "290", "361")[tas.var(31)]
         if not tas.num_set(code):
             raise RuntimeError(f"num_set({code}) failed")

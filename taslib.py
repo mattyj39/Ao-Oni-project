@@ -1179,7 +1179,7 @@ class TAS:
                          timeout, "choice")
 
     # ---------- actions ----------
-    def tap(self, key: str, hold: float = 0.06) -> None:
+    def tap(self, key: str, hold: float = 0.025) -> None:
         """Single key tap (virtual press + release) after focusing."""
         self._log(f"tap {key}")
         self._focus()
