@@ -1959,6 +1959,7 @@ def main(argv: list[str] | None = None) -> None:
             except Exception as e:
                 print(f">>> dev: WARN tool placement failed: {e}",
                       flush=True)
+            tas._focus()
         if speedrun:
             try:
                 _launch_speedrun_timer()

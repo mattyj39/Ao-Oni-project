@@ -397,7 +397,7 @@ def focus_window(hwnd: int) -> bool:
     """Best-effort foreground focus (works around foreground-lock)."""
     if user32.GetForegroundWindow() == hwnd:
         return True  # already focused — skip the 50ms settle sleep
-    fore: int = user32.GetForegroundWindow()
+    fore: int | Any = user32.GetForegroundWindow()
     cur: Any = kernel32.GetCurrentThreadId()
     ftid: Any = user32.GetWindowThreadProcessId(fore, None)
     if ftid and ftid != cur:
